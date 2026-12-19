@@ -1,0 +1,9 @@
+dist/*.zip
+dist/AAE-Launcher-Setup.exe
+*.tmp
+*.bak
+*.log
+__pycache__/
+.vs/
+bin/
+obj/

@@ -1,0 +1,17 @@
+{
+  "name": "AAE Launcher",
+  "version": "4.0.0",
+  "developer": "Abdullah Asim Ersin",
+  "license": "MIT",
+  "updated": "2026-12-19",
+  "features": [
+    "Modern WPF Dark-Violet/Cyan UI",
+    "Rust Vulkan 26.3 & Mojang Java Multi-Version Support",
+    "ChunkBatchReceived 8.0f + Built-in NetBoost TCP_NODELAY Tunnel",
+    "Hardware Auto-Profiler (Low / Balanced / Max FPS)",
+    "One-Click World Backup & Restore (.zip)",
+    "Mod & Resource Pack Manager",
+    "Turkish Crash Helper",
+    "GitHub Releases Auto-Updater & Shared Cosmetics Registry"
+  ]
+}

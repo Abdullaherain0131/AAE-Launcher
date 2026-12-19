@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "provider": "AAE Cosmetics Registry",
+  "capes": [
+    {
+      "id": "aae-official",
+      "name": "AAE Official Neon Cape",
+      "file": "capes/AAE_Cape.png"
+    }
+  ],
+  "skins": []
+}
