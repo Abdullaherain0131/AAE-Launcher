@@ -27,7 +27,7 @@ if res.returncode != 0:
     print(res.stderr)
     raise SystemExit(1)
 
-zip_path = r'C:\Users\ERSIN\AppData\Local\Temp\AAE_Payload_v3.zip'
+zip_path = r'C:\Users\ERSIN\AppData\Local\Temp\AAE_Payload_v51.zip'
 out_setup = r'C:\Users\ERSIN\Desktop\AAE-Launcher-Setup.exe'
 oyunlar_setup = r'C:\Users\ERSIN\Desktop\Oyunlar\AAE-Launcher-Setup.exe'
 dl_setup = r'C:\Users\ERSIN\Downloads\AAE-Launcher-Setup.exe'
@@ -47,7 +47,7 @@ portable_settings = {
     "performance": True
 }
 
-print("Packing AAE Launcher v3.0 Complete Payload (NO Horizon Launcher)...")
+print("Packing AAE Launcher v5.1.0 Complete Payload (NO Horizon Launcher)...")
 file_count = 0
 with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=3) as zf:
     for fn in ['AAE-Launcher.exe', 'AAE-Direct-Game.exe', 'aae-mouse-lock.exe', 'AAE-Uninstall.exe',
@@ -117,7 +117,7 @@ if os.path.exists(os.path.dirname(oyunlar_setup)):
     shutil.copy2(out_setup, oyunlar_setup)
 
 # Verify embedded SHA-256 + run quick --test-extract verification
-test_dir = r'C:\Users\ERSIN\AppData\Local\Temp\AAE_Verify_v3'
+test_dir = r'C:\Users\ERSIN\AppData\Local\Temp\AAE_Verify_v51'
 if os.path.exists(test_dir):
     shutil.rmtree(r'\\?\\' + test_dir, ignore_errors=True)
 t_res = subprocess.run([out_setup, '--test-extract', test_dir], capture_output=True, text=True)
@@ -129,4 +129,4 @@ shutil.rmtree(r'\\?\\' + test_dir, ignore_errors=True)
 for tf in [zip_path, stub_exe]:
     if os.path.exists(tf): os.remove(tf)
 
-print(f"ALL VERIFIED! Final AAE-Launcher-Setup.exe v3.0 ({os.path.getsize(out_setup)/(1024*1024):.1f} MB), SHA256={sha.hexdigest()}")
+print(f"ALL VERIFIED! Final AAE-Launcher-Setup.exe v5.1.0 ({os.path.getsize(out_setup)/(1024*1024):.1f} MB), SHA256={sha.hexdigest()}")

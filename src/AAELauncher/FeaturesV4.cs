@@ -11,20 +11,28 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Microsoft.Win32;
 
 public partial class AAELauncherWindow : Window {
-    private const string CurrentLauncherVersion = "4.0.0";
+    private const string CurrentLauncherVersion = "5.1.0";
     private static readonly SolidColorBrush AccentRed = BrushFrom("#F43F5E");
     private static readonly SolidColorBrush AccentAmber = BrushFrom("#F59E0B");
     private string githubRepo = "Abdullaherain0131/AAE-Launcher";
     private string uiLanguage = "TR";
     private string uiAccent = "VioletCyan";
+    private bool autoUpdate = true;
+
+    private string pendingReleaseJson = null;
+    private string pendingLatestTag = null;
+    private volatile bool isUpdating = false;
 
     private TextBlock lblHardwareSummary, lblUpdateStatus, lblToolsStatus;
     private TextBox txtGithubRepo;
     private ComboBox cmbWorlds, cmbBackups, cmbPacks, cmbThemeAccent, cmbLang;
+    private ToggleButton tglAutoUpdate;
+    private ProgressBar prgToolsUpdate;
 
     private string V4ConfigPath {
         get { return Path.Combine(launcherDataDir, "aae-v4-config.json"); }
@@ -32,6 +40,16 @@ public partial class AAELauncherWindow : Window {
 
     private void LoadV4Preferences() {
         try {
+            // Silently clean up leftover files from a previous atomic self-update
+            try {
+                string oldExe = Path.Combine(baseDir, "AAE-Launcher.exe.old");
+                if (File.Exists(oldExe)) File.Delete(oldExe);
+            } catch { }
+            try {
+                string staleNew = Path.Combine(baseDir, "AAE-Launcher.exe.new");
+                if (File.Exists(staleNew)) File.Delete(staleNew);
+            } catch { }
+
             if (File.Exists(V4ConfigPath)) {
                 string txt = File.ReadAllText(V4ConfigPath, Encoding.UTF8);
                 Match mRepo = Regex.Match(txt, "\"githubRepo\"\\s*:\\s*\"([^\"]+)\"");
@@ -40,13 +58,19 @@ public partial class AAELauncherWindow : Window {
                 if (mLang.Success) uiLanguage = mLang.Groups[1].Value;
                 Match mAcc = Regex.Match(txt, "\"accent\"\\s*:\\s*\"([^\"]+)\"");
                 if (mAcc.Success) uiAccent = mAcc.Groups[1].Value;
+                Match mAuto = Regex.Match(txt, "\"autoUpdate\"\\s*:\\s*(true|false)", RegexOptions.IgnoreCase);
+                if (mAuto.Success) autoUpdate = mAuto.Groups[1].Value.Equals("true", StringComparison.OrdinalIgnoreCase);
             }
             if (txtGithubRepo != null) txtGithubRepo.Text = githubRepo;
             if (cmbLang != null) SelectCombo(cmbLang, uiLanguage);
             if (cmbThemeAccent != null) SelectCombo(cmbThemeAccent, uiAccent);
+            if (tglAutoUpdate != null) tglAutoUpdate.IsChecked = autoUpdate;
             ApplyAccentTheme(uiAccent, false);
             DetectHardwareAsync();
             RefreshWorldsAndPacks();
+            if (autoUpdate) {
+                CheckGitHubUpdatesAsync(false);
+            }
         } catch { }
     }
 
@@ -55,7 +79,8 @@ public partial class AAELauncherWindow : Window {
             string json = "{\n" +
                 "  \"githubRepo\": \"" + githubRepo.Replace("\"", "") + "\",\n" +
                 "  \"language\": \"" + uiLanguage + "\",\n" +
-                "  \"accent\": \"" + uiAccent + "\"\n" +
+                "  \"accent\": \"" + uiAccent + "\",\n" +
+                "  \"autoUpdate\": " + (autoUpdate ? "true" : "false") + "\n" +
                 "}\n";
             File.WriteAllText(V4ConfigPath, json, Encoding.UTF8);
         } catch { }
@@ -69,7 +94,7 @@ public partial class AAELauncherWindow : Window {
         // Header
         StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
         head.Children.Add(new TextBlock {
-            Text = "Araçlar, Yedekleme & GitHub Ekosistemi (v4.0)",
+            Text = "Araçlar, Yedekleme & GitHub Ekosistemi (v5.1)",
             FontSize = 21, FontWeight = FontWeights.Bold, Foreground = TextPrimary
         });
         head.Children.Add(new TextBlock {
@@ -228,10 +253,28 @@ public partial class AAELauncherWindow : Window {
         repoRow.Children.Add(btnSaveRepo);
         ghStack.Children.Add(repoRow);
 
+        // Auto-Update Startup Toggle Row
+        Grid autoUpdRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+        autoUpdRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        autoUpdRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        autoUpdRow.Children.Add(new TextBlock {
+            Text = "Başlangıçta GitHub güncellemelerini otomatik kontrol et",
+            FontSize = 12, Foreground = TextPrimary, VerticalAlignment = VerticalAlignment.Center
+        });
+        tglAutoUpdate = new ToggleButton { IsChecked = autoUpdate, Style = (Style)themeDict["ToggleSwitchStyle"], VerticalAlignment = VerticalAlignment.Center };
+        tglAutoUpdate.Click += (s, e) => {
+            autoUpdate = (tglAutoUpdate.IsChecked == true);
+            SaveV4Preferences();
+            SetToolsStatus(autoUpdate ? "Otomatik güncelleme kontrolü açıldı." : "Otomatik güncelleme kontrolü kapatıldı.", AccentCyan);
+        };
+        Grid.SetColumn(tglAutoUpdate, 1);
+        autoUpdRow.Children.Add(tglAutoUpdate);
+        ghStack.Children.Add(autoUpdRow);
+
         WrapPanel ghBtns = new WrapPanel();
-        Button btnCheckUpd = MakeIconActionButton("GitHub Güncellemelerini Kontrol Et", BrushFrom("#5B21B6"), TextPrimary, double.NaN, 34);
+        Button btnCheckUpd = MakeIconActionButton("Güncellemeleri Kontrol Et ve Yükle", BrushFrom("#5B21B6"), TextPrimary, double.NaN, 34);
         btnCheckUpd.Margin = new Thickness(0, 0, 8, 6);
-        btnCheckUpd.Click += (s, e) => CheckGitHubUpdatesAsync();
+        btnCheckUpd.Click += (s, e) => CheckGitHubUpdatesAsync(true);
 
         Button btnSyncCos = MakeIconActionButton("Ortak AAE Pelerin/Skin Senkronize Et", BrushFrom("#0E4A5C"), AccentCyan, double.NaN, 34);
         btnSyncCos.Margin = new Thickness(0, 0, 8, 6);
@@ -247,9 +290,16 @@ public partial class AAELauncherWindow : Window {
         ghBtns.Children.Add(btnOpenRepo);
         ghStack.Children.Add(ghBtns);
 
+        prgToolsUpdate = new ProgressBar {
+            Minimum = 0, Maximum = 100, Value = 0, Height = 7,
+            Margin = new Thickness(0, 8, 0, 4), Visibility = Visibility.Collapsed,
+            Style = (Style)themeDict["ModernProgressBar"]
+        };
+        ghStack.Children.Add(prgToolsUpdate);
+
         lblUpdateStatus = new TextBlock {
-            Text = "Mevcut sürüm: v" + CurrentLauncherVersion + "  •  Delta güncelleme ve ortak kozmetik hazır.",
-            FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap
+            Text = "Mevcut sürüm: v" + CurrentLauncherVersion + "  •  Dahili otomatik güncelleyici ve ortak kozmetik hazır.",
+            FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap
         };
         ghStack.Children.Add(lblUpdateStatus);
         root.Children.Add(ghCard);
@@ -467,39 +517,229 @@ public partial class AAELauncherWindow : Window {
         } catch { }
     }
 
-    // 4. GitHub Auto-Updater & Shared Cosmetics Sync
-    private void CheckGitHubUpdatesAsync() {
-        string repo = (txtGithubRepo != null ? txtGithubRepo.Text.Trim() : githubRepo);
+    // 4. Built-in GitHub Automatic Self-Updater & Shared Cosmetics Sync
+    private static bool IsNewerVersion(string latestStr, string currentStr) {
+        Version vLatest, vCurrent;
+        string cleanLatest = Regex.Replace((latestStr ?? "").Trim().TrimStart('v', 'V'), @"[^0-9\.]", "");
+        string cleanCurrent = Regex.Replace((currentStr ?? "").Trim().TrimStart('v', 'V'), @"[^0-9\.]", "");
+        if (Version.TryParse(cleanLatest, out vLatest) && Version.TryParse(cleanCurrent, out vCurrent)) {
+            return vLatest > vCurrent;
+        }
+        return string.CompareOrdinal(cleanLatest, cleanCurrent) > 0;
+    }
+
+    private void CheckGitHubUpdatesAsync(bool autoApplyIfNewer) {
+        if (isUpdating) return;
+        string repo = (txtGithubRepo != null && !string.IsNullOrWhiteSpace(txtGithubRepo.Text)) ? txtGithubRepo.Text.Trim() : githubRepo;
         if (string.IsNullOrEmpty(repo) || !repo.Contains("/")) {
-            SetToolsStatus("Geçerli bir GitHub deposu girin (örn: kullanici/AAE-Launcher).", AccentAmber);
+            if (autoApplyIfNewer) SetToolsStatus("Geçerli bir GitHub deposu girin (örn: kullanici/AAE-Launcher).", AccentAmber);
             return;
         }
-        lblUpdateStatus.Text = "GitHub Releases kontrol ediliyor (" + repo + ")...";
+        if (autoApplyIfNewer && lblUpdateStatus != null) {
+            lblUpdateStatus.Foreground = TextSecondary;
+            lblUpdateStatus.Text = "GitHub Releases kontrol ediliyor (" + repo + ")...";
+        }
         Task.Run(() => {
             try {
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
                 using (WebClient wc = new WebClient()) {
+                    wc.Encoding = Encoding.UTF8;
                     wc.Headers.Add("User-Agent", "AAE-Launcher/" + CurrentLauncherVersion);
                     string json = wc.DownloadString("https://api.github.com/repos/" + repo + "/releases/latest");
                     Match mTag = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
-                    string latest = mTag.Success ? mTag.Groups[1].Value.TrimStart('v', 'V') : CurrentLauncherVersion;
-                    Dispatcher.Invoke(() => {
-                        if (string.CompareOrdinal(latest, CurrentLauncherVersion) > 0) {
-                            lblUpdateStatus.Foreground = AccentGreen;
-                            lblUpdateStatus.Text = "Yeni sürüm bulundu: v" + latest + "! GitHub Releases sayfasından veya Web Installer ile güncelleyebilirsiniz.";
-                        } else {
-                            lblUpdateStatus.Foreground = AccentCyan;
-                            lblUpdateStatus.Text = "Güncelsiniz! (Mevcut: v" + CurrentLauncherVersion + " / GitHub: v" + latest + ")";
+                    string latestRaw = mTag.Success ? mTag.Groups[1].Value : CurrentLauncherVersion;
+                    string latest = latestRaw.TrimStart('v', 'V');
+
+                    if (IsNewerVersion(latest, CurrentLauncherVersion)) {
+                        pendingReleaseJson = json;
+                        pendingLatestTag = latest;
+                        Dispatcher.Invoke(() => {
+                            if (updateBannerBorder != null) {
+                                lblHomeUpdateText.Text = "Yeni sürüm mevcut: v" + latest + "  (Mevcut: v" + CurrentLauncherVersion + ")";
+                                updateBannerBorder.Visibility = Visibility.Visible;
+                            }
+                            if (lblUpdateStatus != null) {
+                                lblUpdateStatus.Foreground = AccentGreen;
+                                lblUpdateStatus.Text = "Yeni sürüm bulundu: v" + latest + "! İndirip otomatik uygulamak için güncelleyin.";
+                            }
+                            UpdateStatus("Yeni AAE Launcher sürümü mevcut: v" + latest);
+                        });
+                        if (autoApplyIfNewer) {
+                            DownloadAndApplyUpdateAsync(json, latest);
                         }
-                    });
+                    } else {
+                        Dispatcher.Invoke(() => {
+                            if (updateBannerBorder != null) updateBannerBorder.Visibility = Visibility.Collapsed;
+                            if (lblUpdateStatus != null) {
+                                lblUpdateStatus.Foreground = AccentCyan;
+                                lblUpdateStatus.Text = "Güncelsiniz! (Mevcut: v" + CurrentLauncherVersion + " / GitHub: v" + latest + ")";
+                            }
+                            if (autoApplyIfNewer) UpdateStatus("AAE Launcher güncel (v" + CurrentLauncherVersion + ").");
+                        });
+                    }
                 }
             } catch (Exception ex) {
-                Dispatcher.Invoke(new Action(() => {
-                    lblUpdateStatus.Foreground = AccentAmber;
-                    lblUpdateStatus.Text = "GitHub sürüm bilgisi alınamadı (repo henüz yayınlanmamış olabilir): " + ex.Message;
-                }));
+                if (autoApplyIfNewer) {
+                    Dispatcher.Invoke(new Action(() => {
+                        if (lblUpdateStatus != null) {
+                            lblUpdateStatus.Foreground = AccentAmber;
+                            lblUpdateStatus.Text = "GitHub sürüm bilgisi alınamadı: " + ex.Message;
+                        }
+                    }));
+                }
             }
         });
+    }
+
+    private void TriggerPendingSelfUpdate() {
+        if (isUpdating) return;
+        if (!string.IsNullOrEmpty(pendingReleaseJson) && !string.IsNullOrEmpty(pendingLatestTag)) {
+            DownloadAndApplyUpdateAsync(pendingReleaseJson, pendingLatestTag);
+        } else {
+            CheckGitHubUpdatesAsync(true);
+        }
+    }
+
+    private void ReportUpdateProgress(string msg, int pct, Brush color) {
+        Dispatcher.BeginInvoke((Action)(() => {
+            if (lblHomeUpdateText != null) lblHomeUpdateText.Text = msg;
+            if (prgHomeUpdate != null) {
+                prgHomeUpdate.Visibility = pct >= 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (pct >= 0) prgHomeUpdate.Value = Math.Max(0, Math.Min(100, pct));
+            }
+            if (lblUpdateStatus != null) {
+                if (color != null) lblUpdateStatus.Foreground = color;
+                lblUpdateStatus.Text = msg;
+            }
+            if (prgToolsUpdate != null) {
+                prgToolsUpdate.Visibility = pct >= 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (pct >= 0) prgToolsUpdate.Value = Math.Max(0, Math.Min(100, pct));
+            }
+            UpdateStatus(msg);
+        }));
+    }
+
+    private void DownloadAndApplyUpdateAsync(string releaseJson, string latestTag) {
+        if (isUpdating) return;
+        isUpdating = true;
+
+        Dispatcher.Invoke(() => {
+            if (updateBannerBorder != null) updateBannerBorder.Visibility = Visibility.Visible;
+            if (btnHomeUpdateNow != null) btnHomeUpdateNow.IsEnabled = false;
+        });
+
+        Task.Run(() => {
+            string newExePath = Path.Combine(baseDir, "AAE-Launcher.exe.new");
+            try {
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
+                string exeUrl = null;
+                string shaUrl = null;
+
+                foreach (Match m in Regex.Matches(releaseJson, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"")) {
+                    string url = m.Groups[1].Value;
+                    if (url.EndsWith("/AAE-Launcher.exe", StringComparison.OrdinalIgnoreCase)) exeUrl = url;
+                    else if (url.EndsWith("/SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)) shaUrl = url;
+                }
+
+                if (string.IsNullOrEmpty(exeUrl)) {
+                    throw new Exception("Release içinde AAE-Launcher.exe varlığı bulunamadı.");
+                }
+
+                ReportUpdateProgress("v" + latestTag + " indiriliyor (%0)...", 0, AccentCyan);
+
+                // Stream download with live percentage reporting
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(exeUrl);
+                req.UserAgent = "AAE-Launcher/" + CurrentLauncherVersion;
+                req.AllowAutoRedirect = true;
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                using (Stream src = resp.GetResponseStream())
+                using (FileStream dst = new FileStream(newExePath, FileMode.Create, FileAccess.Write, FileShare.None)) {
+                    long totalBytes = resp.ContentLength;
+                    byte[] buf = new byte[32768];
+                    long downloaded = 0;
+                    int lastPct = -1;
+                    int read;
+                    while ((read = src.Read(buf, 0, buf.Length)) > 0) {
+                        dst.Write(buf, 0, read);
+                        downloaded += read;
+                        if (totalBytes > 0) {
+                            int pct = (int)((downloaded * 100L) / totalBytes);
+                            if (pct != lastPct) {
+                                lastPct = pct;
+                                ReportUpdateProgress("v" + latestTag + " indiriliyor (%" + pct + ")...", pct, AccentCyan);
+                            }
+                        }
+                    }
+                }
+
+                // Optional SHA-256 verification against SHA256SUMS.txt
+                if (!string.IsNullOrEmpty(shaUrl)) {
+                    ReportUpdateProgress("v" + latestTag + " SHA-256 doğrulanıyor...", 98, AccentCyan);
+                    string sums = null;
+                    using (WebClient wc = new WebClient()) {
+                        wc.Encoding = Encoding.UTF8;
+                        wc.Headers.Add("User-Agent", "AAE-Launcher/" + CurrentLauncherVersion);
+                        sums = wc.DownloadString(shaUrl);
+                    }
+                    Match mHash = Regex.Match(sums ?? "", @"([a-fA-F0-9]{64})\s+\*?AAE-Launcher\.exe\b", RegexOptions.IgnoreCase);
+                    if (mHash.Success) {
+                        string expectedHash = mHash.Groups[1].Value.ToUpperInvariant();
+                        string actualHash = ComputeFileSha256(newExePath);
+                        if (!string.Equals(expectedHash, actualHash, StringComparison.OrdinalIgnoreCase)) {
+                            try { File.Delete(newExePath); } catch { }
+                            throw new Exception("SHA-256 doğrulama hatası! İndirilen dosya bozuk olabilir, güncelleme iptal edildi.");
+                        }
+                    }
+                }
+
+                // Zero-CMD atomic self-replacement (Windows permits renaming a running .exe)
+                ReportUpdateProgress("v" + latestTag + " uygulanıyor, yeniden başlatılıyor...", 100, AccentGreen);
+                string currentExe = Process.GetCurrentProcess().MainModule.FileName;
+                if (string.IsNullOrEmpty(currentExe) || !File.Exists(currentExe)) {
+                    currentExe = Path.Combine(baseDir, "AAE-Launcher.exe");
+                }
+                string oldExe = currentExe + ".old";
+                if (File.Exists(oldExe)) {
+                    try { File.Delete(oldExe); } catch { }
+                }
+
+                File.Move(currentExe, oldExe);
+                try {
+                    File.Move(newExePath, currentExe);
+                } catch {
+                    // Rollback if move fails
+                    try { File.Move(oldExe, currentExe); } catch { }
+                    throw;
+                }
+
+                Process.Start(new ProcessStartInfo {
+                    FileName = currentExe,
+                    WorkingDirectory = Path.GetDirectoryName(currentExe),
+                    UseShellExecute = true
+                });
+
+                Dispatcher.Invoke(() => {
+                    Application.Current.Shutdown();
+                });
+            } catch (Exception ex) {
+                try { if (File.Exists(newExePath)) File.Delete(newExePath); } catch { }
+                isUpdating = false;
+                Dispatcher.Invoke(() => {
+                    if (btnHomeUpdateNow != null) btnHomeUpdateNow.IsEnabled = true;
+                });
+                ReportUpdateProgress("Güncelleme başarısız: " + ex.Message, -1, AccentRed);
+            }
+        });
+    }
+
+    private static string ComputeFileSha256(string filePath) {
+        using (SHA256 sha = SHA256.Create())
+        using (FileStream fs = File.OpenRead(filePath)) {
+            byte[] hash = sha.ComputeHash(fs);
+            StringBuilder sb = new StringBuilder(hash.Length * 2);
+            foreach (byte b in hash) sb.Append(b.ToString("X2"));
+            return sb.ToString();
+        }
     }
 
     private void SyncSharedCosmeticsAsync() {

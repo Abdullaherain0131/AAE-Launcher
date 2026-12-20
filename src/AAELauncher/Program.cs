@@ -25,12 +25,12 @@ using Microsoft.Win32;
 using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("AAE Launcher")]
-[assembly: AssemblyDescription("AAE Minecraft Launcher v4.0 - Rust Vulkan & Java Multi-Version Client")]
+[assembly: AssemblyDescription("AAE Minecraft Launcher v5.1 - Rust Vulkan & Java Multi-Version Client")]
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. MIT License.")]
-[assembly: AssemblyVersion("4.0.0.0")]
-[assembly: AssemblyFileVersion("4.0.0.0")]
+[assembly: AssemblyVersion("5.1.0.0")]
+[assembly: AssemblyFileVersion("5.1.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public static class AAEProgram {
@@ -182,6 +182,16 @@ public partial class AAELauncherWindow : Window {
     [DllImport("dnsapi.dll", EntryPoint = "DnsFlushResolverCache")]
     private static extern uint DnsFlushResolverCache();
 
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")]
+    private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowTextW(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool SetWindowTextW(IntPtr hWnd, string lpString);
+
     // Palette harmonized with AAE hexagonal logo (Obsidian / Violet / Cyan / Gold)
     private static readonly SolidColorBrush BgDeep = BrushFrom("#090C15");
     private static readonly SolidColorBrush BgSidebar = BrushFrom("#0D1220");
@@ -228,6 +238,10 @@ public partial class AAELauncherWindow : Window {
     // Home Controls
     private ComboBox cmbHomeVersion;
     private TextBlock lblHeroTitle, lblHeroEngineBadge, lblActiveEngine, lblStatAccount, lblStatEngine;
+    private Border updateBannerBorder;
+    private TextBlock lblHomeUpdateText;
+    private ProgressBar prgHomeUpdate;
+    private Button btnHomeUpdateNow;
 
     // Versions Controls
     private StackPanel pnlVersionsList;
@@ -676,7 +690,7 @@ public partial class AAELauncherWindow : Window {
             Padding = new Thickness(6, 1, 6, 1),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "v4.0", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
+            Child = new TextBlock { Text = "v5.1", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
         };
         titleLine.Children.Add(vBadge);
         brandText.Children.Add(titleLine);
@@ -1005,9 +1019,55 @@ public partial class AAELauncherWindow : Window {
     // =========================================================================
     private void BuildHomeView() {
         viewHome = new Grid();
+        viewHome.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         viewHome.RowDefinitions.Add(new RowDefinition { Height = new GridLength(286) });
         viewHome.RowDefinitions.Add(new RowDefinition { Height = new GridLength(68) });
         viewHome.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+        // --- UPDATE AVAILABLE BANNER (Collapsed until newer GitHub release found) ---
+        updateBannerBorder = new Border {
+            Visibility = Visibility.Collapsed,
+            CornerRadius = new CornerRadius(12),
+            BorderBrush = BrushFrom("#5B45B8"),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(14, 10, 14, 10),
+            Margin = new Thickness(0, 0, 0, 12)
+        };
+        updateBannerBorder.Background = new LinearGradientBrush(
+            Color.FromRgb(28, 22, 64),
+            Color.FromRgb(14, 34, 58),
+            new Point(0, 0), new Point(1, 0)
+        );
+        Grid updGrid = new Grid();
+        updGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        updGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        StackPanel updLeft = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+        StackPanel updTitleRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        updTitleRow.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = AccentCyan, Margin = new Thickness(0, 0, 8, 0) });
+        lblHomeUpdateText = new TextBlock {
+            Text = "Yeni sürüm mevcut!", FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = TextPrimary
+        };
+        updTitleRow.Children.Add(lblHomeUpdateText);
+        updLeft.Children.Add(updTitleRow);
+
+        prgHomeUpdate = new ProgressBar {
+            Minimum = 0, Maximum = 100, Value = 0, Height = 6,
+            Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed,
+            Style = (Style)themeDict["ModernProgressBar"]
+        };
+        updLeft.Children.Add(prgHomeUpdate);
+        Grid.SetColumn(updLeft, 0);
+        updGrid.Children.Add(updLeft);
+
+        btnHomeUpdateNow = MakeIconActionButton("Şimdi Güncelle", AccentGreen, Brushes.White, 134, 32);
+        btnHomeUpdateNow.Click += (s, e) => TriggerPendingSelfUpdate();
+        Grid.SetColumn(btnHomeUpdateNow, 1);
+        updGrid.Children.Add(btnHomeUpdateNow);
+
+        updateBannerBorder.Child = updGrid;
+        Grid.SetRow(updateBannerBorder, 0);
+        viewHome.Children.Add(updateBannerBorder);
 
         // --- HERO BANNER CARD ---
         Border heroCard = new Border {
@@ -1138,7 +1198,7 @@ public partial class AAELauncherWindow : Window {
 
         heroGrid.Children.Add(heroContent);
         heroCard.Child = heroGrid;
-        Grid.SetRow(heroCard, 0);
+        Grid.SetRow(heroCard, 1);
         viewHome.Children.Add(heroCard);
 
         // --- QUICK STATS STRIP ---
@@ -1150,7 +1210,7 @@ public partial class AAELauncherWindow : Window {
         AddStatChip(statsGrid, 2, "NETBOOST TÜNELİ", "TCP_NODELAY Hazır", AccentGreen);
         AddStatChip(statsGrid, 3, "GÖRÜNTÜ MODU", "Immediate / Hz Açık", AccentGold);
 
-        Grid.SetRow(statsGrid, 1);
+        Grid.SetRow(statsGrid, 2);
         viewHome.Children.Add(statsGrid);
 
         // --- 3 GLASS FEATURE CARDS ---
@@ -1193,7 +1253,7 @@ public partial class AAELauncherWindow : Window {
         cardsGrid.Children.Add(c2);
         cardsGrid.Children.Add(c3);
 
-        Grid.SetRow(cardsGrid, 2);
+        Grid.SetRow(cardsGrid, 3);
         viewHome.Children.Add(cardsGrid);
         contentHost.Children.Add(viewHome);
     }
@@ -2424,12 +2484,46 @@ public partial class AAELauncherWindow : Window {
                     });
                 }
                 UpdateStatus("AAE Rust 26.3 başlatıldı (Oyuncu: " + selectedAccount + ", Öncelik: Yüksek).");
+                EnforceGameWindowTitleAsync(gameProc);
                 AttachCrashHelper(gameProc, selectedAccount);
                 WindowState = WindowState.Minimized;
             }
         } catch (Exception ex) {
             MessageBox.Show("Oyun başlatılamadı: " + ex.Message, "AAE Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void EnforceGameWindowTitleAsync(Process gameProc) {
+        if (gameProc == null) return;
+        int targetPid = gameProc.Id;
+        Thread t = new Thread(() => {
+            try {
+                Stopwatch sw = Stopwatch.StartNew();
+                while (sw.ElapsedMilliseconds < 20000) {
+                    try {
+                        if (gameProc.HasExited) break;
+                    } catch { break; }
+                    EnumWindows((hWnd, lParam) => {
+                        uint pid = 0;
+                        GetWindowThreadProcessId(hWnd, out pid);
+                        if (pid == (uint)targetPid) {
+                            StringBuilder sb = new StringBuilder(256);
+                            GetWindowTextW(hWnd, sb, sb.Capacity);
+                            string title = sb.ToString().Trim();
+                            if (string.IsNullOrEmpty(title) ||
+                                title.IndexOf("horizon", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                title.IndexOf("aae pro", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                title.Equals("Minecraft", StringComparison.OrdinalIgnoreCase)) {
+                                SetWindowTextW(hWnd, "AAE Launcher Edition");
+                            }
+                        }
+                        return true;
+                    }, IntPtr.Zero);
+                    Thread.Sleep(150);
+                }
+            } catch { }
+        }) { IsBackground = true };
+        t.Start();
     }
 
     private string FindJavaExecutable() {

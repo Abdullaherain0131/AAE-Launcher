@@ -1,16 +1,14 @@
-# AAE Launcher v5.0 — Native Rust Edition
+# AAE Launcher v5.1 — AAE Launcher Edition
 
 **Geliştirici:** Abdullah Asım Ersin (`© 2026`)  
 **Lisans:** MIT (Horizon / gerdaroot açık kaynak atıfları `LICENSE` dosyasında korunmuştur)
 
-## Yenilikler (`v5.0 — Rust Edition`)
-- **Tamamen Native Rust Başlatıcı (`rust/`, `AAE-Launcher-Rust.exe`):** `.NET` bağımlılığı yok, `windows_subsystem = "windows"` ile sıfır CMD/PowerShell penceresi, ultra hızlı açılış ve düşük RAM tüketimi (`eframe` / `egui` + gömülü altıgen AAE logosu).
-- **Zero-GC Native Rust NetBoost Tüneli (`rust/src/netboost.rs`):** Sunuculara `TCP_NODELAY` ile yerel yüksek hızlı tünel açar, canlı aktarım istatistiği ve anlık TCP ping ölçümü sunar.
-- **Dahili Win32 PID Fare Kilidi (`rust/src/mouselock.rs`):** Sadece oyun penceresi odaktayken `ClipCursor` uygular, Alt+Tab veya oyun çıkışında anında serbest bırakır.
-- **Donanım Algılama & Otomatik FPS Profili:** CPU/RAM algılayıp **Düşük Sistem / Dengeli / Maksimum FPS** ön ayarlarını tek tıkla uygular.
-- **Dünya Yedekleme & Kurtarma (`.zip`):** Tek oyunculu dünyaları tek tıkla yedekler ve geri yükler.
-- **Türkçe Çökme Raporlayıcı (Crash Helper):** Beklenmedik kapanmalarda `latest.log` özetini Türkçe analiz eder.
-- **GitHub Otomatik Güncelleyici & Ortak Kozmetik Kataloğu:** `GitHub Releases` sürüm kontrolü, `AAE-Web-Installer.exe` (~145 KB) ve `cosmetics/registry.json` üzerinden ortak AAE pelerin/skin senkronizasyonu.
+## Yenilikler (`v5.1.0`)
+- **Modern Koyu Mor/Camgöbeği Glass WPF Arayüzü (`AAE-Launcher.exe`):** Sürüklenebilir özel çerçevesiz pencere, yuvarlatılmış cam kartlar, altıgen AAE logosu, sıfır CMD/PowerShell penceresi ve akıcı sekme geçişleri.
+- **Dahili Otomatik Güncelleyici (Self-Updater):** Başlangıçta arka planda GitHub Releases üzerinden yeni sürümü otomatik denetler, Ana Sayfa'da bildirim bandı gösterir, `SHA256SUMS.txt` doğrulamasıyla güvenli ve tek tıkla sıfır-CMD atomik güncelleme yapar (ayrı web kurucuya gerek yoktur).
+- **Temiz `AAE Launcher Edition` Oyun Açılışı & Pencere Başlığı:** Oyun açılış ekranında (GDI & wgpu/Vulkan) ve Win32 pencere başlığında tamamen temiz AAE markalaması.
+- **Dahili AAE NetBoost Tüneli & Canlı Ping:** `TCP_NODELAY` + 128KB tampon + IPv4 öncelikli DNS ile düşük gecikmeli bağlantı ve `ChunkBatchReceived` (`8.0f`) ağ optimizasyonu.
+- **Donanım Profilleyici, Dünya Yedekleme, Türkçe Çökme Analizi & Gardırop:** Tek tıkla FPS profilleri, `.zip` dünya yedekleme/geri yükleme, `latest.log` Türkçe çökme yardımcısı ve Skin/Pelerin stüdyosu.
 
 ## İndirme
-En güncel derlemeler (`AAE-Launcher-Rust.exe`, `AAE-Launcher.exe`, `AAE-Web-Installer.exe`, `SHA256SUMS.txt`) **GitHub Actions** tarafından otomatik derlenip [Releases](https://github.com/Abdullaherain0131/AAE-Launcher/releases) altında yayınlanır.
+En güncel sürüm (`AAE-Launcher.exe`, `SHA256SUMS.txt`, `manifest.json`) **GitHub Actions** tarafından otomatik derlenip [Releases](https://github.com/Abdullaherain0131/AAE-Launcher/releases) altında yayınlanır.

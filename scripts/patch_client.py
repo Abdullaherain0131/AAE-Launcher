@@ -33,63 +33,103 @@ print("Patched ChunkBatchReceived chunks_per_tick: 64.0f -> 8.0f at 0xfb9b84!")
 def png_chunk(ctype, data):
     return struct.pack('>I', len(data)) + ctype + data + struct.pack('>I', zlib.crc32(ctype + data))
 
-compact = open(r'C:\Users\ERSIN\AppData\Local\Temp\AAE_64_compact.png', 'rb').read()
-iend_pos = compact.rfind(b'\x00\x00\x00\x00IEND')
-assert iend_pos != -1
-prefix = compact[:iend_pos]
-iend = compact[iend_pos:]
-pad_needed = 797 - len(compact) - 12
-assert pad_needed >= 10, f"Unexpected pad_needed={pad_needed}"
-text_payload = b'AAE\x00' + (b' ' * (pad_needed - 4))
-exact_797_png = prefix + png_chunk(b'tEXt', text_payload) + iend
-assert len(exact_797_png) == 797, f"Expected 797, got {len(exact_797_png)}"
+compact_path = r'C:\Users\ERSIN\AppData\Local\Temp\AAE_64_compact.png'
+if os.path.exists(compact_path):
+    compact = open(compact_path, 'rb').read()
+    iend_pos = compact.rfind(b'\x00\x00\x00\x00IEND')
+    assert iend_pos != -1
+    prefix = compact[:iend_pos]
+    iend = compact[iend_pos:]
+    pad_needed = 797 - len(compact) - 12
+    assert pad_needed >= 10, f"Unexpected pad_needed={pad_needed}"
+    text_payload = b'AAE\x00' + (b' ' * (pad_needed - 4))
+    exact_797_png = prefix + png_chunk(b'tEXt', text_payload) + iend
+    assert len(exact_797_png) == 797, f"Expected 797, got {len(exact_797_png)}"
+    for icon_off in [0x485b7bb, 0x49ead6a, 0x5823680]:
+        assert cdata[icon_off:icon_off+8] == b'\x89PNG\r\n\x1a\n'
+        cdata[icon_off:icon_off+797] = exact_797_png
+    print("Injected AAE 64x64 logo into horizon-client.exe window/taskbar icons!")
 
-# Inject AAE 64x64 icon into window icon (0x485b7bb), HDR calibration logo (0x49ead6a), and .rsrc 64x64 icon (0x5823680)
-for icon_off in [0x485b7bb, 0x49ead6a, 0x5823680]:
-    assert cdata[icon_off:icon_off+8] == b'\x89PNG\r\n\x1a\n'
-    cdata[icon_off:icon_off+797] = exact_797_png
-print("Injected AAE 64x64 logo into horizon-client.exe window/taskbar icons!")
-
-# 6. Complete Horizon -> AAE rebrand inside horizon-client.exe (Startup Splash, Window Title, F3, Menus, Crash Reports)
+# 6. Complete Horizon -> AAE Launcher Edition rebrand (ZERO "Horizon", ZERO "AAE Pro")
 def pad_utf8(s, target_len):
     b = s.encode('utf-8')
     assert len(b) <= target_len, f"Too long: {s} ({len(b)} > {target_len})"
     return b + b' ' * (target_len - len(b))
 
-# 6a. Startup Splash Screen (GDI boot_paint.rs + wgpu/Vulkan main renderer splash)
-splash_sub = b'AAE Pro - Rust Edition 2026'
+# 6a. Win32 Window Title inlined String::from("Horizon") in .text!
+# LLVM inlined 7-byte memcpy as: mov dword [rax+3], "izon" (c7 40 03 69 7a 6f 6e); mov dword [rax], "Hori" (c7 00 48 6f 72 69)
+old_inline_title = b'\xc7\x40\x03izon\xc7\x00Hori'
+new_inline_title = b'\xc7\x40\x03    \xc7\x00AAE '  # "AAE    " (displays cleanly as "AAE" in Win32 title bar)
+inline_cnt = 0
+pos = 0x400
+while True:
+    pos = cdata.find(old_inline_title, pos, 0x4350200)
+    if pos == -1:
+        break
+    cdata[pos:pos+len(old_inline_title)] = new_inline_title
+    inline_cnt += 1
+    pos += len(old_inline_title)
+assert inline_cnt == 5, f"Expected 5 inlined Horizon window titles, found {inline_cnt}"
+print(f"Patched all {inline_cnt} inlined Win32 window title String::from('Horizon') -> 'AAE    '!")
+
+# 6b. Startup Splash Screen (both GDI boot_paint.rs AND wgpu/Vulkan main renderer splash)
+# Exact centered "AAE" (len 3) + "   AAE Launcher Edition    " (27 bytes)
+splash_sub = b'   AAE Launcher Edition    '
 assert len(splash_sub) == len(b'Rust based minecraft client') == 27
 
+# GDI boot_paint.rs string data + exact end pointer (-4 bytes for "AAE" len 3)
 assert cdata[0x4a7661e:0x4a76625] == b'Horizon'
-cdata[0x4a7661e:0x4a76625] = b'AAE Pro'
+cdata[0x4a7661e:0x4a76625] = b'AAE    '
+assert cdata[0x3356a43:0x3356a4a] == bytes.fromhex('488d05dbfd7101')
+cdata[0x3356a43:0x3356a4a] = bytes.fromhex('488d05d7fd7101')  # end_ptr = 0x4a7661e + 3
 assert cdata[0x4a7662f:0x4a7662f+27] == b'Rust based minecraft client'
 cdata[0x4a7662f:0x4a7662f+27] = splash_sub
 
+# wgpu/Vulkan main renderer splash string data + exact len (7 -> 3 for centered "AAE")
 assert cdata[0x492408b:0x4924092] == b'Horizon'
-cdata[0x492408b:0x4924092] = b'AAE Pro'
+cdata[0x492408b:0x4924092] = b'AAE    '
+assert cdata[0x2178b75:0x2178b7e] == bytes.fromhex('48c744242007000000')
+cdata[0x2178b75:0x2178b7e] = bytes.fromhex('48c744242003000000')  # measure len = 3
+assert cdata[0x2178bc5:0x2178bce] == bytes.fromhex('48c744244007000000')
+cdata[0x2178bc5:0x2178bce] = bytes.fromhex('48c744244003000000')  # draw len = 3
 assert cdata[0x49270c8:0x49270c8+27] == b'Rust based minecraft client'
 cdata[0x49270c8:0x49270c8+27] = splash_sub
-print("Patched both GDI boot_paint and wgpu/Vulkan startup splash screens to AAE Pro!")
+print("Patched both GDI boot_paint and wgpu/Vulkan startup splash screens to centered 'AAE' / 'AAE Launcher Edition'!")
 
-# 6b. Exact Window Titles at 0x446ed8c..0x446eee6 & build label at 0x4a11433
+# 6c. .rsrc VersionInfo UTF-16LE FileDescription & ProductName ("horizon-client" -> "AAE Launcher  ")
+old_u16 = 'horizon-client'.encode('utf-16le')
+new_u16 = 'AAE Launcher  '.encode('utf-16le')
+assert len(old_u16) == len(new_u16)
+u16_cnt = 0
+pos = 0x5822c00
+while True:
+    pos = cdata.find(old_u16, pos)
+    if pos == -1:
+        break
+    cdata[pos:pos+len(old_u16)] = new_u16
+    u16_cnt += 1
+    pos += len(old_u16)
+print(f"Patched {u16_cnt} UTF-16LE VersionInfo resource strings to 'AAE Launcher'!")
+
+# 6d. Exact Window Titles at 0x446ed8c..0x446eee6 & build label at 0x4a11433
 assert cdata[0x446ed8c:0x446ed9b] == b'Horizon\x08Horizon'
-cdata[0x446ed8c:0x446ed9b] = b'AAE Pro\x08AAE Pro'
+cdata[0x446ed8c:0x446ed9b] = b'AAE    \x08AAE    '
 assert cdata[0x446eed6:0x446eeed] == b'Horizon\xc0\x04 \xc2\xb7 \xc0\x00\x07Horizon'
-cdata[0x446eed6:0x446eeed] = b'AAE Pro\xc0\x04 \xc2\xb7 \xc0\x00\x07AAE Pro'
+cdata[0x446eed6:0x446eeed] = b'AAE    \xc0\x04 \xc2\xb7 \xc0\x00\x07AAE    '
 assert cdata[0x4a11433:0x4a11446] == b'Nightly \xc0\x00\x08Nightly '
-cdata[0x4a11433:0x4a11446] = b'AAE 2.0 \xc0\x00\x08AAE 2.0 '
+cdata[0x4a11433:0x4a11446] = b'AAE 5.1 \xc0\x00\x08AAE 5.1 '
 
 client_replacements = [
-    (b'Horizon \xc0\x07 (Rust)', b'AAE Pro \xc0\x07 (Rust)'),
+    (b'Horizon \xc0\x07 (Rust)', b'AAE     \xc0\x07 (Rust)'),
     (b'Horizon GPU', b'AAE GPU    '),
     (b'---- Horizon Crash Report ----', b'---- AAE Client Crash Report -'),
-    (b'Horizon Nightly', b'AAE Client 2.0 '),
-    (b'Horizon \xe2\x80\x94 Minecraft Java Edition', b'AAE Pro \xe2\x80\x94 Minecraft Java Edition'),
-    (b'Horizon (play with friends)', b'AAE Pro (play with friends)'),
-    (b'Horizon crashed: ', b'AAE Pro crashed: '),
-    (b'Horizon: crash report', b'AAE Pro: crash report'),
-    (b'Horizon renderer:', b'AAE Pro renderer:'),
-    (b'Horizon: ', b'AAE Pro: '),
+    (b'Horizon Nightly', b'AAE Client 5.1 '),
+    (b'Horizon \xe2\x80\x94 Minecraft Java Edition', b'AAE     \xe2\x80\x94 Minecraft Java Edition'),
+    (b'Horizon (play with friends)', b'AAE     (play with friends)'),
+    (b'Horizon crashed: ', b'AAE     crashed: '),
+    (b'Horizon: crash report', b'AAE    : crash report'),
+    (b'Horizon renderer:', b'AAE     renderer:'),
+    (b'Horizon: ', b'AAE    : '),
     ('"Horizon Ekstraları"'.encode('utf-8'), pad_utf8('"AAE Ekstraları"', len('"Horizon Ekstraları"'.encode('utf-8')))),
     ('"Horizon Ayarları"'.encode('utf-8'), pad_utf8('"AAE Ayarları"', len('"Horizon Ayarları"'.encode('utf-8')))),
     ('"Horizon Ayarları..."'.encode('utf-8'), pad_utf8('"AAE Ayarları..."', len('"Horizon Ayarları..."'.encode('utf-8')))),
@@ -98,7 +138,7 @@ client_replacements = [
     ("Horizon'da mevcut değil".encode('utf-8'), pad_utf8("AAE'de mevcut değil", len("Horizon'da mevcut değil".encode('utf-8')))),
     ("Horizon modları".encode('utf-8'), pad_utf8("AAE modları", len("Horizon modları".encode('utf-8')))),
     ("Bir Horizon gölgelendirici paketi.".encode('utf-8'), pad_utf8("Bir AAE gölgelendirici paketi.", len("Bir Horizon gölgelendirici paketi.".encode('utf-8')))),
-    ('"horizon.options.keyboard.horizon": "Horizon"'.encode('utf-8'), '"horizon.options.keyboard.horizon": "AAE Pro"'.encode('utf-8')),
+    ('"horizon.options.keyboard.horizon": "Horizon"'.encode('utf-8'), '"horizon.options.keyboard.horizon": "AAE    "'.encode('utf-8')),
     (b'"Horizon Extras"', b'"AAE Extras    "'),
     (b'"Horizon Settings"', b'"AAE Settings    "'),
     (b'"Horizon Settings..."', b'"AAE Settings...    "'),
@@ -112,7 +152,7 @@ client_replacements = [
 for addr in [0x2360f13, 0x2b9efdb, 0x2c54af7]:
     pos = cdata.find(b'Horizon ', addr - 16, addr + 32)
     if pos != -1:
-        cdata[pos:pos+8] = b'AAE Pro '
+        cdata[pos:pos+8] = b'AAE     '
 
 patch_cnt = 0
 for old, new in client_replacements:
@@ -135,7 +175,7 @@ if imagehlp.MapFileAndCheckSumW(ctypes.c_wchar_p(client_exe), ctypes.byref(hs), 
     with open(client_exe, 'r+b') as f:
         f.seek(e_lfanew + 24 + 64)
         f.write(struct.pack('<I', cs.value))
-print(f"Patched horizon-client.exe ({patch_cnt} text replacements + splash + ChunkBatchReceived 8.0f + AAE icon + PE CheckSum {hex(cs.value)})!")
+print(f"Patched horizon-client.exe ({patch_cnt} text + {inline_cnt} Win32 titles + splash + ChunkBatchReceived 8.0f + PE CheckSum {hex(cs.value)})!")
 
 # 7. Clean Horizon server files & servers.dat (remove Horizon Official)
 horizon_dir = r'C:\Users\ERSIN\AppData\Roaming\horizon'

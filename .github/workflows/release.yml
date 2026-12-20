@@ -1,4 +1,4 @@
-name: Build & Release AAE Launcher (Rust + WPF)
+name: Build & Release AAE Launcher (WPF Flagship)
 
 on:
   push:
@@ -16,23 +16,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust build artifacts
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-
-      - name: Build Native Rust AAE-Launcher-Rust.exe
-        working-directory: rust
-        run: cargo build --release
-
-      - name: Build WPF AAE-Launcher.exe & AAE-Web-Installer.exe
+      - name: Build Flagship WPF AAE-Launcher.exe
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "rust\target\release\AAE-Launcher-Rust.exe" "dist\AAE-Launcher-Rust.exe" -Force
 
           $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           $wpf = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF"
@@ -52,15 +39,9 @@ jobs:
             "src\AAELauncher\Program.cs" `
             "src\AAELauncher\FeaturesV4.cs"
 
-          & $csc /nologo /optimize+ /platform:anycpu /target:winexe `
-            "/win32icon:assets\AAE.ico" `
-            "/win32manifest:assets\aae_app.manifest" `
-            "/r:System.Windows.Forms.dll" `
-            "/r:System.Drawing.dll" `
-            "/out:dist\AAE-Web-Installer.exe" `
-            "src\AAEWebInstaller\Program.cs"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          Get-FileHash dist\AAE-Launcher-Rust.exe, dist\AAE-Launcher.exe, dist\AAE-Web-Installer.exe -Algorithm SHA256 |
+          Get-FileHash dist\AAE-Launcher.exe -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } |
             Set-Content dist\SHA256SUMS.txt -Encoding UTF8
 
@@ -69,9 +50,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/AAE-Launcher-Rust.exe
             dist/AAE-Launcher.exe
-            dist/AAE-Web-Installer.exe
             dist/SHA256SUMS.txt
             manifest.json
           generate_release_notes: true

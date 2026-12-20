@@ -1,17 +1,16 @@
 {
   "name": "AAE Launcher",
-  "version": "5.0.1",
-  "edition": "Native Rust Edition + WPF Edition",
+  "version": "5.1.0",
+  "edition": "AAE Launcher Edition (Flagship WPF)",
   "developer": "Abdullah Asim Ersin",
   "license": "MIT",
   "updated": "2026-12-20",
   "features": [
-    "Native Rust egui/eframe Launcher (AAE-Launcher-Rust.exe) — Zero .NET, Zero CMD",
-    "Zero-GC Native Rust NetBoost TCP_NODELAY Tunnel & Live Server Ping",
-    "Built-in PID-Scoped Win32 Mouse Lock (ClipCursor)",
-    "Hardware Auto-Profiler (Low / Balanced / Max FPS)",
-    "One-Click World Backup & Restore (.zip)",
-    "Turkish Crash Helper (latest.log analysis)",
-    "GitHub Releases Auto-Updater & Shared Cosmetics Registry"
+    "Flagship Dark-Violet/Cyan Glass WPF UI (AAE-Launcher.exe)",
+    "Built-in Automatic GitHub Releases Self-Updater with SHA-256 Verification & Zero-CMD Atomic Replacement",
+    "Clean AAE Launcher Edition Game Splash & Win32 Window Title Branding",
+    "Built-in AAE NetBoost TCP_NODELAY Tunnel & Live Server Ping",
+    "PID-Scoped Win32 Mouse Lock (aae-mouse-lock.exe)",
+    "Hardware Auto-Profiler, World Backup/Restore (.zip), Turkish Crash Helper & Shared Cosmetics"
   ]
 }

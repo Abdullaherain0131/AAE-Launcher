@@ -18,8 +18,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. Horizon & gerdaroot MIT Lisansi.")]
-[assembly: AssemblyVersion("3.0.0.0")]
-[assembly: AssemblyFileVersion("3.0.0.0")]
+[assembly: AssemblyVersion("5.1.0.0")]
+[assembly: AssemblyFileVersion("5.1.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public class AAESetupProgram {
@@ -236,8 +236,8 @@ public static class SetupEngine {
                 string icoPath = Path.Combine(launcherInstallDir, "AAE.ico");
                 string uninstallExe = Path.Combine(launcherInstallDir, "AAE-Uninstall.exe");
                 using (RegistryKey key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\AAELauncher")) {
-                    key.SetValue("DisplayName", "AAE Launcher v3.0 (Minecraft Rust & Java)");
-                    key.SetValue("DisplayVersion", "3.0.0");
+                    key.SetValue("DisplayName", "AAE Launcher v5.1 (Minecraft Rust & Java)");
+                    key.SetValue("DisplayVersion", "5.1.0");
                     key.SetValue("Publisher", "Abdullah Asim Ersin");
                     key.SetValue("DisplayIcon", icoPath);
                     key.SetValue("InstallLocation", launcherInstallDir);
