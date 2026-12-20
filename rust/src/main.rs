@@ -85,7 +85,7 @@ impl AAELauncherApp {
         let backups = list_files_with_ext(&paths.game_dir.join("aae-backups"), "zip");
         let packs = list_files_with_ext(&paths.game_dir.join("resourcepacks"), "zip");
 
-        let mut app = Self {
+        let app = Self {
             paths,
             accounts,
             cfg,

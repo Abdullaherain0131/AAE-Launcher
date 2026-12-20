@@ -251,12 +251,13 @@ pub fn write_kv_updates(path: &Path, updates: &[(&str, &str)]) -> Result<(), Str
     let mut written = std::collections::HashSet::new();
 
     for line in &mut lines {
-        if let Some((k, _)) = line.split_once(':') {
-            let key = k.trim();
+        let key_opt = line.split_once(':').map(|(k, _)| k.trim().to_string());
+        if let Some(key) = key_opt {
             for &(uk, uv) in updates {
                 if key.eq_ignore_ascii_case(uk) {
                     *line = format!("{}:{}", uk, uv);
                     written.insert(uk);
+                    break;
                 }
             }
         }
