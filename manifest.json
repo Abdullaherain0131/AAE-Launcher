@@ -1,6 +1,6 @@
 {
   "name": "AAE Launcher",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "edition": "Native Rust Edition + WPF Edition",
   "developer": "Abdullah Asim Ersin",
   "license": "MIT",

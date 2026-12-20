@@ -22,7 +22,7 @@ use std::thread;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
-const APP_VERSION: &str = "5.0.0";
+const APP_VERSION: &str = "5.0.1";
 const LOGO_PNG: &[u8] = include_bytes!("../../assets/AAE-Logo.png");
 
 #[derive(PartialEq, Eq, Clone, Copy)]

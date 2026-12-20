@@ -1,6 +1,6 @@
 [package]
 name = "aae-launcher-rs"
-version = "5.0.0"
+version = "5.0.1"
 edition = "2021"
 authors = ["Abdullah Asim Ersin"]
 description = "AAE Launcher v5.0 Rust Edition — Native Rust Minecraft Launcher, NetBoost TCP_NODELAY Tunnel & Optimizer"

@@ -371,8 +371,9 @@ pub struct HardwareInfo {
 }
 
 pub fn detect_hardware() -> HardwareInfo {
-    let mut sys = System::new_all();
-    sys.refresh_all();
+    let mut sys = System::new();
+    sys.refresh_memory();
+    sys.refresh_cpu_all();
     let threads = sys.cpus().len().max(2);
     let cpu_name = sys
         .cpus()

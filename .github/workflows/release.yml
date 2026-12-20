@@ -19,6 +19,11 @@ jobs:
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
       - name: Build Native Rust AAE-Launcher-Rust.exe
         working-directory: rust
         run: cargo build --release
