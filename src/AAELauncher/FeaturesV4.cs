@@ -18,7 +18,7 @@ public partial class AAELauncherWindow : Window {
     private const string CurrentLauncherVersion = "4.0.0";
     private static readonly SolidColorBrush AccentRed = BrushFrom("#F43F5E");
     private static readonly SolidColorBrush AccentAmber = BrushFrom("#F59E0B");
-    private string githubRepo = "AbdullahAsimErsin/AAE-Launcher";
+    private string githubRepo = "Abdullaherain0131/AAE-Launcher";
     private string uiLanguage = "TR";
     private string uiAccent = "VioletCyan";
 

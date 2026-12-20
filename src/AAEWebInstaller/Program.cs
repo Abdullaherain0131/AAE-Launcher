@@ -44,7 +44,7 @@ public class AAEWebInstallerForm : Form {
             Location = new Point(20, 62), AutoSize = true
         });
         txtRepo = new TextBox {
-            Text = "AbdullahAsimErsin/AAE-Launcher",
+            Text = "Abdullaherain0131/AAE-Launcher",
             Location = new Point(20, 86), Width = 460,
             BackColor = Color.FromArgb(20, 28, 52), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle
         };
