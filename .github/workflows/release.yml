@@ -38,7 +38,8 @@ jobs:
             "/out:dist\AAE-Launcher.exe" `
             "src\AAELauncher\Program.cs" `
             "src\AAELauncher\FeaturesV4.cs" `
-            "src\AAELauncher\FeaturesV52.cs"
+            "src\AAELauncher\FeaturesV52.cs" `
+            "src\AAELauncher\FeaturesV60.cs"
 
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

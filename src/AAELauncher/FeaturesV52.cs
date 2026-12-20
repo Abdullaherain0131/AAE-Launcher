@@ -43,11 +43,10 @@ public partial class AAELauncherWindow : Window {
     /// </summary>
     private string EnsureAndStartViaProxy(string host, int port, string targetVer) {
         try {
-            string javaExe = FindJavaExecutable();
+            string javaExe = EnsureOfficialJavaBlocking(21, msg => Dispatcher.BeginInvoke((Action)(() => UpdateStatus(msg))));
             if (string.IsNullOrEmpty(javaExe)) {
                 MessageBox.Show(
-                    "Çoklu sürüm sunucu köprüsü (ViaProxy) için sistemde Java 17+ gerekiyor.\n" +
-                    "Java kurulu değilse sunucu sürümünü 'Doğrudan (Rust 26.3)' olarak bırakabilirsiniz.",
+                    "Resmi Java 21 indirilemedi. İnternet bağlantınızı kontrol edin veya 'Doğrudan (Rust 26.3)' seçin.",
                     "AAE Protokol Köprüsü", MessageBoxButton.OK, MessageBoxImage.Warning
                 );
                 return null;
@@ -194,8 +193,8 @@ public partial class AAELauncherWindow : Window {
                     }
                     File.WriteAllText(Path.Combine(fabricDir, profileId + ".json"), merged, Encoding.UTF8);
 
-                    // 2. Download Sodium, Lithium, FerriteCore, ImmediatelyFast from Modrinth API
-                    string modsDir = Path.Combine(gameDir, "mods");
+                    // 2. Download Sodium, Lithium, FerriteCore, ImmediatelyFast into the isolated Fabric profile mods folder!
+                    string modsDir = Path.Combine(GetProfileGameDir(profileId), "mods");
                     Directory.CreateDirectory(modsDir);
                     string[] slugs = new[] { "sodium", "lithium", "ferrite-core", "immediatelyfast" };
                     int installedMods = 0;

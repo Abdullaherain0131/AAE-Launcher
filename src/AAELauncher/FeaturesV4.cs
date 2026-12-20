@@ -16,7 +16,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 
 public partial class AAELauncherWindow : Window {
-    private const string CurrentLauncherVersion = "5.2.0";
+    private const string CurrentLauncherVersion = "6.0.0";
     private static readonly SolidColorBrush AccentRed = BrushFrom("#F43F5E");
     private static readonly SolidColorBrush AccentAmber = BrushFrom("#F59E0B");
     private string githubRepo = "Abdullaherain0131/AAE-Launcher";
@@ -63,6 +63,9 @@ public partial class AAELauncherWindow : Window {
                 if (mAuto.Success) autoUpdate = mAuto.Groups[1].Value.Equals("true", StringComparison.OrdinalIgnoreCase);
                 Match mLock = Regex.Match(txt, "\"enableMouseLock\"\\s*:\\s*(true|false)", RegexOptions.IgnoreCase);
                 if (mLock.Success) enableMouseLock = mLock.Groups[1].Value.Equals("true", StringComparison.OrdinalIgnoreCase);
+                Match mRam = Regex.Match(txt, "\"javaRamGb\"\\s*:\\s*(\\d+)");
+                if (mRam.Success) int.TryParse(mRam.Groups[1].Value, out javaRamGb);
+                if (javaRamGb < 2 || javaRamGb > 16) javaRamGb = 4;
             }
             if (txtGithubRepo != null) txtGithubRepo.Text = githubRepo;
             if (cmbLang != null) SelectCombo(cmbLang, uiLanguage);
@@ -85,7 +88,8 @@ public partial class AAELauncherWindow : Window {
                 "  \"language\": \"" + uiLanguage + "\",\n" +
                 "  \"accent\": \"" + uiAccent + "\",\n" +
                 "  \"autoUpdate\": " + (autoUpdate ? "true" : "false") + ",\n" +
-                "  \"enableMouseLock\": " + (enableMouseLock ? "true" : "false") + "\n" +
+                "  \"enableMouseLock\": " + (enableMouseLock ? "true" : "false") + ",\n" +
+                "  \"javaRamGb\": " + javaRamGb + "\n" +
                 "}\n";
             File.WriteAllText(V4ConfigPath, json, Encoding.UTF8);
         } catch { }
@@ -99,7 +103,7 @@ public partial class AAELauncherWindow : Window {
         // Header
         StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
         head.Children.Add(new TextBlock {
-            Text = "Araçlar, Yedekleme & GitHub Ekosistemi (v5.2)",
+            Text = "Araçlar, Yedekleme & GitHub Ekosistemi (v6.0)",
             FontSize = 21, FontWeight = FontWeights.Bold, Foreground = TextPrimary
         });
         head.Children.Add(new TextBlock {

@@ -18,8 +18,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. Horizon & gerdaroot MIT Lisansi.")]
-[assembly: AssemblyVersion("5.1.0.0")]
-[assembly: AssemblyFileVersion("5.1.0.0")]
+[assembly: AssemblyVersion("6.0.0.0")]
+[assembly: AssemblyFileVersion("6.0.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public class AAESetupProgram {

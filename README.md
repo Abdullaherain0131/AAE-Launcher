@@ -1,14 +1,14 @@
-# AAE Launcher v5.1 — AAE Launcher Edition
+# AAE Launcher v6.0
 
-**Geliştirici:** Abdullah Asım Ersin (`© 2026`)  
-**Lisans:** MIT (Horizon / gerdaroot açık kaynak atıfları `LICENSE` dosyasında korunmuştur)
+🌐 **Resmi Web Sitesi:** https://abdullaherain0131.github.io/AAE-Launcher/  
+📦 **En Güncel İndirme:** https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest  
+👤 **Geliştirici:** Abdullah Asım Ersin (`© 2026`) • **Lisans:** MIT
 
-## Yenilikler (`v5.1.0`)
-- **Modern Koyu Mor/Camgöbeği Glass WPF Arayüzü (`AAE-Launcher.exe`):** Sürüklenebilir özel çerçevesiz pencere, yuvarlatılmış cam kartlar, altıgen AAE logosu, sıfır CMD/PowerShell penceresi ve akıcı sekme geçişleri.
-- **Dahili Otomatik Güncelleyici (Self-Updater):** Başlangıçta arka planda GitHub Releases üzerinden yeni sürümü otomatik denetler, Ana Sayfa'da bildirim bandı gösterir, `SHA256SUMS.txt` doğrulamasıyla güvenli ve tek tıkla sıfır-CMD atomik güncelleme yapar (ayrı web kurucuya gerek yoktur).
-- **Temiz `AAE Launcher Edition` Oyun Açılışı & Pencere Başlığı:** Oyun açılış ekranında (GDI & wgpu/Vulkan) ve Win32 pencere başlığında tamamen temiz AAE markalaması.
-- **Dahili AAE NetBoost Tüneli & Canlı Ping:** `TCP_NODELAY` + 128KB tampon + IPv4 öncelikli DNS ile düşük gecikmeli bağlantı ve `ChunkBatchReceived` (`8.0f`) ağ optimizasyonu.
-- **Donanım Profilleyici, Dünya Yedekleme, Türkçe Çökme Analizi & Gardırop:** Tek tıkla FPS profilleri, `.zip` dünya yedekleme/geri yükleme, `latest.log` Türkçe çökme yardımcısı ve Skin/Pelerin stüdyosu.
-
-## İndirme
-En güncel sürüm (`AAE-Launcher.exe`, `SHA256SUMS.txt`, `manifest.json`) **GitHub Actions** tarafından otomatik derlenip [Releases](https://github.com/Abdullaherain0131/AAE-Launcher/releases) altında yayınlanır.
+## v6.0 Özellikleri
+- **Tamamen Türkçe, Anlaşılır Ayarlar & Java RAM Limiti:** Sınırsız FPS (Hz kilitsiz), GPU Culling, gölge önbelleği, hızlı dünya kaydı, PvP HUD göstergeleri ve `2–8 GB` Java RAM ayarı.
+- **Otomatik Resmi Java Kurucu (Eclipse Adoptium Temurin):** Java kurulu olmayan PC'lerde seçilen sürüme göre **Java 8, 17 veya 21** otomatik indirilir ve kurulur.
+- **Canlı Modrinth Mağazası & AAE Turbo Java:** Başlatıcı içinden Mod, Shader, Kaynak Paketi ve **e4mc** (portsuz dünya paylaşımı) arayıp tek tıkla kurma + tek tıkla **Fabric + Sodium + Lithium + FerriteCore**.
+- **İzole Sürüm Profilleri:** Her Minecraft Java sürümü kendi izole `mods/` ve `saves/` klasöründe çalışır (mod çakışması yok).
+- **ViaProxy Protokol Köprüsü & NetBoost (`TCP_NODELAY`):** Rust Vulkan `26.3` motoruyla `1.8.9`–`1.21.4` arası tüm sunuculara giriş ve düşük ping.
+- **Akıllı Fare Kilidi (`CURSOR_SHOWING`), Ekran Görüntüsü Galerisi, Oynama İstatistikleri & Dünya Yedekleme.**
+- **Dahili Otomatik Güncelleyici:** Açılışta GitHub'ı kontrol eder, SHA-256 doğrulamasıyla CMD açmadan kendini günceller.

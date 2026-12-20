@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AAE Launcher — Rust Vulkan &amp; Turbo Java Minecraft Başlatıcısı</title>
+  <meta name="description" content="AAE Launcher v6.0: Tamamen Türkçe, ücretsiz, açık kaynaklı Rust Vulkan 26.3 + Turbo Java Minecraft başlatıcısı. NetBoost, ViaProxy, Otomatik Resmi Java, Modrinth Mağazası ve dahili otomatik güncelleyici." />
+  <link rel="icon" href="favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070a14;
+      --bg-card: rgba(16, 22, 42, 0.72);
+      --bg-card-solid: #10162a;
+      --border: rgba(99, 125, 200, 0.22);
+      --border-glow: rgba(34, 211, 238, 0.45);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --violet: #7c3aed;
+      --violet-bright: #a78bfa;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --gold: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Animated Ambient Background */
+    .ambient {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(ellipse 65% 45% at 15% 10%, rgba(124, 58, 237, 0.24), transparent 65%),
+        radial-gradient(ellipse 55% 45% at 85% 20%, rgba(34, 211, 238, 0.16), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 50% 95%, rgba(16, 185, 129, 0.10), transparent 60%);
+    }
+    .grid-bg {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.22;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(circle at 50% 25%, black 30%, transparent 80%);
+    }
+
+    .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+    /* Navbar */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(16px);
+      background: rgba(7, 10, 20, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 70px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px;
+      text-decoration: none; color: var(--text);
+    }
+    .brand img { width: 38px; height: 38px; filter: drop-shadow(0 0 12px rgba(34,211,238,0.45)); }
+    .brand-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.18rem; letter-spacing: 0.4px; }
+    .badge-ver {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14); color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+    .nav-links { display: flex; align-items: center; gap: 26px; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none; font-size: 0.92rem; font-weight: 500;
+      transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .btn-sm {
+      padding: 9px 18px; border-radius: 10px; font-weight: 600; font-size: 0.88rem;
+      text-decoration: none; color: white !important;
+      background: linear-gradient(135deg, var(--violet), #4f46e5);
+      box-shadow: 0 4px 18px rgba(124, 58, 237, 0.35);
+      transition: transform .18s, box-shadow .18s;
+    }
+    .btn-sm:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(124, 58, 237, 0.55); }
+
+    /* Hero */
+    .hero {
+      padding: 84px 0 64px;
+      display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 42px; align-items: center;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      background: rgba(124, 58, 237, 0.15); border: 1px solid rgba(167, 139, 250, 0.35);
+      color: #ddd6fe; margin-bottom: 20px;
+    }
+    .pill-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2.3rem, 4.6vw, 3.65rem);
+      line-height: 1.08; letter-spacing: -0.02em; margin-bottom: 18px;
+    }
+    .grad {
+      background: linear-gradient(135deg, #ffffff 10%, var(--cyan) 55%, var(--violet-bright) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub { font-size: 1.08rem; color: var(--muted); max-width: 590px; margin-bottom: 30px; }
+
+    .cta-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 22px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 15px 26px; border-radius: 14px; font-weight: 700; font-size: 1rem;
+      text-decoration: none; color: #fff;
+      background: linear-gradient(135deg, #10b981, #059669);
+      box-shadow: 0 10px 30px rgba(16, 185, 129, 0.32);
+      transition: transform .18s, box-shadow .18s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(16, 185, 129, 0.48); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 15px 24px; border-radius: 14px; font-weight: 600; font-size: 0.96rem;
+      text-decoration: none; color: var(--text);
+      background: var(--bg-card); border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      transition: border-color .18s, transform .18s;
+    }
+    .btn-secondary:hover { border-color: var(--cyan); transform: translateY(-2px); }
+
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.84rem; color: var(--muted);
+    }
+    .meta-strip span { display: inline-flex; align-items: center; gap: 6px; }
+    .meta-strip b { color: var(--text); }
+
+    /* Hero Right Visual */
+    .hero-visual {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .logo-stage {
+      width: 280px; height: 280px; border-radius: 32px;
+      background: linear-gradient(145deg, rgba(24, 32, 64, 0.85), rgba(11, 15, 30, 0.92));
+      border: 1px solid rgba(124, 58, 237, 0.45);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), 0 0 60px rgba(124, 58, 237, 0.22);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      position: relative; animation: float 5.5s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .logo-stage img {
+      width: 168px; height: 168px;
+      filter: drop-shadow(0 0 28px rgba(34, 211, 238, 0.45));
+    }
+    .logo-caption {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--cyan);
+      letter-spacing: 0.1em; text-transform: uppercase;
+    }
+
+    /* Stats Bar */
+    .stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+      margin: 24px 0 72px;
+    }
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); border-radius: 16px; padding: 20px;
+      text-align: center;
+    }
+    .stat-val {
+      font-family: 'Space Grotesk', sans-serif; font-size: 1.65rem; font-weight: 700;
+      color: var(--cyan); margin-bottom: 4px;
+    }
+    .stat-lbl { font-size: 0.84rem; color: var(--muted); }
+
+    /* Sections */
+    section { padding: 48px 0; }
+    .sec-head { text-align: center; margin-bottom: 42px; }
+    .sec-kicker {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700;
+      color: var(--cyan); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 8px;
+    }
+    .sec-head h2 {
+      font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.7rem, 3vw, 2.35rem);
+      margin-bottom: 10px;
+    }
+    .sec-head p { color: var(--muted); max-width: 640px; margin: 0 auto; }
+
+    /* Features Grid */
+    .features-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 18px;
+    }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); border-radius: 18px; padding: 24px;
+      transition: transform .2s, border-color .2s;
+    }
+    .card:hover { transform: translateY(-4px); border-color: var(--border-glow); }
+    .icon-box {
+      width: 44px; height: 44px; border-radius: 12px; margin-bottom: 14px;
+      display: grid; place-items: center; font-size: 1.25rem;
+      background: linear-gradient(135deg, rgba(124,58,237,0.28), rgba(34,211,238,0.18));
+      border: 1px solid rgba(167, 139, 250, 0.35);
+    }
+    .card h3 { font-size: 1.06rem; margin-bottom: 8px; }
+    .card p { font-size: 0.9rem; color: var(--muted); }
+
+    /* Download & SHA Box */
+    .dl-box {
+      background: linear-gradient(145deg, rgba(20, 26, 54, 0.92), rgba(10, 14, 28, 0.94));
+      border: 1px solid rgba(124, 58, 237, 0.45);
+      border-radius: 22px; padding: 34px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+    .dl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 22px; }
+    .dl-option {
+      background: rgba(9, 13, 26, 0.8); border: 1px solid var(--border);
+      border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    .dl-option h4 { font-size: 1.1rem; display: flex; align-items: center; justify-content: space-between; }
+    .dl-option p { font-size: 0.88rem; color: var(--muted); }
+    .sha-bar {
+      margin-top: 20px; padding: 14px 16px; border-radius: 12px;
+      background: rgba(6, 9, 18, 0.9); border: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: #cbd5e1;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .copy-btn {
+      background: rgba(34, 211, 238, 0.16); color: var(--cyan); border: 1px solid rgba(34, 211, 238, 0.38);
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.78rem;
+    }
+
+    /* FAQ */
+    .faq-list { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    details {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 20px;
+    }
+    summary { cursor: pointer; font-weight: 600; font-size: 0.98rem; list-style: none; display: flex; justify-content: space-between; }
+    summary::after { content: '+'; color: var(--cyan); font-weight: 700; }
+    details[open] summary::after { content: '−'; }
+    details p { margin-top: 10px; color: var(--muted); font-size: 0.91rem; }
+
+    footer {
+      margin-top: 56px; border-top: 1px solid var(--border);
+      padding: 34px 0; text-align: center; color: var(--muted); font-size: 0.86rem;
+    }
+    footer a { color: var(--cyan); text-decoration: none; }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; text-align: center; padding-top: 48px; }
+      .hero-sub { margin-left: auto; margin-right: auto; }
+      .cta-row, .meta-strip { justify-content: center; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .dl-grid { grid-template-columns: 1fr; }
+      .nav-links a:not(.btn-sm) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+  <div class="grid-bg"></div>
+
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <img src="AAE-Logo.png" alt="AAE Launcher Logo" />
+        <span class="brand-title">AAE LAUNCHER</span>
+        <span class="badge-ver" id="nav-ver">v6.0.0</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#indir">İndir</a>
+        <a href="#sss">SSS</a>
+        <a href="https://github.com/Abdullaherain0131/AAE-Launcher" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn-sm" href="#indir">Hemen İndir</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <div>
+        <div class="pill">
+          <span class="pill-dot"></span>
+          <span id="live-pill">Yeni Sürüm v6.0.0 Yayında • Windows 10 &amp; 11</span>
+        </div>
+        <h1>Minecraft'ı <span class="grad">Rust &amp; Vulkan</span> Hızında Yeniden Keşfet</h1>
+        <p class="hero-sub">
+          Tamamen Türkçe, reklamsız, açık kaynaklı ve çevrimdışı Minecraft başlatıcısı.
+          Sınırsız FPS (Hz kilitsiz), dahili NetBoost &amp; ViaProxy, otomatik resmi Java kurucu,
+          Modrinth Mağazası ve tek tıkla otomatik güncelleme tek uygulamada.
+        </p>
+        <div class="cta-row">
+          <a id="hero-dl-setup" class="btn-primary" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
+            ⬇ Tam Kurulumu İndir (Her Şey Dahil)
+          </a>
+          <a id="hero-dl-exe" class="btn-secondary" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
+            ⚡ Sadece Başlatıcı (.exe)
+          </a>
+        </div>
+        <div class="meta-strip">
+          <span>✓ <b>%100 Ücretsiz &amp; Açık Kaynak</b> (MIT)</span>
+          <span>✓ <b>Sıfır CMD / Reklam</b></span>
+          <span>✓ <b>Otomatik Java 8/17/21</b></span>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="logo-stage">
+          <img src="AAE-Logo.png" alt="AAE Altıgen Logo" />
+          <div class="logo-caption">AAE LAUNCHER EDITION</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-val">Rust + Vulkan</div>
+        <div class="stat-lbl">26.3 Ultra Akıcı Oyun Motoru</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">1.8.9 – 26.3</div>
+        <div class="stat-lbl">ViaProxy &amp; Turbo Java Desteği</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">0 CMD</div>
+        <div class="stat-lbl">Sessiz Başlatma &amp; Oto Güncelleme</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="stat-release">v6.0.0</div>
+        <div class="stat-lbl">GitHub Releases Canlı Sürüm</div>
+      </div>
+    </div>
+
+    <!-- FEATURES -->
+    <section id="ozellikler">
+      <div class="sec-head">
+        <div class="sec-kicker">NEDEN AAE LAUNCHER?</div>
+        <h2>Oyuncular İçin Sıfırdan Düşünülmüş Özellikler</h2>
+        <p>Eski bilgisayarlarda bile yüksek FPS, düşük sunucu pingi ve sıfır teknik uğraş.</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="card">
+          <div class="icon-box">⚡</div>
+          <h3>Rust Vulkan Motoru &amp; Hz Kilitsiz FPS</h3>
+          <p>Ekran yenileme hızına (60Hz/75Hz) zorla kilitlenmeden sınırsız akıcılık, GPU Culling, gölge önbelleği ve bekletmeyen hızlı dünya kaydı.</p>
+        </div>
+        <div class="card">
+          <div class="icon-box">🌐</div>
+          <h3>NetBoost + ViaProxy Protokol Köprüsü</h3>
+          <p>Yerel <code>TCP_NODELAY</code> tüneli ile ping sıçramalarını azaltır. ViaProxy köprüsü sayesinde Rust 26.3 ile 1.8.9–1.21.4 arası tüm sunuculara girebilirsiniz.</p>
+        </div>
+        <div class="card">
+          <div class="icon-box">☕</div>
+          <h3>Otomatik Resmi Java Kurucu</h3>
+          <p>Bilgisayarda Java kurulu değilse seçtiğiniz sürüme göre resmi Eclipse Adoptium Java 8, 17 veya 21'i tek tıkla otomatik indirip kurar.</p>
+        </div>
+        <div class="card">
+          <div class="icon-box">🧩</div>
+          <h3>Canlı Modrinth Mağazası &amp; Turbo Java</h3>
+          <p>Mod, Shader ve Kaynak Paketlerini başlatıcı içinden arayıp tek tıkla kurun. Tek tıkla Fabric + Sodium + Lithium + e4mc (portsuz dünya paylaşımı) ekleyin.</p>
+        </div>
+        <div class="card">
+          <div class="icon-box">📁</div>
+          <h3>İzole Profiller &amp; Dünya Yedekleme</h3>
+          <p>Her Minecraft sürümü kendi izole mod/dünya klasörünü kullanır (mod çakışması sıfır). Kayıtlı dünyalarınızı tek tıkla <code>.zip</code> yedekleyip kurtarın.</p>
+        </div>
+        <div class="card">
+          <div class="icon-box">🎯</div>
+          <h3>Akıllı Fare Kilidi &amp; Türkçe Ayarlar</h3>
+          <p>Fareyi yalnızca oyun içi nişangah açıkken kilitler; menüde ve tam ekranda (F11) asla engellemez. Tüm ayarlar sade ve anlaşılır Türkçedir.</p>
+        </div>
+        <div class="card">
+          <div class="icon-box">🔄</div>
+          <h3>Dahili Otomatik Güncelleyici</h3>
+          <p>Ayrı kurulum dosyası indirmeye gerek yok. Yeni sürüm çıktığında başlatıcı bildirir, SHA-256 ile doğrular ve tek tıkla kendini günceller.</p>
+        </div>
+        <div class="card">
+          <div class="icon-box">📸</div>
+          <h3>Gardırop, Galeri &amp; Çökme Raporlayıcı</h3>
+          <p>Sınırsız çevrimdışı hesap, özel skin &amp; AAE pelerin, oyun içi F2 ekran görüntüsü galerisi, oynama süresi takibi ve Türkçe hata analizi.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD -->
+    <section id="indir">
+      <div class="dl-box">
+        <div class="sec-kicker">GÜVENLİ &amp; DOĞRULANMIŞ İNDİRME</div>
+        <h2 style="font-family:'Space Grotesk',sans-serif; font-size:1.9rem; margin-bottom:6px;">AAE Launcher'ı İndir</h2>
+        <p style="color:var(--muted);">Tüm dosyalar doğrudan GitHub Actions tarafından kaynak koddan derlenir ve SHA-256 ile doğrulanır.</p>
+
+        <div class="dl-grid">
+          <div class="dl-option">
+            <div>
+              <h4>Tam Offline Kurulum <span class="badge-ver" id="setup-size">~744 MB</span></h4>
+              <p style="margin-top:8px;">İlk kez kuracaklar için önerilir. AAE Launcher v6.0 + Rust Vulkan 26.3 oyun motoru + ses paketi + kısayollar + kaldırıcı hepsi tek kurulumda!</p>
+            </div>
+            <a id="card-dl-setup" class="btn-primary" style="justify-content:center;" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
+              ⬇ AAE-Launcher-Setup.exe İndir
+            </a>
+          </div>
+
+          <div class="dl-option">
+            <div>
+              <h4>Sadece Başlatıcı (Taşınabilir) <span class="badge-ver" id="exe-size">~304 KB</span></h4>
+              <p style="margin-top:8px;">Bilgisayarında oyun dosyaları zaten kurulu olanlar veya sadece en son başlatıcı sürümüne geçmek isteyenler için ultra hafif tek dosya.</p>
+            </div>
+            <a id="card-dl-exe" class="btn-secondary" style="justify-content:center;" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
+              ⚡ AAE-Launcher.exe İndir
+            </a>
+          </div>
+        </div>
+
+        <div class="sha-bar">
+          <div><strong style="color:var(--cyan);">SHA-256:</strong> <span id="sha-text">GitHub Releases'tan yükleniyor...</span></div>
+          <button class="copy-btn" onclick="copySha()">Kopyala</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="sss">
+      <div class="sec-head">
+        <div class="sec-kicker">SIK SORULAN SORULAR</div>
+        <h2>Merak Edilenler</h2>
+      </div>
+      <div class="faq-list">
+        <details open>
+          <summary>Microsoft hesabı gerekiyor mu?</summary>
+          <p>Hayır. AAE Launcher tamamen çevrimdışı (offline) çalışır. Sınırsız sayıda oyuncu profili ekleyip anında geçiş yapabilirsiniz.</p>
+        </details>
+        <details>
+          <summary>Bilgisayarımda Java kurulu değil, yine de çalışır mı?</summary>
+          <p>Evet! Rust 26.3 motoru hiç Java gerektirmez. Eski Java sürümlerini veya ViaProxy sunucu köprüsünü açmak istediğinizde ise AAE Launcher resmi Eclipse Adoptium Java 8/17/21 sürümünü sizin yerinize otomatik indirip kurar.</p>
+        </details>
+        <details>
+          <summary>Windows SmartScreen uyarısı çıkarsa ne yapmalıyım?</summary>
+          <p>Uygulama ücretsiz açık kaynaklı olduğu için pahalı ticari sertifika imzası yoktur. Tüm kaynak kodlar GitHub'da açıktır ve GitHub Actions tarafından derlenir. Uyarı çıkarsa <b>Ek Bilgi → Yine de çalıştır</b> diyebilirsiniz.</p>
+        </details>
+        <details>
+          <summary>Yeni güncellemeler nasıl gelir?</summary>
+          <p>Başlatıcı her açılışta GitHub'ı otomatik kontrol eder. Yeni sürüm yayınlandığında tek tıkla <b>Şimdi Güncelle</b> diyerek CMD penceresi bile açılmadan saniyeler içinde güncellenir.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p><strong>AAE Launcher</strong> — Geliştirici: <strong>Abdullah Asım Ersin</strong> © 2026 • MIT Lisansı</p>
+      <p style="margin-top:6px;">
+        <a href="https://github.com/Abdullaherain0131/AAE-Launcher" target="_blank" rel="noopener">GitHub Deposu</a> •
+        <a href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Tüm Sürümler</a> •
+        <a href="https://github.com/Abdullaherain0131/AAE-Launcher/blob/main/LICENSE" target="_blank" rel="noopener">MIT Lisansı</a>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const REPO = 'Abdullaherain0131/AAE-Launcher';
+    let latestSha = '';
+
+    function fmtSize(bytes) {
+      if (!bytes) return '';
+      if (bytes > 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      return Math.round(bytes / 1024) + ' KB';
+    }
+
+    async function loadLatestRelease() {
+      try {
+        const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const tag = data.tag_name || 'v6.0.0';
+        document.getElementById('nav-ver').textContent = tag;
+        document.getElementById('stat-release').textContent = tag;
+        document.getElementById('live-pill').textContent = `Yeni Sürüm ${tag} Yayında • Windows 10 & 11`;
+
+        const assets = data.assets || [];
+        const exeAsset = assets.find(a => a.name === 'AAE-Launcher.exe');
+        const setupAsset = assets.find(a => a.name === 'AAE-Launcher-Setup.exe');
+        const shaAsset = assets.find(a => a.name === 'SHA256SUMS.txt');
+
+        if (exeAsset) {
+          document.getElementById('hero-dl-exe').href = exeAsset.browser_download_url;
+          document.getElementById('card-dl-exe').href = exeAsset.browser_download_url;
+          document.getElementById('exe-size').textContent = fmtSize(exeAsset.size);
+        }
+        if (setupAsset) {
+          document.getElementById('hero-dl-setup').href = setupAsset.browser_download_url;
+          document.getElementById('card-dl-setup').href = setupAsset.browser_download_url;
+          document.getElementById('setup-size').textContent = fmtSize(setupAsset.size);
+        } else if (exeAsset) {
+          document.getElementById('hero-dl-setup').href = data.html_url;
+          document.getElementById('card-dl-setup').href = data.html_url;
+        }
+
+        if (shaAsset) {
+          try {
+            const sRes = await fetch(`https://raw.githubusercontent.com/${REPO}/main/manifest.json`);
+            document.getElementById('sha-text').innerHTML =
+              `<a href="${shaAsset.browser_download_url}" style="color:#22d3ee;text-decoration:none;">SHA256SUMS.txt (${tag}) İndir &amp; Doğrula</a>`;
+            latestSha = shaAsset.browser_download_url;
+          } catch {}
+        }
+      } catch {}
+    }
+
+    function copySha() {
+      const txt = latestSha || document.getElementById('sha-text').textContent;
+      navigator.clipboard?.writeText(txt);
+    }
+
+    loadLatestRelease();
+  </script>
+</body>
+</html>

@@ -25,12 +25,12 @@ using Microsoft.Win32;
 using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("AAE Launcher")]
-[assembly: AssemblyDescription("AAE Minecraft Launcher v5.1 - Rust Vulkan & Java Multi-Version Client")]
+[assembly: AssemblyDescription("AAE Minecraft Launcher v6.0 - Rust Vulkan, Turbo Java, Auto-Java & Modrinth Store")]
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. MIT License.")]
-[assembly: AssemblyVersion("5.2.0.0")]
-[assembly: AssemblyFileVersion("5.2.0.0")]
+[assembly: AssemblyVersion("6.0.0.0")]
+[assembly: AssemblyFileVersion("6.0.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public static class AAEProgram {
@@ -314,6 +314,7 @@ public partial class AAELauncherWindow : Window {
         BuildServersView();
         BuildWardrobeView();
         BuildSettingsView();
+        BuildStoreAndGalleryView();
         BuildToolsView();
         BuildModalOverlay();
         LoadRealSettingsIntoUI();
@@ -691,7 +692,7 @@ public partial class AAELauncherWindow : Window {
             Padding = new Thickness(6, 1, 6, 1),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "v5.2", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
+            Child = new TextBlock { Text = "v6.0", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
         };
         titleLine.Children.Add(vBadge);
         brandText.Children.Add(titleLine);
@@ -807,6 +808,7 @@ public partial class AAELauncherWindow : Window {
         navStack.Children.Add(MakeNavItem("versions", "Sürümler", "M 8,2 L 14,5.5 L 8,9 L 2,5.5 Z M 2,9 L 8,12.5 L 14,9"));
         navStack.Children.Add(MakeNavItem("servers", "Sunucular & NetBoost", "M 2,4 H 14 V 7 H 2 Z M 2,9.5 H 14 V 12.5 H 2 Z"));
         navStack.Children.Add(MakeNavItem("wardrobe", "Gardırop", "M 5,2 L 8,4 L 11,2 L 14,5 L 12,7.5 L 11,6.5 V 14 H 5 V 6.5 L 4,7.5 L 2,5 Z"));
+        navStack.Children.Add(MakeNavItem("store", "Mağaza & Galeri", "M 3,4 H 13 L 12,13 H 4 Z M 6,4 V 2.5 H 10 V 4"));
         navStack.Children.Add(MakeNavItem("settings", "Ayarlar & Optimizasyon", "M 2,4 H 14 M 2,8 H 14 M 2,12 H 14 M 5,2.5 V 5.5 M 11,6.5 V 9.5 M 7,10.5 V 13.5"));
         navStack.Children.Add(MakeNavItem("tools", "Araçlar & GitHub", "M 3,3 H 13 V 13 H 3 Z M 6,6 H 10 V 10 H 6 Z"));
         DockPanel.SetDock(navStack, Dock.Top);
@@ -985,6 +987,7 @@ public partial class AAELauncherWindow : Window {
             { "versions", viewVersions },
             { "servers", viewServers },
             { "wardrobe", viewWardrobe },
+            { "store", viewStore },
             { "settings", viewSettings },
             { "tools", viewTools }
         };
@@ -2035,18 +2038,19 @@ public partial class AAELauncherWindow : Window {
         Border gCard = new Border { Background = BgCard, BorderBrush = BorderSubtle, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16) };
         ScrollViewer gScroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         StackPanel gStack = new StackPanel();
-        gStack.Children.Add(new TextBlock { Text = "GRAFİK, HZ KİLİDİ & DÜNYA KAYDI", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AccentGold, Margin = new Thickness(0, 0, 0, 12) });
+        gStack.Children.Add(new TextBlock { Text = "GRAFİK, FPS KİLİDİ, RAM & DÜNYA KAYDI", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AccentGold, Margin = new Thickness(0, 0, 0, 12) });
 
-        cmbPresentMode = AddSettingCombo(gStack, "Present Mode (Hz Kilidi)", new[] { "immediate", "mailbox", "auto", "fifo" });
+        cmbPresentMode = AddSettingCombo(gStack, "FPS / Ekran Hz Kilidi", new[] { "Sınırsız FPS (Hz Kilidi Yok)", "Dengeli (Yırtılmasız)", "Otomatik", "VSync (Ekran Hz Sabit)" });
         cmbRenderDist = AddSettingCombo(gStack, "Görüş Mesafesi (Chunk)", new[] { "4", "6", "8", "10", "12", "16" });
-        cmbSimDist = AddSettingCombo(gStack, "Simülasyon Mesafesi", new[] { "4", "5", "6", "8", "10" });
-        cmbWorkers = AddSettingCombo(gStack, "Chunk İşçi Çekirdeği", new[] { "1", "2", "3", "4" });
+        cmbSimDist = AddSettingCombo(gStack, "Canlılık / Simülasyon Mesafesi", new[] { "4", "5", "6", "8", "10" });
+        cmbWorkers = AddSettingCombo(gStack, "İşlemci Chunk İşçi Sayısı", new[] { "1", "2", "3", "4" });
+        cmbJavaRam = AddSettingCombo(gStack, "Java Sürümleri RAM Limiti", new[] { "2 GB", "3 GB", "4 GB", "6 GB", "8 GB" });
 
-        cbGpuCull = AddSettingToggle(gStack, "Vulkan GPU Occlusion Culling");
-        cbShadowCache = AddSettingToggle(gStack, "Statik Gölge Önbelleği (Shadow Cache)");
-        cbFastSave = AddSettingToggle(gStack, "Hızlı Dünya Kaydı (syncChunkWrites: off)");
-        cbPregen = AddSettingToggle(gStack, "Hızlı Chunk Ön-Üretimi (Pregen)");
-        cb3dLayers = AddSettingToggle(gStack, "3D Skin Katmanları");
+        cbGpuCull = AddSettingToggle(gStack, "Görünmeyen Yüzeyleri Eleme (Ekstra FPS)");
+        cbShadowCache = AddSettingToggle(gStack, "Gölge Önbelleği (Ani Takılmaları Azaltır)");
+        cbFastSave = AddSettingToggle(gStack, "Hızlı Dünya Kaydetme (Bekletmeden Kayıt)");
+        cbPregen = AddSettingToggle(gStack, "Dünya Ön Hazırlama (Hızlı Açılış)");
+        cb3dLayers = AddSettingToggle(gStack, "3 Boyutlu Skin Katmanları");
 
         gScroll.Content = gStack;
         gCard.Child = gScroll;
@@ -2057,18 +2061,18 @@ public partial class AAELauncherWindow : Window {
         Border eCard = new Border { Background = BgCard, BorderBrush = BorderSubtle, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16) };
         ScrollViewer eScroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         StackPanel eStack = new StackPanel();
-        eStack.Children.Add(new TextBlock { Text = "PVP HUD & OYUN EKSTRALARI", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AccentCyan, Margin = new Thickness(0, 0, 0, 12) });
+        eStack.Children.Add(new TextBlock { Text = "OYUN İÇİ GÖSTERGELER & PVP EKSTRALARI", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AccentCyan, Margin = new Thickness(0, 0, 0, 12) });
 
-        cbFullbright = AddSettingToggle(eStack, "Fullbright (Gece Görüşü + Gamma 16)");
-        cbZoom = AddSettingToggle(eStack, "OptiFine / Sodium Zoom (C Tuşu)");
-        cbFps = AddSettingToggle(eStack, "FPS Göstergesi (Sol Üst HUD)");
-        cbPing = AddSettingToggle(eStack, "Canlı Ping Göstergesi (HUD)");
-        cbKeys = AddSettingToggle(eStack, "Keystrokes (WASD + Tıklamalar)");
-        cbCps = AddSettingToggle(eStack, "CPS Sayacı (Saniyedeki Tık)");
-        cbArmour = AddSettingToggle(eStack, "Zırh Dayanıklılık Yüzdesi (Armor HUD)");
-        cbLowFire = AddSettingToggle(eStack, "Düşük Ateş (Low Fire %25)");
+        cbFullbright = AddSettingToggle(eStack, "Karanlıkta Net Görüş (Mağaralar Aydınlık)");
+        cbZoom = AddSettingToggle(eStack, "Uzağı Yakınlaştırma (C Tuşu ile Zoom)");
+        cbFps = AddSettingToggle(eStack, "FPS Göstergesi (Ekran Sol Üst)");
+        cbPing = AddSettingToggle(eStack, "Canlı Sunucu Ping Göstergesi");
+        cbKeys = AddSettingToggle(eStack, "Basılan Tuş Göstergesi (WASD)");
+        cbCps = AddSettingToggle(eStack, "Saniyedeki Tıklama Sayacı (CPS)");
+        cbArmour = AddSettingToggle(eStack, "Zırh Dayanıklılık Yüzdesi");
+        cbLowFire = AddSettingToggle(eStack, "Alçak Ateş Efekti (PvP Görüşü)");
         cbClearWater = AddSettingToggle(eStack, "Berrak Su Altı Görüşü");
-        cbMouseTweaks = AddSettingToggle(eStack, "Mouse Tweaks (Hızlı Envanter)");
+        cbMouseTweaks = AddSettingToggle(eStack, "Hızlı Envanter Fare Kontrolleri");
 
         eScroll.Content = eStack;
         eCard.Child = eScroll;
@@ -2088,7 +2092,7 @@ public partial class AAELauncherWindow : Window {
     private ComboBox AddSettingCombo(StackPanel parent, string label, string[] items) {
         Grid row = new Grid { Margin = new Thickness(0, 0, 0, 9) };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(136) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(195) });
 
         row.Children.Add(new TextBlock { Text = label, FontSize = 12, Foreground = TextSecondary, VerticalAlignment = VerticalAlignment.Center });
         ComboBox cb = new ComboBox { Height = 30, Style = (Style)themeDict["ModernComboBox"] };
@@ -2114,7 +2118,7 @@ public partial class AAELauncherWindow : Window {
 
     private void ApplyPreset(string mode) {
         if (mode == "ultra") {
-            SelectCombo(cmbPresentMode, "immediate");
+            SelectCombo(cmbPresentMode, PresentModeToTurkish("immediate"));
             SelectCombo(cmbRenderDist, "6");
             SelectCombo(cmbSimDist, "5");
             SelectCombo(cmbWorkers, "2");
@@ -2122,7 +2126,7 @@ public partial class AAELauncherWindow : Window {
             cbFullbright.IsChecked = true; cbZoom.IsChecked = true; cbFps.IsChecked = true; cbPing.IsChecked = true;
             cbLowFire.IsChecked = true; cbClearWater.IsChecked = true;
         } else {
-            SelectCombo(cmbPresentMode, "mailbox");
+            SelectCombo(cmbPresentMode, PresentModeToTurkish("mailbox"));
             SelectCombo(cmbRenderDist, "10");
             SelectCombo(cmbSimDist, "8");
             SelectCombo(cmbWorkers, "2");
@@ -2230,10 +2234,11 @@ public partial class AAELauncherWindow : Window {
         var ext = ReadKvFile(Path.Combine(gameDir, "horizon-extras.txt"));
         var opt = ReadKvFile(Path.Combine(gameDir, "options.txt"));
 
-        SelectCombo(cmbPresentMode, gfx.ContainsKey("presentMode") ? gfx["presentMode"] : "immediate");
+        SelectCombo(cmbPresentMode, PresentModeToTurkish(gfx.ContainsKey("presentMode") ? gfx["presentMode"] : "immediate"));
         SelectCombo(cmbRenderDist, opt.ContainsKey("renderDistance") ? opt["renderDistance"] : "6");
         SelectCombo(cmbSimDist, opt.ContainsKey("simulationDistance") ? opt["simulationDistance"] : "5");
         SelectCombo(cmbWorkers, gfx.ContainsKey("workers") ? gfx["workers"] : "2");
+        if (cmbJavaRam != null) SelectCombo(cmbJavaRam, javaRamGb + " GB");
 
         cbGpuCull.IsChecked = GetBool(gfx, "gpuCulling", true);
         cbShadowCache.IsChecked = GetBool(gfx, "shadowCache", true);
@@ -2255,7 +2260,14 @@ public partial class AAELauncherWindow : Window {
 
     private void SaveRealSettingsFromUI() {
         try {
-            string pMode = cmbPresentMode.SelectedItem != null ? cmbPresentMode.SelectedItem.ToString() : "immediate";
+            string pMode = TurkishToPresentMode(cmbPresentMode.SelectedItem != null ? cmbPresentMode.SelectedItem.ToString() : "Sınırsız FPS (Hz Kilidi Yok)");
+            if (cmbJavaRam != null && cmbJavaRam.SelectedItem != null) {
+                int parsedRam;
+                if (int.TryParse(cmbJavaRam.SelectedItem.ToString().Replace(" GB", "").Trim(), out parsedRam)) {
+                    javaRamGb = parsedRam;
+                    SaveV4Preferences();
+                }
+            }
             WriteKvUpdates(Path.Combine(gameDir, "horizon-graphics.txt"), new Dictionary<string, string> {
                 { "preset", "custom" },
                 { "presentMode", pMode },
@@ -2518,6 +2530,7 @@ public partial class AAELauncherWindow : Window {
                 }
                 UpdateStatus("AAE Rust 26.3 başlatıldı (Oyuncu: " + selectedAccount + ", Öncelik: Yüksek).");
                 EnforceGameWindowTitleAsync(gameProc);
+                TrackGameSession(gameProc, "AAE Rust 26.3");
                 AttachCrashHelper(gameProc, selectedAccount);
                 WindowState = WindowState.Minimized;
             }
@@ -2584,11 +2597,21 @@ public partial class AAELauncherWindow : Window {
                 SwitchView("versions");
                 return;
             }
-            string javaExe = FindJavaExecutable();
+            int reqJava = GetRequiredJavaMajor(verId);
+            string javaExe = FindJavaForMajor(reqJava);
             if (string.IsNullOrEmpty(javaExe)) {
-                MessageBox.Show("Java (javaw.exe) bulunamadı! Lütfen Java 21+ yükleyin veya AAE-Rust-26.3 motorunu seçin.", "AAE Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+                UpdateStatus("Bu bilgisayarda Java " + reqJava + " bulunamadı; resmi Adoptium Java " + reqJava + " otomatik indiriliyor...");
+                System.Threading.Tasks.Task.Run(() => {
+                    string downloaded = EnsureOfficialJavaBlocking(reqJava, m => Dispatcher.BeginInvoke((Action)(() => UpdateStatus(m))));
+                    Dispatcher.BeginInvoke((Action)(() => {
+                        if (!string.IsNullOrEmpty(downloaded)) LaunchJavaEdition(verId, serverAddress, useNetBoost);
+                        else MessageBox.Show("Resmi Java " + reqJava + " indirilemedi. İnternet bağlantınızı kontrol edin.", "AAE Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }));
+                });
                 return;
             }
+
+            string profileGameDir = GetProfileGameDir(verId);
 
             string verJson = File.ReadAllText(jsonPath);
             Match mMain = Regex.Match(verJson, "\"mainClass\"\\s*:\\s*\"([^\"]+)\"");
@@ -2609,21 +2632,22 @@ public partial class AAELauncherWindow : Window {
 
             string uuid = Guid.NewGuid().ToString("N");
             string jvmArgs = string.Format(
-                "-Xms1G -Xmx3G -XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:MaxGCPauseMillis=25 " +
+                "-Xms1G -Xmx{9}G -XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:MaxGCPauseMillis=25 " +
                 "-Djava.library.path=\"{0}\" -cp \"{1}\" {2} --username \"{3}\" --version \"{4}\" --gameDir \"{5}\" " +
                 "--assetsDir \"{6}\" --assetIndex \"{7}\" --uuid {8} --accessToken 0 --userType legacy",
-                nativesDir, cp.ToString(), mainClass, selectedAccount, verId, gameDir,
-                Path.Combine(mcRoot, "assets"), assetIndex, uuid
+                nativesDir, cp.ToString(), mainClass, selectedAccount, verId, profileGameDir,
+                Path.Combine(mcRoot, "assets"), assetIndex, uuid, javaRamGb
             );
 
             Process p = Process.Start(new ProcessStartInfo {
                 FileName = javaExe,
                 Arguments = jvmArgs,
-                WorkingDirectory = gameDir,
+                WorkingDirectory = profileGameDir,
                 UseShellExecute = false
             });
             if (p != null) {
-                UpdateStatus("Minecraft Java " + verId + " başlatıldı (Oyuncu: " + selectedAccount + ").");
+                TrackGameSession(p, "Java " + verId);
+                UpdateStatus("Minecraft Java " + verId + " başlatıldı (RAM: " + javaRamGb + " GB, İzole Profil: " + verId + ").");
                 WindowState = WindowState.Minimized;
             }
         } catch (Exception ex) {

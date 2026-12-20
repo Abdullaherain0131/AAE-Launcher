@@ -1,16 +1,18 @@
 {
   "name": "AAE Launcher",
-  "version": "5.2.0",
-  "edition": "AAE Launcher Edition (Flagship WPF)",
+  "version": "6.0.0",
+  "edition": "Flagship WPF Edition",
   "developer": "Abdullah Asim Ersin",
   "license": "MIT",
   "updated": "2026-12-20",
+  "website": "https://abdullaherain0131.github.io/AAE-Launcher/",
   "features": [
-    "Flagship Dark-Violet/Cyan Glass WPF UI (AAE-Launcher.exe)",
-    "Built-in Automatic GitHub Releases Self-Updater with SHA-256 Verification & Zero-CMD Atomic Replacement",
-    "Clean AAE Launcher Edition Game Splash & Win32 Window Title Branding",
-    "Built-in AAE NetBoost TCP_NODELAY Tunnel & Live Server Ping",
-    "PID-Scoped Win32 Mouse Lock (aae-mouse-lock.exe)",
-    "Hardware Auto-Profiler, World Backup/Restore (.zip), Turkish Crash Helper & Shared Cosmetics"
+    "Tamamen Türkçe, Anlaşılır Ayarlar & Java RAM Limiti",
+    "Otomatik Resmi Java Kurucu (Eclipse Adoptium Temurin JDK 8 / 17 / 21)",
+    "İzole Sürüm Profilleri (Mod Çakışması Yok)",
+    "Canlı Modrinth Mağazası (Mod, Shader, Kaynak Paketi & e4mc Dünya Paylaşımı)",
+    "Ekran Görüntüsü Galerisi & Oynama İstatistikleri",
+    "Akıllı Fare Kilidi (CURSOR_SHOWING) + ViaProxy + AAE Turbo Java (Sodium)",
+    "Dahili Otomatik GitHub Güncelleyici (SHA-256 + Sıfır CMD)"
   ]
 }
