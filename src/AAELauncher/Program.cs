@@ -29,8 +29,8 @@ using Path = System.IO.Path;
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. MIT License.")]
-[assembly: AssemblyVersion("5.1.0.0")]
-[assembly: AssemblyFileVersion("5.1.0.0")]
+[assembly: AssemblyVersion("5.1.1.0")]
+[assembly: AssemblyFileVersion("5.1.1.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public static class AAEProgram {
@@ -1191,7 +1191,7 @@ public partial class AAELauncherWindow : Window {
         heroContent.Children.Add(ctaRow);
 
         lblActiveEngine = new TextBlock {
-            Text = "Motor: Rust Vulkan/DX12  •  Ses Paketi: 4.962 Hazır  •  PID Fare Kilidi Aktif",
+            Text = "Motor: Rust Vulkan/DX12  •  Ses Paketi: 4.962 Hazır  •  Doğal Tam Ekran (F11) Hazır",
             FontSize = 11, Foreground = AccentGold, Margin = new Thickness(2, 16, 0, 0)
         };
         heroContent.Children.Add(lblActiveEngine);
@@ -2473,15 +2473,17 @@ public partial class AAELauncherWindow : Window {
             Process gameProc = Process.Start(psi);
             if (gameProc != null) {
                 try { gameProc.PriorityClass = ProcessPriorityClass.High; } catch { }
-                string mouseLockExe = Path.Combine(baseDir, "aae-mouse-lock.exe");
-                if (File.Exists(mouseLockExe)) {
-                    Process.Start(new ProcessStartInfo {
-                        FileName = mouseLockExe,
-                        Arguments = "--pid " + gameProc.Id,
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        WindowStyle = ProcessWindowStyle.Hidden
-                    });
+                if (enableMouseLock) {
+                    string mouseLockExe = Path.Combine(baseDir, "aae-mouse-lock.exe");
+                    if (File.Exists(mouseLockExe)) {
+                        Process.Start(new ProcessStartInfo {
+                            FileName = mouseLockExe,
+                            Arguments = "--pid " + gameProc.Id,
+                            UseShellExecute = false,
+                            CreateNoWindow = true,
+                            WindowStyle = ProcessWindowStyle.Hidden
+                        });
+                    }
                 }
                 UpdateStatus("AAE Rust 26.3 başlatıldı (Oyuncu: " + selectedAccount + ", Öncelik: Yüksek).");
                 EnforceGameWindowTitleAsync(gameProc);

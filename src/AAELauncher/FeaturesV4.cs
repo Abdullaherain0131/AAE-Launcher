@@ -16,13 +16,14 @@ using System.Windows.Media;
 using Microsoft.Win32;
 
 public partial class AAELauncherWindow : Window {
-    private const string CurrentLauncherVersion = "5.1.0";
+    private const string CurrentLauncherVersion = "5.1.1";
     private static readonly SolidColorBrush AccentRed = BrushFrom("#F43F5E");
     private static readonly SolidColorBrush AccentAmber = BrushFrom("#F59E0B");
     private string githubRepo = "Abdullaherain0131/AAE-Launcher";
     private string uiLanguage = "TR";
     private string uiAccent = "VioletCyan";
     private bool autoUpdate = true;
+    private bool enableMouseLock = false;
 
     private string pendingReleaseJson = null;
     private string pendingLatestTag = null;
@@ -31,7 +32,7 @@ public partial class AAELauncherWindow : Window {
     private TextBlock lblHardwareSummary, lblUpdateStatus, lblToolsStatus;
     private TextBox txtGithubRepo;
     private ComboBox cmbWorlds, cmbBackups, cmbPacks, cmbThemeAccent, cmbLang;
-    private ToggleButton tglAutoUpdate;
+    private ToggleButton tglAutoUpdate, tglMouseLock;
     private ProgressBar prgToolsUpdate;
 
     private string V4ConfigPath {
@@ -60,11 +61,14 @@ public partial class AAELauncherWindow : Window {
                 if (mAcc.Success) uiAccent = mAcc.Groups[1].Value;
                 Match mAuto = Regex.Match(txt, "\"autoUpdate\"\\s*:\\s*(true|false)", RegexOptions.IgnoreCase);
                 if (mAuto.Success) autoUpdate = mAuto.Groups[1].Value.Equals("true", StringComparison.OrdinalIgnoreCase);
+                Match mLock = Regex.Match(txt, "\"enableMouseLock\"\\s*:\\s*(true|false)", RegexOptions.IgnoreCase);
+                if (mLock.Success) enableMouseLock = mLock.Groups[1].Value.Equals("true", StringComparison.OrdinalIgnoreCase);
             }
             if (txtGithubRepo != null) txtGithubRepo.Text = githubRepo;
             if (cmbLang != null) SelectCombo(cmbLang, uiLanguage);
             if (cmbThemeAccent != null) SelectCombo(cmbThemeAccent, uiAccent);
             if (tglAutoUpdate != null) tglAutoUpdate.IsChecked = autoUpdate;
+            if (tglMouseLock != null) tglMouseLock.IsChecked = enableMouseLock;
             ApplyAccentTheme(uiAccent, false);
             DetectHardwareAsync();
             RefreshWorldsAndPacks();
@@ -80,7 +84,8 @@ public partial class AAELauncherWindow : Window {
                 "  \"githubRepo\": \"" + githubRepo.Replace("\"", "") + "\",\n" +
                 "  \"language\": \"" + uiLanguage + "\",\n" +
                 "  \"accent\": \"" + uiAccent + "\",\n" +
-                "  \"autoUpdate\": " + (autoUpdate ? "true" : "false") + "\n" +
+                "  \"autoUpdate\": " + (autoUpdate ? "true" : "false") + ",\n" +
+                "  \"enableMouseLock\": " + (enableMouseLock ? "true" : "false") + "\n" +
                 "}\n";
             File.WriteAllText(V4ConfigPath, json, Encoding.UTF8);
         } catch { }
@@ -129,6 +134,17 @@ public partial class AAELauncherWindow : Window {
         hwBtns.Children.Add(btnBal);
         hwBtns.Children.Add(btnMax);
         hwStack.Children.Add(hwBtns);
+
+        StackPanel lockRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        tglMouseLock = new ToggleButton { IsChecked = enableMouseLock, Style = (Style)themeDict["ModernToggle"], VerticalAlignment = VerticalAlignment.Center };
+        tglMouseLock.Checked += (s, e) => { enableMouseLock = true; SaveV4Preferences(); SetToolsStatus("Ekstra fare kilidi açıldı (tam ekran/menüde sorun olursa kapatın).", AccentAmber); };
+        tglMouseLock.Unchecked += (s, e) => { enableMouseLock = false; SaveV4Preferences(); SetToolsStatus("Ekstra fare kilidi kapalı — oyunun kendi fare yönetimi ve F11 tam ekran aktif.", AccentGreen); };
+        lockRow.Children.Add(tglMouseLock);
+        lockRow.Children.Add(new TextBlock {
+            Text = "Ekstra Fare Kilidi (Varsayılan: Kapalı — Tam ekran/menüde fareyi engellemez)",
+            FontSize = 11.5, Foreground = TextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0)
+        });
+        hwStack.Children.Add(lockRow);
         root.Children.Add(hwCard);
 
         // 2. World Backup & Resource Pack Grid (2 columns)
