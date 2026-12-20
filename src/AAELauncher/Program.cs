@@ -29,8 +29,8 @@ using Path = System.IO.Path;
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. MIT License.")]
-[assembly: AssemblyVersion("5.1.1.0")]
-[assembly: AssemblyFileVersion("5.1.1.0")]
+[assembly: AssemblyVersion("5.2.0.0")]
+[assembly: AssemblyFileVersion("5.2.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public static class AAEProgram {
@@ -322,6 +322,7 @@ public partial class AAELauncherWindow : Window {
 
         Closing += (s, e) => {
             if (activeTunnel != null) { activeTunnel.Dispose(); activeTunnel = null; }
+            StopActiveViaProxy();
         };
     }
 
@@ -690,7 +691,7 @@ public partial class AAELauncherWindow : Window {
             Padding = new Thickness(6, 1, 6, 1),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "v5.1", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
+            Child = new TextBlock { Text = "v5.2", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
         };
         titleLine.Children.Add(vBadge);
         brandText.Children.Add(titleLine);
@@ -1191,7 +1192,7 @@ public partial class AAELauncherWindow : Window {
         heroContent.Children.Add(ctaRow);
 
         lblActiveEngine = new TextBlock {
-            Text = "Motor: Rust Vulkan/DX12  •  Ses Paketi: 4.962 Hazır  •  Doğal Tam Ekran (F11) Hazır",
+            Text = "Motor: Rust Vulkan/DX12  •  Akıllı Fare Kilidi + ViaProxy + Turbo Java",
             FontSize = 11, Foreground = AccentGold, Margin = new Thickness(2, 16, 0, 0)
         };
         heroContent.Children.Add(lblActiveEngine);
@@ -1355,22 +1356,27 @@ public partial class AAELauncherWindow : Window {
         StackPanel bottom = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
         StackPanel actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
 
-        Button btnInstall = MakeIconActionButton("Seçili Sürümü İndir / Hazırla", BrushFrom("#7C3AED"), Brushes.White, 225, 38);
+        Button btnInstall = MakeIconActionButton("Seçili Sürümü İndir", BrushFrom("#7C3AED"), Brushes.White, 175, 38);
         btnInstall.Click += (s, e) => DownloadSelectedJavaVersion();
 
-        Button btnPlayVer = MakeIconActionButton("Seçili Sürümle Oyna", AccentGreen, Brushes.White, 185, 38);
-        btnPlayVer.Margin = new Thickness(10, 0, 0, 0);
+        Button btnTurbo = MakeIconActionButton("Turbo Modlar (Sodium)", BrushFrom("#0E7490"), Brushes.White, 195, 38);
+        btnTurbo.Margin = new Thickness(8, 0, 0, 0);
+        btnTurbo.Click += (s, e) => InstallTurboJavaPack();
+
+        Button btnPlayVer = MakeIconActionButton("Seçili Sürümle Oyna", AccentGreen, Brushes.White, 170, 38);
+        btnPlayVer.Margin = new Thickness(8, 0, 0, 0);
         btnPlayVer.Click += (s, e) => {
             if (string.IsNullOrEmpty(selectedListVersionId)) return;
             selectedVersionId = selectedListVersionId;
             LaunchSelectedVersion(null, false);
         };
 
-        Button btnRefresh = MakeIconActionButton("Listeyi Yenile", BgCardAlt, TextPrimary, 130, 38);
-        btnRefresh.Margin = new Thickness(10, 0, 0, 0);
+        Button btnRefresh = MakeIconActionButton("Yenile", BgCardAlt, TextPrimary, 95, 38);
+        btnRefresh.Margin = new Thickness(8, 0, 0, 0);
         btnRefresh.Click += (s, e) => { PopulateVersionsList(); RefreshInstalledVersionsDropdown(); };
 
         actions.Children.Add(btnInstall);
+        actions.Children.Add(btnTurbo);
         actions.Children.Add(btnPlayVer);
         actions.Children.Add(btnRefresh);
         bottom.Children.Add(actions);
@@ -1612,7 +1618,25 @@ public partial class AAELauncherWindow : Window {
         tglNetBoost = new ToggleButton { IsChecked = true, Style = (Style)themeDict["ToggleSwitchStyle"], VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(tglNetBoost, 1);
         nbGrid.Children.Add(tglNetBoost);
-        nbBanner.Child = nbGrid;
+
+        StackPanel nbWrapper = new StackPanel();
+        nbWrapper.Children.Add(nbGrid);
+
+        StackPanel vpRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        vpRow.Children.Add(new TextBlock {
+            Text = "Protokol Köprüsü (ViaProxy — Rust 26.3 ile Eski Sunuculara Giriş):",
+            FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = AccentCyan,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0)
+        });
+        cmbViaProxyVer = new ComboBox { Width = 175, Height = 30, Style = (Style)themeDict["ModernComboBox"] };
+        foreach (string v in new[] { "Doğrudan (Rust 26.3)", "1.21.4", "1.21.1", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5", "1.12.2", "1.8.9" }) {
+            cmbViaProxyVer.Items.Add(v);
+        }
+        cmbViaProxyVer.SelectedIndex = 0;
+        vpRow.Children.Add(cmbViaProxyVer);
+        nbWrapper.Children.Add(vpRow);
+
+        nbBanner.Child = nbWrapper;
         Grid.SetRow(nbBanner, 1);
         viewServers.Children.Add(nbBanner);
 
@@ -2438,15 +2462,22 @@ public partial class AAELauncherWindow : Window {
             string targetServerArg = "";
             if (!string.IsNullOrWhiteSpace(serverAddress)) {
                 string connectTarget = serverAddress.Trim();
-                if (useNetBoost) {
+                string host = connectTarget;
+                int port = 25565;
+                if (host.Contains(":")) {
+                    string[] parts = host.Split(':');
+                    host = parts[0];
+                    int.TryParse(parts[1], out port);
+                }
+
+                string vpVer = GetSelectedViaProxyVersion();
+                if (!vpVer.StartsWith("Doğrudan")) {
+                    string vpLocal = EnsureAndStartViaProxy(host, port, vpVer);
+                    if (string.IsNullOrEmpty(vpLocal)) return;
+                    connectTarget = vpLocal;
+                    UpdateStatus("ViaProxy (" + vpVer + ") aktif -> " + host + ":" + port);
+                } else if (useNetBoost) {
                     if (activeTunnel != null) { activeTunnel.Dispose(); activeTunnel = null; }
-                    string host = connectTarget;
-                    int port = 25565;
-                    if (host.Contains(":")) {
-                        string[] parts = host.Split(':');
-                        host = parts[0];
-                        int.TryParse(parts[1], out port);
-                    }
                     activeTunnel = new NetBoostTunnel(host, port);
                     connectTarget = "127.0.0.1:" + activeTunnel.LocalPort;
                     UpdateStatus("AAE NetBoost aktif (TCP_NODELAY tüneli -> " + host + ":" + port + ")");

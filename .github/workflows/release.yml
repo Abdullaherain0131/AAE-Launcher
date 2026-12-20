@@ -37,11 +37,19 @@ jobs:
             "/r:System.IO.Compression.FileSystem.dll" `
             "/out:dist\AAE-Launcher.exe" `
             "src\AAELauncher\Program.cs" `
-            "src\AAELauncher\FeaturesV4.cs"
+            "src\AAELauncher\FeaturesV4.cs" `
+            "src\AAELauncher\FeaturesV52.cs"
 
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          Get-FileHash dist\AAE-Launcher.exe -Algorithm SHA256 |
+          & $csc /nologo /optimize+ /platform:anycpu /target:winexe `
+            "/win32icon:assets\AAE.ico" `
+            "/out:dist\aae-mouse-lock.exe" `
+            "src\AAEMouseLock\Program.cs"
+
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Get-FileHash dist\AAE-Launcher.exe, dist\aae-mouse-lock.exe -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } |
             Set-Content dist\SHA256SUMS.txt -Encoding UTF8
 
@@ -51,6 +59,7 @@ jobs:
         with:
           files: |
             dist/AAE-Launcher.exe
+            dist/aae-mouse-lock.exe
             dist/SHA256SUMS.txt
             manifest.json
           generate_release_notes: true

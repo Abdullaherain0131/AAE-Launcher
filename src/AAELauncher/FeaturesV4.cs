@@ -16,14 +16,14 @@ using System.Windows.Media;
 using Microsoft.Win32;
 
 public partial class AAELauncherWindow : Window {
-    private const string CurrentLauncherVersion = "5.1.1";
+    private const string CurrentLauncherVersion = "5.2.0";
     private static readonly SolidColorBrush AccentRed = BrushFrom("#F43F5E");
     private static readonly SolidColorBrush AccentAmber = BrushFrom("#F59E0B");
     private string githubRepo = "Abdullaherain0131/AAE-Launcher";
     private string uiLanguage = "TR";
     private string uiAccent = "VioletCyan";
     private bool autoUpdate = true;
-    private bool enableMouseLock = false;
+    private bool enableMouseLock = true;
 
     private string pendingReleaseJson = null;
     private string pendingLatestTag = null;
@@ -99,7 +99,7 @@ public partial class AAELauncherWindow : Window {
         // Header
         StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
         head.Children.Add(new TextBlock {
-            Text = "Araçlar, Yedekleme & GitHub Ekosistemi (v5.1)",
+            Text = "Araçlar, Yedekleme & GitHub Ekosistemi (v5.2)",
             FontSize = 21, FontWeight = FontWeights.Bold, Foreground = TextPrimary
         });
         head.Children.Add(new TextBlock {
@@ -136,12 +136,12 @@ public partial class AAELauncherWindow : Window {
         hwStack.Children.Add(hwBtns);
 
         StackPanel lockRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        tglMouseLock = new ToggleButton { IsChecked = enableMouseLock, Style = (Style)themeDict["ModernToggle"], VerticalAlignment = VerticalAlignment.Center };
-        tglMouseLock.Checked += (s, e) => { enableMouseLock = true; SaveV4Preferences(); SetToolsStatus("Ekstra fare kilidi açıldı (tam ekran/menüde sorun olursa kapatın).", AccentAmber); };
-        tglMouseLock.Unchecked += (s, e) => { enableMouseLock = false; SaveV4Preferences(); SetToolsStatus("Ekstra fare kilidi kapalı — oyunun kendi fare yönetimi ve F11 tam ekran aktif.", AccentGreen); };
+        tglMouseLock = new ToggleButton { IsChecked = enableMouseLock, Style = (Style)themeDict["ToggleSwitchStyle"], VerticalAlignment = VerticalAlignment.Center };
+        tglMouseLock.Checked += (s, e) => { enableMouseLock = true; SaveV4Preferences(); SetToolsStatus("Akıllı fare kilidi açıldı (sadece oyun içi nişangah açıkken kilitler, menü ve tam ekran serbest).", AccentGreen); };
+        tglMouseLock.Unchecked += (s, e) => { enableMouseLock = false; SaveV4Preferences(); SetToolsStatus("Akıllı fare kilidi kapatıldı.", AccentAmber); };
         lockRow.Children.Add(tglMouseLock);
         lockRow.Children.Add(new TextBlock {
-            Text = "Ekstra Fare Kilidi (Varsayılan: Kapalı — Tam ekran/menüde fareyi engellemez)",
+            Text = "Akıllı Fare Kilidi (Sadece oyun içi nişangah açıkken kilitler — Menü ve Tam Ekran serbest)",
             FontSize = 11.5, Foreground = TextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0)
         });
         hwStack.Children.Add(lockRow);
