@@ -80,13 +80,14 @@ public class AAEWebInstallerForm : Form {
                 using (WebClient wc = new WebClient()) {
                     wc.Headers.Add("User-Agent", "AAE-Web-Installer/4.0");
                     string json = wc.DownloadString("https://api.github.com/repos/" + repo + "/releases/latest");
-                    Match mUrl = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+AAE-Launcher\\.exe)\"");
-                    if (!mUrl.Success) throw new Exception("Release içinde AAE-Launcher.exe bulunamadı.");
+                    Match mUrl = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+AAE-Launcher-Rust\\.exe)\"");
+                    if (!mUrl.Success) mUrl = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+AAE-Launcher\\.exe)\"");
+                    if (!mUrl.Success) throw new Exception("Release içinde AAE-Launcher-Rust.exe bulunamadı.");
                     string url = mUrl.Groups[1].Value;
 
                     string installDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\HorizonOfflineLauncher");
                     Directory.CreateDirectory(installDir);
-                    string target = Path.Combine(installDir, "AAE-Launcher.exe");
+                    string target = Path.Combine(installDir, url.EndsWith("Rust.exe") ? "AAE-Launcher-Rust.exe" : "AAE-Launcher.exe");
 
                     wc.DownloadProgressChanged += (s, ev) => Invoke(new Action(() => {
                         prg.Value = ev.ProgressPercentage;

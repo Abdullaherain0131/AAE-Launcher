@@ -1,5 +1,6 @@
 dist/*.zip
 dist/AAE-Launcher-Setup.exe
+rust/target/
 *.tmp
 *.bak
 *.log

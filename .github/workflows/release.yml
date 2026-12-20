@@ -1,4 +1,4 @@
-name: Build & Release AAE Launcher
+name: Build & Release AAE Launcher (Rust + WPF)
 
 on:
   push:
@@ -16,10 +16,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Compile AAE-Launcher.exe & AAE-Web-Installer.exe
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Native Rust AAE-Launcher-Rust.exe
+        working-directory: rust
+        run: cargo build --release
+
+      - name: Build WPF AAE-Launcher.exe & AAE-Web-Installer.exe
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "rust\target\release\AAE-Launcher-Rust.exe" "dist\AAE-Launcher-Rust.exe" -Force
+
           $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           $wpf = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF"
 
@@ -46,7 +55,7 @@ jobs:
             "/out:dist\AAE-Web-Installer.exe" `
             "src\AAEWebInstaller\Program.cs"
 
-          Get-FileHash dist\AAE-Launcher.exe, dist\AAE-Web-Installer.exe -Algorithm SHA256 |
+          Get-FileHash dist\AAE-Launcher-Rust.exe, dist\AAE-Launcher.exe, dist\AAE-Web-Installer.exe -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } |
             Set-Content dist\SHA256SUMS.txt -Encoding UTF8
 
@@ -55,6 +64,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
+            dist/AAE-Launcher-Rust.exe
             dist/AAE-Launcher.exe
             dist/AAE-Web-Installer.exe
             dist/SHA256SUMS.txt

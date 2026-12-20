@@ -1,17 +1,17 @@
 {
   "name": "AAE Launcher",
-  "version": "4.0.0",
+  "version": "5.0.0",
+  "edition": "Native Rust Edition + WPF Edition",
   "developer": "Abdullah Asim Ersin",
   "license": "MIT",
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "features": [
-    "Modern WPF Dark-Violet/Cyan UI",
-    "Rust Vulkan 26.3 & Mojang Java Multi-Version Support",
-    "ChunkBatchReceived 8.0f + Built-in NetBoost TCP_NODELAY Tunnel",
+    "Native Rust egui/eframe Launcher (AAE-Launcher-Rust.exe) — Zero .NET, Zero CMD",
+    "Zero-GC Native Rust NetBoost TCP_NODELAY Tunnel & Live Server Ping",
+    "Built-in PID-Scoped Win32 Mouse Lock (ClipCursor)",
     "Hardware Auto-Profiler (Low / Balanced / Max FPS)",
     "One-Click World Backup & Restore (.zip)",
-    "Mod & Resource Pack Manager",
-    "Turkish Crash Helper",
+    "Turkish Crash Helper (latest.log analysis)",
     "GitHub Releases Auto-Updater & Shared Cosmetics Registry"
   ]
 }
