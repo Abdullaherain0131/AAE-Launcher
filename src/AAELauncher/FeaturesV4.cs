@@ -16,7 +16,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 
 public partial class AAELauncherWindow : Window {
-    private const string CurrentLauncherVersion = "6.0.0";
+    private const string CurrentLauncherVersion = "6.1.0";
     private static readonly SolidColorBrush AccentRed = BrushFrom("#F43F5E");
     private static readonly SolidColorBrush AccentAmber = BrushFrom("#F59E0B");
     private string githubRepo = "Abdullaherain0131/AAE-Launcher";

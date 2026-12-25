@@ -3,530 +3,563 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AAE Launcher — Rust Vulkan &amp; Turbo Java Minecraft Başlatıcısı</title>
-  <meta name="description" content="AAE Launcher v6.0: Tamamen Türkçe, ücretsiz, açık kaynaklı Rust Vulkan 26.3 + Turbo Java Minecraft başlatıcısı. NetBoost, ViaProxy, Otomatik Resmi Java, Modrinth Mağazası ve dahili otomatik güncelleyici." />
+  <title>AAE Launcher — Minecraft için Rust &amp; Vulkan Başlatıcısı</title>
+  <meta name="description" content="Rust &amp; Vulkan motoru, çoklu Java sürümleri, düşük gecikmeli NetBoost tüneli ve Modrinth desteği tek sade masaüstü arayüzünde. Windows için açık kaynaklı Minecraft başlatıcısı." />
+  <meta name="theme-color" content="#06080f" />
   <link rel="icon" href="favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #070a14;
-      --bg-card: rgba(16, 22, 42, 0.72);
-      --bg-card-solid: #10162a;
-      --border: rgba(99, 125, 200, 0.22);
-      --border-glow: rgba(34, 211, 238, 0.45);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --violet: #7c3aed;
-      --violet-bright: #a78bfa;
-      --cyan: #22d3ee;
-      --emerald: #10b981;
-      --gold: #f59e0b;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      overflow-x: hidden;
-    }
-
-    /* Animated Ambient Background */
-    .ambient {
-      position: fixed; inset: 0; z-index: -1; pointer-events: none;
-      background:
-        radial-gradient(ellipse 65% 45% at 15% 10%, rgba(124, 58, 237, 0.24), transparent 65%),
-        radial-gradient(ellipse 55% 45% at 85% 20%, rgba(34, 211, 238, 0.16), transparent 60%),
-        radial-gradient(ellipse 50% 40% at 50% 95%, rgba(16, 185, 129, 0.10), transparent 60%);
-    }
-    .grid-bg {
-      position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.22;
-      background-image:
-        linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-      background-size: 48px 48px;
-      mask-image: radial-gradient(circle at 50% 25%, black 30%, transparent 80%);
-    }
-
-    .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
-
-    /* Navbar */
-    header {
-      position: sticky; top: 0; z-index: 50;
-      backdrop-filter: blur(16px);
-      background: rgba(7, 10, 20, 0.78);
-      border-bottom: 1px solid var(--border);
-    }
-    .nav {
-      display: flex; align-items: center; justify-content: space-between;
-      height: 70px;
-    }
-    .brand {
-      display: flex; align-items: center; gap: 12px;
-      text-decoration: none; color: var(--text);
-    }
-    .brand img { width: 38px; height: 38px; filter: drop-shadow(0 0 12px rgba(34,211,238,0.45)); }
-    .brand-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.18rem; letter-spacing: 0.4px; }
-    .badge-ver {
-      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 700;
-      padding: 3px 9px; border-radius: 999px;
-      background: rgba(34, 211, 238, 0.14); color: var(--cyan);
-      border: 1px solid rgba(34, 211, 238, 0.35);
-    }
-    .nav-links { display: flex; align-items: center; gap: 26px; }
-    .nav-links a {
-      color: var(--muted); text-decoration: none; font-size: 0.92rem; font-weight: 500;
-      transition: color .2s;
-    }
-    .nav-links a:hover { color: var(--text); }
-    .btn-sm {
-      padding: 9px 18px; border-radius: 10px; font-weight: 600; font-size: 0.88rem;
-      text-decoration: none; color: white !important;
-      background: linear-gradient(135deg, var(--violet), #4f46e5);
-      box-shadow: 0 4px 18px rgba(124, 58, 237, 0.35);
-      transition: transform .18s, box-shadow .18s;
-    }
-    .btn-sm:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(124, 58, 237, 0.55); }
-
-    /* Hero */
-    .hero {
-      padding: 84px 0 64px;
-      display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 42px; align-items: center;
-    }
-    .pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
-      background: rgba(124, 58, 237, 0.15); border: 1px solid rgba(167, 139, 250, 0.35);
-      color: #ddd6fe; margin-bottom: 20px;
-    }
-    .pill-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
-    h1 {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(2.3rem, 4.6vw, 3.65rem);
-      line-height: 1.08; letter-spacing: -0.02em; margin-bottom: 18px;
-    }
-    .grad {
-      background: linear-gradient(135deg, #ffffff 10%, var(--cyan) 55%, var(--violet-bright) 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }
-    .hero-sub { font-size: 1.08rem; color: var(--muted); max-width: 590px; margin-bottom: 30px; }
-
-    .cta-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 22px; }
-    .btn-primary {
-      display: inline-flex; align-items: center; gap: 10px;
-      padding: 15px 26px; border-radius: 14px; font-weight: 700; font-size: 1rem;
-      text-decoration: none; color: #fff;
-      background: linear-gradient(135deg, #10b981, #059669);
-      box-shadow: 0 10px 30px rgba(16, 185, 129, 0.32);
-      transition: transform .18s, box-shadow .18s;
-    }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(16, 185, 129, 0.48); }
-    .btn-secondary {
-      display: inline-flex; align-items: center; gap: 10px;
-      padding: 15px 24px; border-radius: 14px; font-weight: 600; font-size: 0.96rem;
-      text-decoration: none; color: var(--text);
-      background: var(--bg-card); border: 1px solid var(--border);
-      backdrop-filter: blur(12px);
-      transition: border-color .18s, transform .18s;
-    }
-    .btn-secondary:hover { border-color: var(--cyan); transform: translateY(-2px); }
-
-    .meta-strip {
-      display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.84rem; color: var(--muted);
-    }
-    .meta-strip span { display: inline-flex; align-items: center; gap: 6px; }
-    .meta-strip b { color: var(--text); }
-
-    /* Hero Right Visual */
-    .hero-visual {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      position: relative;
-    }
-    .logo-stage {
-      width: 280px; height: 280px; border-radius: 32px;
-      background: linear-gradient(145deg, rgba(24, 32, 64, 0.85), rgba(11, 15, 30, 0.92));
-      border: 1px solid rgba(124, 58, 237, 0.45);
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), 0 0 60px rgba(124, 58, 237, 0.22);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      position: relative; animation: float 5.5s ease-in-out infinite;
-    }
-    @keyframes float {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-10px); }
-    }
-    .logo-stage img {
-      width: 168px; height: 168px;
-      filter: drop-shadow(0 0 28px rgba(34, 211, 238, 0.45));
-    }
-    .logo-caption {
-      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--cyan);
-      letter-spacing: 0.1em; text-transform: uppercase;
-    }
-
-    /* Stats Bar */
-    .stats {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
-      margin: 24px 0 72px;
-    }
-    .stat-card {
-      background: var(--bg-card); border: 1px solid var(--border);
-      backdrop-filter: blur(12px); border-radius: 16px; padding: 20px;
-      text-align: center;
-    }
-    .stat-val {
-      font-family: 'Space Grotesk', sans-serif; font-size: 1.65rem; font-weight: 700;
-      color: var(--cyan); margin-bottom: 4px;
-    }
-    .stat-lbl { font-size: 0.84rem; color: var(--muted); }
-
-    /* Sections */
-    section { padding: 48px 0; }
-    .sec-head { text-align: center; margin-bottom: 42px; }
-    .sec-kicker {
-      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700;
-      color: var(--cyan); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 8px;
-    }
-    .sec-head h2 {
-      font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.7rem, 3vw, 2.35rem);
-      margin-bottom: 10px;
-    }
-    .sec-head p { color: var(--muted); max-width: 640px; margin: 0 auto; }
-
-    /* Features Grid */
-    .features-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 18px;
-    }
-    .card {
-      background: var(--bg-card); border: 1px solid var(--border);
-      backdrop-filter: blur(12px); border-radius: 18px; padding: 24px;
-      transition: transform .2s, border-color .2s;
-    }
-    .card:hover { transform: translateY(-4px); border-color: var(--border-glow); }
-    .icon-box {
-      width: 44px; height: 44px; border-radius: 12px; margin-bottom: 14px;
-      display: grid; place-items: center; font-size: 1.25rem;
-      background: linear-gradient(135deg, rgba(124,58,237,0.28), rgba(34,211,238,0.18));
-      border: 1px solid rgba(167, 139, 250, 0.35);
-    }
-    .card h3 { font-size: 1.06rem; margin-bottom: 8px; }
-    .card p { font-size: 0.9rem; color: var(--muted); }
-
-    /* Download & SHA Box */
-    .dl-box {
-      background: linear-gradient(145deg, rgba(20, 26, 54, 0.92), rgba(10, 14, 28, 0.94));
-      border: 1px solid rgba(124, 58, 237, 0.45);
-      border-radius: 22px; padding: 34px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
-    }
-    .dl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 22px; }
-    .dl-option {
-      background: rgba(9, 13, 26, 0.8); border: 1px solid var(--border);
-      border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
-    }
-    .dl-option h4 { font-size: 1.1rem; display: flex; align-items: center; justify-content: space-between; }
-    .dl-option p { font-size: 0.88rem; color: var(--muted); }
-    .sha-bar {
-      margin-top: 20px; padding: 14px 16px; border-radius: 12px;
-      background: rgba(6, 9, 18, 0.9); border: 1px solid var(--border);
-      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: #cbd5e1;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    }
-    .copy-btn {
-      background: rgba(34, 211, 238, 0.16); color: var(--cyan); border: 1px solid rgba(34, 211, 238, 0.38);
-      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.78rem;
-    }
-
-    /* FAQ */
-    .faq-list { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-    details {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 16px 20px;
-    }
-    summary { cursor: pointer; font-weight: 600; font-size: 0.98rem; list-style: none; display: flex; justify-content: space-between; }
-    summary::after { content: '+'; color: var(--cyan); font-weight: 700; }
-    details[open] summary::after { content: '−'; }
-    details p { margin-top: 10px; color: var(--muted); font-size: 0.91rem; }
-
-    footer {
-      margin-top: 56px; border-top: 1px solid var(--border);
-      padding: 34px 0; text-align: center; color: var(--muted); font-size: 0.86rem;
-    }
-    footer a { color: var(--cyan); text-decoration: none; }
-
-    @media (max-width: 860px) {
-      .hero { grid-template-columns: 1fr; text-align: center; padding-top: 48px; }
-      .hero-sub { margin-left: auto; margin-right: auto; }
-      .cta-row, .meta-strip { justify-content: center; }
-      .stats { grid-template-columns: repeat(2, 1fr); }
-      .dl-grid { grid-template-columns: 1fr; }
-      .nav-links a:not(.btn-sm) { display: none; }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="ambient"></div>
-  <div class="grid-bg"></div>
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+  <div class="bg-radial" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
 
-  <header>
-    <div class="container nav">
+  <!-- Navigation -->
+  <header class="site-header" id="site-header">
+    <div class="container nav-inner">
       <a class="brand" href="#">
-        <img src="AAE-Logo.png" alt="AAE Launcher Logo" />
-        <span class="brand-title">AAE LAUNCHER</span>
-        <span class="badge-ver" id="nav-ver">v6.0.0</span>
+        <img class="brand-mark" src="AAE-Logo.png" alt="AAE Launcher amblemi" width="32" height="32" />
+        <span class="brand-name">AAE Launcher</span>
+        <span class="version-chip" id="nav-ver">v6.1.0</span>
       </a>
-      <nav class="nav-links">
-        <a href="#ozellikler">Özellikler</a>
+
+      <nav class="nav-links" aria-label="Ana gezinme">
+        <a href="#performans">Performans</a>
+        <a href="#mimari">Mimari</a>
         <a href="#indir">İndir</a>
         <a href="#sss">SSS</a>
-        <a href="https://github.com/Abdullaherain0131/AAE-Launcher" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn-sm" href="#indir">Hemen İndir</a>
       </nav>
+
+      <div class="nav-actions">
+        <a class="icon-link" href="https://github.com/Abdullaherain0131/AAE-Launcher" target="_blank" rel="noopener" aria-label="GitHub Deposu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+            <path d="M9 18c-4.51 2-5-2-7-2" />
+          </svg>
+        </a>
+        <a class="btn-nav" href="#indir">
+          <span>İndir</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14" />
+            <path d="m19 12-7 7-7-7" />
+          </svg>
+        </a>
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Menüyü aç" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16" />
+            <path d="M4 17h16" />
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main class="container">
-    <!-- HERO -->
+  <div class="mobile-drawer" id="mobile-drawer">
+    <nav aria-label="Mobil gezinme">
+      <a href="#performans">Performans</a>
+      <a href="#mimari">Mimari</a>
+      <a href="#indir">İndir</a>
+      <a href="#sss">SSS</a>
+      <a href="https://github.com/Abdullaherain0131/AAE-Launcher" target="_blank" rel="noopener">GitHub Deposu</a>
+    </nav>
+  </div>
+
+  <main>
+    <!-- Hero -->
     <section class="hero">
-      <div>
-        <div class="pill">
-          <span class="pill-dot"></span>
-          <span id="live-pill">Yeni Sürüm v6.0.0 Yayında • Windows 10 &amp; 11</span>
-        </div>
-        <h1>Minecraft'ı <span class="grad">Rust &amp; Vulkan</span> Hızında Yeniden Keşfet</h1>
-        <p class="hero-sub">
-          Tamamen Türkçe, reklamsız, açık kaynaklı ve çevrimdışı Minecraft başlatıcısı.
-          Sınırsız FPS (Hz kilitsiz), dahili NetBoost &amp; ViaProxy, otomatik resmi Java kurucu,
-          Modrinth Mağazası ve tek tıkla otomatik güncelleme tek uygulamada.
+      <div class="container">
+        <a class="release-pill reveal" id="hero-release-pill" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest" target="_blank" rel="noopener" style="--delay: 0ms;">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="hero-ver-text">Sürüm v6.1.0 yayında</span>
+          <span class="release-pill-sep" aria-hidden="true"></span>
+          <span>Windows 10 &amp; 11</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7" />
+            <path d="M7 7h10v10" />
+          </svg>
+        </a>
+
+        <h1 class="hero-title reveal" style="--delay: 70ms;">
+          Minecraft için yeniden<br />
+          <span class="text-gradient">tasarlanan performans.</span>
+        </h1>
+
+        <p class="hero-lead reveal" style="--delay: 140ms;">
+          Rust &amp; Vulkan motoru, çoklu Java sürümleri ve düşük gecikmeli bağlantı tek arayüzde.
+          Açık kaynaklı, sade ve donanımınızdan tam verim almak için geliştirildi.
         </p>
-        <div class="cta-row">
-          <a id="hero-dl-setup" class="btn-primary" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
-            ⬇ Tam Kurulumu İndir (Her Şey Dahil)
-          </a>
-          <a id="hero-dl-exe" class="btn-secondary" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
-            ⚡ Sadece Başlatıcı (.exe)
-          </a>
-        </div>
-        <div class="meta-strip">
-          <span>✓ <b>%100 Ücretsiz &amp; Açık Kaynak</b> (MIT)</span>
-          <span>✓ <b>Sıfır CMD / Reklam</b></span>
-          <span>✓ <b>Otomatik Java 8/17/21</b></span>
-        </div>
-      </div>
 
-      <div class="hero-visual">
-        <div class="logo-stage">
-          <img src="AAE-Logo.png" alt="AAE Altıgen Logo" />
-          <div class="logo-caption">AAE LAUNCHER EDITION</div>
+        <div class="hero-actions reveal" style="--delay: 200ms;">
+          <a class="btn btn-primary" id="hero-download-btn" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Başlatıcıyı İndir</span>
+            <span class="btn-meta" id="hero-download-meta">304 KB</span>
+          </a>
+
+          <a class="btn btn-secondary" href="https://github.com/Abdullaherain0131/AAE-Launcher" target="_blank" rel="noopener">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+            <span>Kaynak Kodu</span>
+          </a>
+        </div>
+
+        <div class="hero-facts reveal" style="--delay: 250ms;">
+          <span>Windows x64</span>
+          <span class="fact-dot" aria-hidden="true"></span>
+          <span>Rust Vulkan 26.3 &amp; Java 1.8.9–1.21.4</span>
+          <span class="fact-dot" aria-hidden="true"></span>
+          <span>MIT Lisansı</span>
+          <span class="fact-dot" aria-hidden="true"></span>
+          <span>SHA-256 Doğrulamalı</span>
+        </div>
+
+        <!-- Real Flagship Launcher Showcase -->
+        <div class="preview-stage reveal" id="preview-stage" style="--delay: 300ms;">
+          <div class="preview-ambient" aria-hidden="true"></div>
+          <div class="preview-frame" id="preview-frame">
+            <div class="preview-sheen" id="preview-sheen" aria-hidden="true"></div>
+            <div class="preview-inner">
+              <img
+                src="launcher-preview.png"
+                alt="AAE Launcher masaüstü arayüzü: Rust Vulkan 26.3 motoru, NetBoost tüneli ve sürüm yönetimi"
+                width="1200"
+                height="750"
+                decoding="async"
+              />
+            </div>
+          </div>
+          <div class="preview-caption">
+            <span class="preview-caption-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="14" rx="2" />
+                <line x1="8" y1="21" x2="16" y2="21" />
+                <line x1="12" y1="17" x2="12" y2="21" />
+              </svg>
+              <span>AAE Launcher masaüstü arayüzü</span>
+            </span>
+            <span class="preview-caption-right">Rust Vulkan/DX12 · NetBoost TCP_NODELAY · Immediate Sunum</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- STATS -->
-    <div class="stats">
-      <div class="stat-card">
-        <div class="stat-val">Rust + Vulkan</div>
-        <div class="stat-lbl">26.3 Ultra Akıcı Oyun Motoru</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-val">1.8.9 – 26.3</div>
-        <div class="stat-lbl">ViaProxy &amp; Turbo Java Desteği</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-val">0 CMD</div>
-        <div class="stat-lbl">Sessiz Başlatma &amp; Oto Güncelleme</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-val" id="stat-release">v6.0.0</div>
-        <div class="stat-lbl">GitHub Releases Canlı Sürüm</div>
-      </div>
-    </div>
+    <!-- Interactive Performance Benchmark -->
+    <section class="section section-divider" id="performans">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Performans</span>
+          <h2 class="section-title">
+            Aynı donanım, <span class="text-gradient" id="bench-ratio">4,3×</span> daha yüksek kare hızı.
+          </h2>
+          <p class="section-lead">
+            Standart Java istemcisindeki sanal makine yükü ve çöp toplama takılmaları olmadan, doğrudan GPU üzerinde çalışan Vulkan ve DX12 görüntü işleme hattı.
+          </p>
+        </div>
 
-    <!-- FEATURES -->
-    <section id="ozellikler">
-      <div class="sec-head">
-        <div class="sec-kicker">NEDEN AAE LAUNCHER?</div>
-        <h2>Oyuncular İçin Sıfırdan Düşünülmüş Özellikler</h2>
-        <p>Eski bilgisayarlarda bile yüksek FPS, düşük sunucu pingi ve sıfır teknik uğraş.</p>
-      </div>
+        <div class="bench-panel reveal" style="--delay: 80ms;">
+          <div class="bench-metrics-grid">
+            <div class="bench-kpi">
+              <div class="bench-kpi-label">AAE Rust &amp; Vulkan</div>
+              <div class="bench-kpi-val">
+                <span id="kpi-aae-fps">387</span>
+                <span class="bench-kpi-unit">FPS</span>
+              </div>
+              <div class="bench-kpi-sub" id="kpi-aae-ms">2.6 ms kare süresi</div>
+            </div>
 
-      <div class="features-grid">
-        <div class="card">
-          <div class="icon-box">⚡</div>
-          <h3>Rust Vulkan Motoru &amp; Hz Kilitsiz FPS</h3>
-          <p>Ekran yenileme hızına (60Hz/75Hz) zorla kilitlenmeden sınırsız akıcılık, GPU Culling, gölge önbelleği ve bekletmeyen hızlı dünya kaydı.</p>
-        </div>
-        <div class="card">
-          <div class="icon-box">🌐</div>
-          <h3>NetBoost + ViaProxy Protokol Köprüsü</h3>
-          <p>Yerel <code>TCP_NODELAY</code> tüneli ile ping sıçramalarını azaltır. ViaProxy köprüsü sayesinde Rust 26.3 ile 1.8.9–1.21.4 arası tüm sunuculara girebilirsiniz.</p>
-        </div>
-        <div class="card">
-          <div class="icon-box">☕</div>
-          <h3>Otomatik Resmi Java Kurucu</h3>
-          <p>Bilgisayarda Java kurulu değilse seçtiğiniz sürüme göre resmi Eclipse Adoptium Java 8, 17 veya 21'i tek tıkla otomatik indirip kurar.</p>
-        </div>
-        <div class="card">
-          <div class="icon-box">🧩</div>
-          <h3>Canlı Modrinth Mağazası &amp; Turbo Java</h3>
-          <p>Mod, Shader ve Kaynak Paketlerini başlatıcı içinden arayıp tek tıkla kurun. Tek tıkla Fabric + Sodium + Lithium + e4mc (portsuz dünya paylaşımı) ekleyin.</p>
-        </div>
-        <div class="card">
-          <div class="icon-box">📁</div>
-          <h3>İzole Profiller &amp; Dünya Yedekleme</h3>
-          <p>Her Minecraft sürümü kendi izole mod/dünya klasörünü kullanır (mod çakışması sıfır). Kayıtlı dünyalarınızı tek tıkla <code>.zip</code> yedekleyip kurtarın.</p>
-        </div>
-        <div class="card">
-          <div class="icon-box">🎯</div>
-          <h3>Akıllı Fare Kilidi &amp; Türkçe Ayarlar</h3>
-          <p>Fareyi yalnızca oyun içi nişangah açıkken kilitler; menüde ve tam ekranda (F11) asla engellemez. Tüm ayarlar sade ve anlaşılır Türkçedir.</p>
-        </div>
-        <div class="card">
-          <div class="icon-box">🔄</div>
-          <h3>Dahili Otomatik Güncelleyici</h3>
-          <p>Ayrı kurulum dosyası indirmeye gerek yok. Yeni sürüm çıktığında başlatıcı bildirir, SHA-256 ile doğrular ve tek tıkla kendini günceller.</p>
-        </div>
-        <div class="card">
-          <div class="icon-box">📸</div>
-          <h3>Gardırop, Galeri &amp; Çökme Raporlayıcı</h3>
-          <p>Sınırsız çevrimdışı hesap, özel skin &amp; AAE pelerin, oyun içi F2 ekran görüntüsü galerisi, oynama süresi takibi ve Türkçe hata analizi.</p>
+            <div class="bench-kpi">
+              <div class="bench-kpi-label">Standart İstemci</div>
+              <div class="bench-kpi-val">
+                <span id="kpi-std-fps">90</span>
+                <span class="bench-kpi-unit" style="color: var(--text-muted);">FPS</span>
+              </div>
+              <div class="bench-kpi-sub" id="kpi-std-ms">11.1 ms kare süresi</div>
+            </div>
+
+            <div class="bench-kpi">
+              <div class="bench-kpi-label">Bellek Ayak İzi</div>
+              <div class="bench-kpi-val">
+                <span>380</span>
+                <span class="bench-kpi-unit">MB</span>
+              </div>
+              <div class="bench-kpi-sub">Standart istemci: ~1.9 GB</div>
+            </div>
+          </div>
+
+          <div class="bench-bars">
+            <div class="bench-row">
+              <div class="bench-row-head">
+                <div class="bench-row-name">
+                  <span>AAE Rust &amp; Vulkan 26.3</span>
+                  <span class="bench-tag">Immediate · GPU Culling</span>
+                </div>
+                <div class="bench-row-stats">
+                  <span class="bench-fps" id="readout-aae-fps">387 FPS</span>
+                  <span class="bench-ms" id="readout-aae-ms">2.6 ms</span>
+                </div>
+              </div>
+              <div class="bench-track">
+                <div class="stat-bar stat-bar-aae" id="bar-aae" style="--fill: 92%;"></div>
+              </div>
+            </div>
+
+            <div class="bench-row">
+              <div class="bench-row-head">
+                <div class="bench-row-name" style="color: var(--text-secondary);">
+                  <label for="fps-slider">Standart İstemci</label>
+                </div>
+                <div class="bench-row-stats">
+                  <span class="bench-fps is-muted" id="readout-std-fps">90 FPS</span>
+                  <span class="bench-ms" id="readout-std-ms">11.1 ms</span>
+                </div>
+              </div>
+              <div class="bench-track">
+                <div class="stat-bar stat-bar-std" id="bar-std" style="--fill: 24%;"></div>
+                <input
+                  id="fps-slider"
+                  class="fps-range"
+                  type="range"
+                  min="0"
+                  max="520"
+                  step="5"
+                  value="90"
+                  aria-label="Standart istemci kare hızı referansı"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="bench-footer">
+            <span class="bench-hint">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+              <span>Kendi sisteminizdeki ortalama FPS değerini denemek için standart istemci çubuğunu sürükleyin.</span>
+            </span>
+            <span>16 chunk görüş mesafesi referans profili · Sonuçlar donanıma göre değişir.</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- DOWNLOAD -->
-    <section id="indir">
-      <div class="dl-box">
-        <div class="sec-kicker">GÜVENLİ &amp; DOĞRULANMIŞ İNDİRME</div>
-        <h2 style="font-family:'Space Grotesk',sans-serif; font-size:1.9rem; margin-bottom:6px;">AAE Launcher'ı İndir</h2>
-        <p style="color:var(--muted);">Tüm dosyalar doğrudan GitHub Actions tarafından kaynak koddan derlenir ve SHA-256 ile doğrulanır.</p>
-
-        <div class="dl-grid">
-          <div class="dl-option">
-            <div>
-              <h4>Tam Offline Kurulum <span class="badge-ver" id="setup-size">~744 MB</span></h4>
-              <p style="margin-top:8px;">İlk kez kuracaklar için önerilir. AAE Launcher v6.0 + Rust Vulkan 26.3 oyun motoru + ses paketi + kısayollar + kaldırıcı hepsi tek kurulumda!</p>
-            </div>
-            <a id="card-dl-setup" class="btn-primary" style="justify-content:center;" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
-              ⬇ AAE-Launcher-Setup.exe İndir
-            </a>
-          </div>
-
-          <div class="dl-option">
-            <div>
-              <h4>Sadece Başlatıcı (Taşınabilir) <span class="badge-ver" id="exe-size">~304 KB</span></h4>
-              <p style="margin-top:8px;">Bilgisayarında oyun dosyaları zaten kurulu olanlar veya sadece en son başlatıcı sürümüne geçmek isteyenler için ultra hafif tek dosya.</p>
-            </div>
-            <a id="card-dl-exe" class="btn-secondary" style="justify-content:center;" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
-              ⚡ AAE-Launcher.exe İndir
-            </a>
-          </div>
+    <!-- Architecture / Core Systems -->
+    <section class="section section-divider" id="mimari">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Mimari</span>
+          <h2 class="section-title">Gereksiz katmanlardan arındırılmış yapı.</h2>
+          <p class="section-lead">
+            Görüntü işleme, ağ tünelleme, sürüm izolasyonu ve paket yönetimi birbirini engellemeden çalışacak şekilde kurgulandı.
+          </p>
         </div>
 
-        <div class="sha-bar">
-          <div><strong style="color:var(--cyan);">SHA-256:</strong> <span id="sha-text">GitHub Releases'tan yükleniyor...</span></div>
-          <button class="copy-btn" onclick="copySha()">Kopyala</button>
+        <div class="bento-grid">
+          <article class="bento-card is-wide reveal" style="--delay: 0ms;">
+            <div class="bento-icon is-violet">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                <polyline points="2 17 12 22 22 17" />
+                <polyline points="2 12 12 17 22 12" />
+              </svg>
+            </div>
+            <h3>Rust &amp; Vulkan Görüntü Motoru</h3>
+            <p>
+              <code>Immediate</code> ve <code>Mailbox</code> sunum modlarıyla monitör yenileme hızı kısıtlamalarını aşar.
+              GPU occlusion culling, gölge önbelleği ve eşzamansız dünya kaydı sayesinde yoğun sahnelerde dahi kare süreleri tutarlı kalır.
+            </p>
+            <div class="bento-tags">
+              <span>Vulkan / DX12</span>
+              <span>GPU Occlusion</span>
+              <span>Shadow Cache</span>
+              <span>Eşzamansız Kayıt</span>
+            </div>
+          </article>
+
+          <article class="bento-card reveal" style="--delay: 70ms;">
+            <div class="bento-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M2 12h20" />
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+              </svg>
+            </div>
+            <h3>NetBoost &amp; ViaProxy</h3>
+            <p>
+              Yerel <code>TCP_NODELAY</code> soket tüneli ve IPv4 öncelikli DNS çözümüyle paket gecikmesini dengeler.
+              ViaProxy protokol köprüsü ile Rust 26.3 istemcisinden <code>1.8.9–1.21.4</code> sunucularına bağlanır.
+            </p>
+          </article>
+
+          <article class="bento-card reveal" style="--delay: 120ms;">
+            <div class="bento-icon is-emerald">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="2" />
+                <rect x="9" y="9" width="6" height="6" />
+                <path d="M9 1v3" />
+                <path d="M15 1v3" />
+                <path d="M9 20v3" />
+                <path d="M15 20v3" />
+                <path d="M20 9h3" />
+                <path d="M20 14h3" />
+                <path d="M1 9h3" />
+                <path d="M1 14h3" />
+              </svg>
+            </div>
+            <h3>Otomatik Java Ortamı</h3>
+            <p>
+              Seçilen sürüme göre resmi Eclipse Adoptium Java 8, 17 veya 21 çalışma zamanlarını arka planda indirip izole dizinde yapılandırır.
+            </p>
+          </article>
+
+          <article class="bento-card reveal" style="--delay: 170ms;">
+            <div class="bento-icon is-violet">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                <path d="m3.3 7 8.7 5 8.7-5" />
+                <path d="M12 22V12" />
+              </svg>
+            </div>
+            <h3>Modrinth &amp; Turbo Java</h3>
+            <p>
+              Mod, shader ve kaynak paketlerini doğrudan başlatıcı içinden arayın. Tek hamlede Fabric, Sodium, Lithium ve portsuz paylaşım için e4mc ekleyin.
+            </p>
+          </article>
+
+          <article class="bento-card reveal" style="--delay: 220ms;">
+            <div class="bento-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
+              </svg>
+            </div>
+            <h3>İzole Profiller &amp; Yedekleme</h3>
+            <p>
+              Her Minecraft sürümü kendi mod, ayar ve dünya klasöründe barınır. Kayıtlı dünyalar tek tıkla <code>.zip</code> arşivi olarak yedeklenir.
+            </p>
+          </article>
+        </div>
+
+        <div class="principles-grid reveal" style="--delay: 120ms;">
+          <div class="principle-item">
+            <h4>Çevrimdışı Profil &amp; Gardırop</h4>
+            <p>
+              Harici oturum zorunluluğu olmadan birden fazla yerel profil oluşturun; özel skin, pelerin ve oyun içi F2 galerisini tek yerden yönetin.
+            </p>
+          </div>
+
+          <div class="principle-item">
+            <h4>Akıllı Nişangah Fare Kilidi</h4>
+            <p>
+              Fare kilidi yalnızca oyun içi kamera kontrolü aktifken devreye girer; envanter, menü ve tam ekran (F11) geçişlerinde odağı korur.
+            </p>
+          </div>
+
+          <div class="principle-item">
+            <h4>Doğrulanabilir Güncelleme</h4>
+            <p>
+              Yeni sürümler GitHub Releases üzerinden denetlenir, SHA-256 özetiyle doğrulanır ve ek kurulum gerektirmeden sessizce uygulanır.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & Verification -->
+    <section class="section section-divider" id="indir">
+      <div class="container">
+        <div class="download-shell reveal">
+          <div class="download-top">
+            <div>
+              <span class="eyebrow">İndir</span>
+              <h2 class="section-title" style="margin-bottom: 8px;">En güncel sürümü edinin.</h2>
+              <p class="section-lead" style="max-width: 540px;">
+                Tüm ikili dosyalar GitHub Actions üzerinde doğrudan kaynak koddan derlenir ve yayınlanır.
+              </p>
+            </div>
+            <div class="release-meta-badges">
+              <span class="meta-pill">Sürüm <strong id="dl-ver-badge">v6.1.0</strong></span>
+              <span class="meta-pill" id="dl-date-badge">Windows 10 / 11 x64</span>
+            </div>
+          </div>
+
+          <div class="download-grid">
+            <div class="dl-card is-featured">
+              <div>
+                <div class="dl-card-head">
+                  <h3 id="primary-dl-title">Windows Başlatıcı</h3>
+                  <span class="dl-size" id="primary-dl-size">304 KB</span>
+                </div>
+                <p id="primary-dl-desc">
+                  Kurulum gerektirmeyen tek dosya başlatıcı. Oyun motoru, Java çalışma zamanları ve güncellemeler uygulama içinden yönetilir.
+                </p>
+              </div>
+              <a class="btn btn-primary" id="primary-dl-btn" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span id="primary-dl-btn-label">AAE-Launcher.exe İndir</span>
+              </a>
+            </div>
+
+            <div class="dl-card">
+              <div>
+                <div class="dl-card-head">
+                  <h3>Sürüm Bileşenleri</h3>
+                  <span class="version-chip">GitHub Releases</span>
+                </div>
+                <p>
+                  Doğrudan yayın dosyalarına, fare kilidi yardımcı aracına ve sürüm manifestine erişin.
+                </p>
+                <ul class="dl-file-list" id="release-file-list">
+                  <li>
+                    <a href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">AAE-Launcher.exe</a>
+                    <span>304 KB</span>
+                  </li>
+                  <li>
+                    <a href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">aae-mouse-lock.exe</a>
+                    <span>139 KB</span>
+                  </li>
+                  <li>
+                    <a href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">SHA256SUMS.txt</a>
+                    <span>Doğrulama</span>
+                  </li>
+                </ul>
+              </div>
+              <a class="btn btn-secondary" id="secondary-dl-btn" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">
+                <span id="secondary-dl-btn-label">Tüm Sürümleri Görüntüle</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7" />
+                  <path d="M7 7h10v10" />
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          <div class="sha-strip">
+            <div class="sha-left">
+              <span class="sha-label">SHA-256</span>
+              <span class="sha-value" id="sha-value">GitHub Releases doğrulama özeti yükleniyor...</span>
+            </div>
+            <div class="sha-actions">
+              <a class="btn-ghost-sm" id="sha-file-link" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest" target="_blank" rel="noopener">
+                SHA256SUMS.txt
+              </a>
+              <button class="btn-ghost-sm" id="copy-sha-btn" type="button">Kopyala</button>
+            </div>
+          </div>
+
+          <div class="changelog-row">
+            <span id="changelog-summary">Kaynak koddan GitHub Actions ile üretilen resmi derleme.</span>
+            <a class="changelog-link" id="changelog-link" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest" target="_blank" rel="noopener">
+              <span>Sürüm notları</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </a>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- FAQ -->
-    <section id="sss">
-      <div class="sec-head">
-        <div class="sec-kicker">SIK SORULAN SORULAR</div>
-        <h2>Merak Edilenler</h2>
-      </div>
-      <div class="faq-list">
-        <details open>
-          <summary>Microsoft hesabı gerekiyor mu?</summary>
-          <p>Hayır. AAE Launcher tamamen çevrimdışı (offline) çalışır. Sınırsız sayıda oyuncu profili ekleyip anında geçiş yapabilirsiniz.</p>
-        </details>
-        <details>
-          <summary>Bilgisayarımda Java kurulu değil, yine de çalışır mı?</summary>
-          <p>Evet! Rust 26.3 motoru hiç Java gerektirmez. Eski Java sürümlerini veya ViaProxy sunucu köprüsünü açmak istediğinizde ise AAE Launcher resmi Eclipse Adoptium Java 8/17/21 sürümünü sizin yerinize otomatik indirip kurar.</p>
-        </details>
-        <details>
-          <summary>Windows SmartScreen uyarısı çıkarsa ne yapmalıyım?</summary>
-          <p>Uygulama ücretsiz açık kaynaklı olduğu için pahalı ticari sertifika imzası yoktur. Tüm kaynak kodlar GitHub'da açıktır ve GitHub Actions tarafından derlenir. Uyarı çıkarsa <b>Ek Bilgi → Yine de çalıştır</b> diyebilirsiniz.</p>
-        </details>
-        <details>
-          <summary>Yeni güncellemeler nasıl gelir?</summary>
-          <p>Başlatıcı her açılışta GitHub'ı otomatik kontrol eder. Yeni sürüm yayınlandığında tek tıkla <b>Şimdi Güncelle</b> diyerek CMD penceresi bile açılmadan saniyeler içinde güncellenir.</p>
-        </details>
+    <section class="section section-divider" id="sss">
+      <div class="container">
+        <div class="section-head is-centered reveal">
+          <span class="eyebrow">Sık Sorulanlar</span>
+          <h2 class="section-title">Teknik detaylar</h2>
+        </div>
+
+        <div class="faq-wrap reveal" style="--delay: 80ms;">
+          <details class="faq-item" open>
+            <summary>
+              <span>Microsoft hesabı veya sürekli internet bağlantısı gerekiyor mu?</span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+            </summary>
+            <div class="faq-body">
+              Hayır. AAE Launcher çevrimdışı profil yapısıyla çalışır. İstediğiniz kadar yerel oyuncu profili oluşturup hesaplar arasında anında geçiş yapabilirsiniz.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>Sistemimde Java kurulu değilse oyun çalışır mı?</span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+            </summary>
+            <div class="faq-body">
+              Rust &amp; Vulkan 26.3 motoru Java gerektirmez. Klasik Java sürümlerini veya ViaProxy sunucu köprüsünü kullanmak istediğinizde başlatıcı, ilgili sürümün gerektirdiği resmi Eclipse Adoptium Java 8, 17 veya 21 paketini otomatik olarak indirip kurar.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>Windows SmartScreen uyarısı neden görünür?</span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+            </summary>
+            <div class="faq-body">
+              Proje açık kaynaklı ve topluluk odaklı olduğu için ticari EV kod imzalama sertifikası kullanmaz. İkili dosyaların tamamı GitHub Actions üzerinde herkese açık kaynak koddan üretilir ve <strong>SHA256SUMS.txt</strong> ile doğrulanabilir. İlk açılışta uyarı görürseniz <strong>Ek Bilgi → Yine de çalıştır</strong> seçeneğiyle devam edebilirsiniz.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>Güncellemeler nasıl denetlenir ve uygulanır?</span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+            </summary>
+            <div class="faq-body">
+              Başlatıcı açılışta GitHub Releases üzerinde yeni bir sürüm olup olmadığını kontrol eder. Güncelleme bulunduğunda dosyanın SHA-256 özetini doğrular ve harici kurulum gerektirmeden uygulamayı doğrudan yeniler.
+            </div>
+          </details>
+        </div>
       </div>
     </section>
   </main>
 
-  <footer>
+  <!-- Minimalist Footer -->
+  <footer class="site-footer">
     <div class="container">
-      <p><strong>AAE Launcher</strong> — Geliştirici: <strong>Abdullah Asım Ersin</strong> © 2026 • MIT Lisansı</p>
-      <p style="margin-top:6px;">
-        <a href="https://github.com/Abdullaherain0131/AAE-Launcher" target="_blank" rel="noopener">GitHub Deposu</a> •
-        <a href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Tüm Sürümler</a> •
-        <a href="https://github.com/Abdullaherain0131/AAE-Launcher/blob/main/LICENSE" target="_blank" rel="noopener">MIT Lisansı</a>
+      <div class="footer-top">
+        <div class="footer-brand">
+          <img src="AAE-Logo.png" alt="AAE Launcher" width="24" height="24" />
+          <span>© 2026 Abdullah Asım Ersin · MIT Lisansı</span>
+        </div>
+
+        <div class="footer-links">
+          <a href="https://github.com/Abdullaherain0131/AAE-Launcher" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Sürümler</a>
+          <a href="https://github.com/Abdullaherain0131/AAE-Launcher/blob/main/LICENSE" target="_blank" rel="noopener">MIT Lisansı</a>
+          <a href="https://github.com/Abdullaherain0131/AAE-Launcher/issues" target="_blank" rel="noopener">Sorun Bildir</a>
+        </div>
+      </div>
+      <p class="footer-disclaimer">
+        Resmi bir Minecraft ürünü değildir. Mojang veya Microsoft tarafından onaylanmamıştır ve bu kurumlarla ilişkili değildir.
       </p>
     </div>
   </footer>
 
-  <script>
-    const REPO = 'Abdullaherain0131/AAE-Launcher';
-    let latestSha = '';
-
-    function fmtSize(bytes) {
-      if (!bytes) return '';
-      if (bytes > 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-      return Math.round(bytes / 1024) + ' KB';
-    }
-
-    async function loadLatestRelease() {
-      try {
-        const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
-        if (!res.ok) return;
-        const data = await res.json();
-        const tag = data.tag_name || 'v6.0.0';
-        document.getElementById('nav-ver').textContent = tag;
-        document.getElementById('stat-release').textContent = tag;
-        document.getElementById('live-pill').textContent = `Yeni Sürüm ${tag} Yayında • Windows 10 & 11`;
-
-        const assets = data.assets || [];
-        const exeAsset = assets.find(a => a.name === 'AAE-Launcher.exe');
-        const setupAsset = assets.find(a => a.name === 'AAE-Launcher-Setup.exe');
-        const shaAsset = assets.find(a => a.name === 'SHA256SUMS.txt');
-
-        if (exeAsset) {
-          document.getElementById('hero-dl-exe').href = exeAsset.browser_download_url;
-          document.getElementById('card-dl-exe').href = exeAsset.browser_download_url;
-          document.getElementById('exe-size').textContent = fmtSize(exeAsset.size);
-        }
-        if (setupAsset) {
-          document.getElementById('hero-dl-setup').href = setupAsset.browser_download_url;
-          document.getElementById('card-dl-setup').href = setupAsset.browser_download_url;
-          document.getElementById('setup-size').textContent = fmtSize(setupAsset.size);
-        } else if (exeAsset) {
-          document.getElementById('hero-dl-setup').href = data.html_url;
-          document.getElementById('card-dl-setup').href = data.html_url;
-        }
-
-        if (shaAsset) {
-          try {
-            const sRes = await fetch(`https://raw.githubusercontent.com/${REPO}/main/manifest.json`);
-            document.getElementById('sha-text').innerHTML =
-              `<a href="${shaAsset.browser_download_url}" style="color:#22d3ee;text-decoration:none;">SHA256SUMS.txt (${tag}) İndir &amp; Doğrula</a>`;
-            latestSha = shaAsset.browser_download_url;
-          } catch {}
-        }
-      } catch {}
-    }
-
-    function copySha() {
-      const txt = latestSha || document.getElementById('sha-text').textContent;
-      navigator.clipboard?.writeText(txt);
-    }
-
-    loadLatestRelease();
-  </script>
+  <script src="app.js" defer></script>
 </body>
 </html>

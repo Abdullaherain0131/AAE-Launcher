@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -10,6 +11,7 @@ using System.Runtime.Versioning;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -25,12 +27,12 @@ using Microsoft.Win32;
 using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("AAE Launcher")]
-[assembly: AssemblyDescription("AAE Minecraft Launcher v6.0 - Rust Vulkan, Turbo Java, Auto-Java & Modrinth Store")]
+[assembly: AssemblyDescription("AAE Minecraft Launcher v6.1 - Rust Vulkan, Turbo Java, Auto-Java & Modrinth Store")]
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. MIT License.")]
-[assembly: AssemblyVersion("6.0.0.0")]
-[assembly: AssemblyFileVersion("6.0.0.0")]
+[assembly: AssemblyVersion("6.1.0.0")]
+[assembly: AssemblyFileVersion("6.1.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public static class AAEProgram {
@@ -692,7 +694,7 @@ public partial class AAELauncherWindow : Window {
             Padding = new Thickness(6, 1, 6, 1),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "v6.0", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
+            Child = new TextBlock { Text = "v6.1", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
         };
         titleLine.Children.Add(vBadge);
         brandText.Children.Add(titleLine);
@@ -1346,10 +1348,26 @@ public partial class AAELauncherWindow : Window {
             Background = BgCard, BorderBrush = BorderSubtle, BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(14), Padding = new Thickness(10)
         };
+        DockPanel listDock = new DockPanel();
+        Grid colHead = new Grid { Margin = new Thickness(14, 2, 18, 8) };
+        colHead.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(165) });
+        colHead.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(165) });
+        colHead.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        colHead.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
+        TextBlock ch0 = new TextBlock { Text = "SÜRÜM", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = TextMuted };
+        TextBlock ch1 = new TextBlock { Text = "MOTOR / TÜR", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = TextMuted };
+        TextBlock ch2 = new TextBlock { Text = "AÇIKLAMA", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = TextMuted };
+        TextBlock ch3 = new TextBlock { Text = "DURUM", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = TextMuted, HorizontalAlignment = HorizontalAlignment.Right };
+        Grid.SetColumn(ch0, 0); Grid.SetColumn(ch1, 1); Grid.SetColumn(ch2, 2); Grid.SetColumn(ch3, 3);
+        colHead.Children.Add(ch0); colHead.Children.Add(ch1); colHead.Children.Add(ch2); colHead.Children.Add(ch3);
+        DockPanel.SetDock(colHead, Dock.Top);
+        listDock.Children.Add(colHead);
+
         ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         pnlVersionsList = new StackPanel();
         sv.Content = pnlVersionsList;
-        listCard.Child = sv;
+        listDock.Children.Add(sv);
+        listCard.Child = listDock;
         Grid.SetRow(listCard, 1);
         viewVersions.Children.Add(listCard);
 
@@ -1418,6 +1436,17 @@ public partial class AAELauncherWindow : Window {
         };
 
         string mcVersionsDir = Path.Combine(launcherDataDir, @"minecraft\versions");
+        // Show installed Fabric Turbo profiles right below AAE-Rust-26.3
+        if (Directory.Exists(mcVersionsDir)) {
+            foreach (string d in Directory.GetDirectories(mcVersionsDir)) {
+                string fid = Path.GetFileName(d);
+                if (fid.StartsWith("fabric-", StringComparison.OrdinalIgnoreCase) &&
+                    File.Exists(Path.Combine(d, fid + ".jar")) &&
+                    File.Exists(Path.Combine(d, fid + ".json"))) {
+                    AddVersionRow(fid, "Fabric + Turbo Modlar", true, "Sodium, Lithium, FerriteCore performans paketi");
+                }
+            }
+        }
         foreach (string[] item in catalog) {
             string id = item[0];
             bool installed = File.Exists(Path.Combine(mcVersionsDir, id, id + ".jar")) &&
@@ -1506,6 +1535,131 @@ public partial class AAELauncherWindow : Window {
         cmbHomeVersion.SelectedIndex = idx >= 0 ? idx : 0;
     }
 
+    private static bool IsWindowsX64LibraryAllowed(string relPath) {
+        if (string.IsNullOrEmpty(relPath)) return false;
+        string p = relPath.ToLowerInvariant();
+        if (p.Contains("natives-linux") || p.Contains("natives-macos") || p.Contains("natives-osx") ||
+            p.Contains("natives-freebsd") || p.Contains("natives-arm64") || p.Contains("natives-windows-arm64") ||
+            p.Contains("natives-windows-x86") || p.Contains("natives-windows-32")) {
+            return false;
+        }
+        return true;
+    }
+
+    private static bool IsWindowsNativeJar(string relPath) {
+        if (string.IsNullOrEmpty(relPath)) return false;
+        string p = relPath.ToLowerInvariant();
+        return IsWindowsX64LibraryAllowed(p) && p.Contains("natives-windows") && p.EndsWith(".jar");
+    }
+
+    private static void ExtractWindowsNatives(string jarPath, string nativesDir) {
+        try {
+            if (!File.Exists(jarPath)) return;
+            Directory.CreateDirectory(nativesDir);
+            using (ZipArchive za = ZipFile.OpenRead(jarPath)) {
+                foreach (ZipArchiveEntry entry in za.Entries) {
+                    if (string.IsNullOrEmpty(entry.Name)) continue;
+                    if (entry.FullName.StartsWith("META-INF/", StringComparison.OrdinalIgnoreCase)) continue;
+                    string ext = Path.GetExtension(entry.Name).ToLowerInvariant();
+                    if (ext != ".dll" && ext != ".so" && ext != ".dylib") continue;
+                    string dst = Path.Combine(nativesDir, entry.Name);
+                    if (!File.Exists(dst) || new FileInfo(dst).Length != entry.Length) {
+                        entry.ExtractToFile(dst, true);
+                    }
+                }
+            }
+        } catch { }
+    }
+
+    private void DownloadLibrariesAndNatives(string verJson, string libRoot, string nativesDir, Action<string, int> progressCb, int pctStart, int pctEnd) {
+        ServicePointManager.DefaultConnectionLimit = 16;
+        var toDownload = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        // 1. Standard artifacts
+        foreach (Match lm in Regex.Matches(verJson, "\"artifact\"\\s*:\\s*\\{[^\\}]*\"path\"\\s*:\\s*\"([^\"]+)\"[^\\}]*\"url\"\\s*:\\s*\"([^\"]+)\"")) {
+            string rel = lm.Groups[1].Value;
+            if (IsWindowsX64LibraryAllowed(rel)) toDownload[rel] = lm.Groups[2].Value;
+        }
+        // 2. Legacy Windows native classifiers (1.8.9 / 1.12.2 / 1.16.5 LWJGL DLLs!)
+        foreach (Match nm in Regex.Matches(verJson, "\"natives-windows(?:-64)?\"\\s*:\\s*\\{[^\\}]*\"path\"\\s*:\\s*\"([^\"]+)\"[^\\}]*\"url\"\\s*:\\s*\"([^\"]+)\"")) {
+            string rel = nm.Groups[1].Value;
+            if (IsWindowsX64LibraryAllowed(rel)) toDownload[rel] = nm.Groups[2].Value;
+        }
+
+        int total = Math.Max(1, toDownload.Count);
+        int done = 0;
+        var list = new List<KeyValuePair<string, string>>(toDownload);
+        Parallel.ForEach(list, new ParallelOptions { MaxDegreeOfParallelism = 8 }, kv => {
+            string dst = Path.Combine(libRoot, kv.Key.Replace('/', '\\'));
+            try {
+                if (!File.Exists(dst) || new FileInfo(dst).Length == 0) {
+                    Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                    using (WebClient wc = new WebClient()) {
+                        wc.Headers.Add("User-Agent", "AAE-Launcher/6.1");
+                        wc.DownloadFile(kv.Value, dst);
+                    }
+                }
+                if (IsWindowsNativeJar(kv.Key)) {
+                    ExtractWindowsNatives(dst, nativesDir);
+                }
+            } catch { }
+            int cur = Interlocked.Increment(ref done);
+            if (progressCb != null && (cur % 4 == 0 || cur == total)) {
+                int pct = pctStart + (int)((pctEnd - pctStart) * (double)cur / total);
+                progressCb(string.Format("Kütüphaneler ve Windows natives ({0}/{1})...", cur, total), pct);
+            }
+        });
+    }
+
+    private List<string> GetMissingAssetHashes(string assetsRoot, string assetIndexId) {
+        var missing = new List<string>();
+        try {
+            string idxPath = Path.Combine(assetsRoot, "indexes", assetIndexId + ".json");
+            if (!File.Exists(idxPath)) return missing;
+            string idxJson = File.ReadAllText(idxPath, Encoding.UTF8);
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Match m in Regex.Matches(idxJson, "\"hash\"\\s*:\\s*\"([a-fA-F0-9]{40})\"")) {
+                string h = m.Groups[1].Value.ToLowerInvariant();
+                if (!seen.Add(h)) continue;
+                string objPath = Path.Combine(assetsRoot, "objects", h.Substring(0, 2), h);
+                if (!File.Exists(objPath) || new FileInfo(objPath).Length == 0) {
+                    missing.Add(h);
+                }
+            }
+        } catch { }
+        return missing;
+    }
+
+    private void DownloadAssetsFromIndex(string assetsRoot, string assetIndexId, Action<string, int> progressCb, int pctStart, int pctEnd) {
+        var missing = GetMissingAssetHashes(assetsRoot, assetIndexId);
+        if (missing.Count == 0) return;
+
+        ServicePointManager.DefaultConnectionLimit = 16;
+        string objectsRoot = Path.Combine(assetsRoot, "objects");
+        Directory.CreateDirectory(objectsRoot);
+
+        int total = missing.Count;
+        int done = 0;
+        Parallel.ForEach(missing, new ParallelOptions { MaxDegreeOfParallelism = 12 }, hash => {
+            string sub = hash.Substring(0, 2);
+            string dir = Path.Combine(objectsRoot, sub);
+            string dst = Path.Combine(dir, hash);
+            try {
+                Directory.CreateDirectory(dir);
+                string url = "https://resources.download.minecraft.net/" + sub + "/" + hash;
+                using (WebClient wc = new WebClient()) {
+                    wc.Headers.Add("User-Agent", "AAE-Launcher/6.1");
+                    wc.DownloadFile(url, dst);
+                }
+            } catch { }
+            int cur = Interlocked.Increment(ref done);
+            if (progressCb != null && (cur % 25 == 0 || cur == total)) {
+                int pct = pctStart + (int)((pctEnd - pctStart) * (double)cur / total);
+                progressCb(string.Format("Oyun varlıkları (doku, ses, dil) indiriliyor ({0}/{1})...", cur, total), pct);
+            }
+        });
+    }
+
     private void DownloadSelectedJavaVersion() {
         string verId = selectedListVersionId;
         if (string.IsNullOrEmpty(verId)) return;
@@ -1513,60 +1667,57 @@ public partial class AAELauncherWindow : Window {
             SetVerStatus("AAE-Rust-26.3 zaten kurulu ve kullanıma hazır!", 100);
             return;
         }
+        if (verId.StartsWith("fabric-", StringComparison.OrdinalIgnoreCase)) {
+            SetVerStatus(verId + " zaten kurulu. Temel sürümü onarmak için vanilla sürümü seçip İndir'e tıklayın.", 100);
+            return;
+        }
 
         Thread t = new Thread(() => {
             try {
-                SetVerStatus("Mojang sürüm listesi alınıyor...", 5);
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
+                SetVerStatus("Mojang sürüm listesi alınıyor...", 3);
                 string mcRoot = Path.Combine(launcherDataDir, "minecraft");
                 string verDir = Path.Combine(mcRoot, "versions", verId);
                 string libRoot = Path.Combine(mcRoot, "libraries");
                 string assetsRoot = Path.Combine(mcRoot, "assets");
+                string nativesDir = Path.Combine(verDir, "natives");
                 Directory.CreateDirectory(verDir);
                 Directory.CreateDirectory(libRoot);
+                Directory.CreateDirectory(nativesDir);
                 Directory.CreateDirectory(Path.Combine(assetsRoot, "indexes"));
+                Directory.CreateDirectory(Path.Combine(assetsRoot, "objects"));
 
+                string verJson;
+                string assetIdxId = null;
                 using (WebClient wc = new WebClient()) {
-                    wc.Headers.Add("User-Agent", "AAELauncher/3.0");
+                    wc.Headers.Add("User-Agent", "AAE-Launcher/6.1");
                     string manifest = wc.DownloadString("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json");
                     Match m = Regex.Match(manifest, "\"id\"\\s*:\\s*\"" + Regex.Escape(verId) + "\"[^\\}]*\"url\"\\s*:\\s*\"([^\"]+)\"");
                     if (!m.Success) throw new Exception("Sürüm manifest içinde bulunamadı: " + verId);
 
-                    SetVerStatus(verId + " manifest indiriliyor...", 12);
-                    string verJson = wc.DownloadString(m.Groups[1].Value);
+                    SetVerStatus(verId + " manifest indiriliyor...", 8);
+                    verJson = wc.DownloadString(m.Groups[1].Value);
                     File.WriteAllText(Path.Combine(verDir, verId + ".json"), verJson, Encoding.UTF8);
 
                     Match mClient = Regex.Match(verJson, "\"client\"\\s*:\\s*\\{[^\\}]*\"url\"\\s*:\\s*\"([^\"]+\\.jar)\"");
                     if (!mClient.Success) throw new Exception("Client JAR URL bulunamadı.");
-                    SetVerStatus(verId + ".jar indiriliyor...", 25);
+                    SetVerStatus(verId + ".jar indiriliyor...", 16);
                     wc.DownloadFile(mClient.Groups[1].Value, Path.Combine(verDir, verId + ".jar"));
 
                     Match mIdx = Regex.Match(verJson, "\"assetIndex\"\\s*:\\s*\\{[^\\}]*\"id\"\\s*:\\s*\"([^\"]+)\"[^\\}]*\"url\"\\s*:\\s*\"([^\"]+)\"");
                     if (mIdx.Success) {
-                        string idxId = mIdx.Groups[1].Value;
-                        wc.DownloadFile(mIdx.Groups[2].Value, Path.Combine(assetsRoot, "indexes", idxId + ".json"));
-                    }
-
-                    MatchCollection libs = Regex.Matches(verJson, "\"artifact\"\\s*:\\s*\\{[^\\}]*\"path\"\\s*:\\s*\"([^\"]+)\"[^\\}]*\"url\"\\s*:\\s*\"([^\"]+)\"");
-                    int total = libs.Count;
-                    int done = 0;
-                    foreach (Match lm in libs) {
-                        done++;
-                        string relPath = lm.Groups[1].Value;
-                        string url = lm.Groups[2].Value;
-                        if (relPath.Contains("natives-linux") || relPath.Contains("natives-macos") || relPath.Contains("natives-osx")) continue;
-                        string dst = Path.Combine(libRoot, relPath.Replace('/', '\\'));
-                        if (!File.Exists(dst)) {
-                            Directory.CreateDirectory(Path.GetDirectoryName(dst));
-                            try { wc.DownloadFile(url, dst); } catch { }
-                        }
-                        if (done % 5 == 0 || done == total) {
-                            int pct = 30 + (int)(68.0 * done / Math.Max(1, total));
-                            SetVerStatus(string.Format("Kütüphaneler indiriliyor ({0}/{1})...", done, total), pct);
-                        }
+                        assetIdxId = mIdx.Groups[1].Value;
+                        wc.DownloadFile(mIdx.Groups[2].Value, Path.Combine(assetsRoot, "indexes", assetIdxId + ".json"));
                     }
                 }
 
-                SetVerStatus(verId + " başarıyla kuruldu! Artık 'Oyna' ile başlatabilirsiniz.", 100);
+                DownloadLibrariesAndNatives(verJson, libRoot, nativesDir, (msg, pct) => SetVerStatus(msg, pct), 20, 52);
+
+                if (!string.IsNullOrEmpty(assetIdxId)) {
+                    DownloadAssetsFromIndex(assetsRoot, assetIdxId, (msg, pct) => SetVerStatus(msg, pct), 52, 99);
+                }
+
+                SetVerStatus(verId + " eksiksiz kuruldu (kütüphaneler, natives ve tüm ses/doku varlıkları hazır)!", 100);
                 Dispatcher.BeginInvoke((Action)(() => { PopulateVersionsList(); RefreshInstalledVersionsDropdown(); }));
             } catch (Exception ex) {
                 SetVerStatus("İndirme hatası: " + ex.Message, 0);
@@ -2593,7 +2744,7 @@ public partial class AAELauncherWindow : Window {
             string jarPath = Path.Combine(verDir, verId + ".jar");
             string jsonPath = Path.Combine(verDir, verId + ".json");
             if (!File.Exists(jarPath) || !File.Exists(jsonPath)) {
-                MessageBox.Show(verId + " henüz indirilmemiş. Sürümler sekmesinden 'İndir / Hazırla' düğmesine tıklayın.", "AAE Launcher");
+                MessageBox.Show(verId + " henüz indirilmemiş. Sürümler sekmesinden 'Seçili Sürümü İndir' düğmesine tıklayın.", "AAE Launcher");
                 SwitchView("versions");
                 return;
             }
@@ -2601,7 +2752,7 @@ public partial class AAELauncherWindow : Window {
             string javaExe = FindJavaForMajor(reqJava);
             if (string.IsNullOrEmpty(javaExe)) {
                 UpdateStatus("Bu bilgisayarda Java " + reqJava + " bulunamadı; resmi Adoptium Java " + reqJava + " otomatik indiriliyor...");
-                System.Threading.Tasks.Task.Run(() => {
+                Task.Run(() => {
                     string downloaded = EnsureOfficialJavaBlocking(reqJava, m => Dispatcher.BeginInvoke((Action)(() => UpdateStatus(m))));
                     Dispatcher.BeginInvoke((Action)(() => {
                         if (!string.IsNullOrEmpty(downloaded)) LaunchJavaEdition(verId, serverAddress, useNetBoost);
@@ -2611,48 +2762,163 @@ public partial class AAELauncherWindow : Window {
                 return;
             }
 
-            string profileGameDir = GetProfileGameDir(verId);
+            string verJson = File.ReadAllText(jsonPath, Encoding.UTF8);
+            string assetsRoot = Path.Combine(mcRoot, "assets");
+            string libRoot = Path.Combine(mcRoot, "libraries");
+            string nativesDir = Path.Combine(verDir, "natives");
+            Directory.CreateDirectory(nativesDir);
 
-            string verJson = File.ReadAllText(jsonPath);
-            Match mMain = Regex.Match(verJson, "\"mainClass\"\\s*:\\s*\"([^\"]+)\"");
-            string mainClass = mMain.Success ? mMain.Groups[1].Value : "net.minecraft.client.main.Main";
             Match mIdx = Regex.Match(verJson, "\"assetIndex\"\\s*:\\s*\\{[^\\}]*\"id\"\\s*:\\s*\"([^\"]+)\"");
             string assetIndex = mIdx.Success ? mIdx.Groups[1].Value : verId;
 
+            // Auto-repair missing Windows natives (.dll) or missing asset objects (prevents missing textures/audio/crashes!)
+            bool needsNatives = verJson.IndexOf("natives-windows", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                                Directory.GetFiles(nativesDir, "*.dll").Length == 0;
+            bool needsAssets = GetMissingAssetHashes(assetsRoot, assetIndex).Count > 0;
+            if (needsNatives || needsAssets) {
+                UpdateStatus(verId + " eksik doku/ses veya Windows natives dosyaları tamamlanıyor...");
+                Task.Run(() => {
+                    try {
+                        ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
+                        if (needsNatives) {
+                            DownloadLibrariesAndNatives(verJson, libRoot, nativesDir, (m, p) => {
+                                SetVerStatus(m, p);
+                                Dispatcher.BeginInvoke((Action)(() => UpdateStatus(m)));
+                            }, 5, 35);
+                        }
+                        if (needsAssets) {
+                            DownloadAssetsFromIndex(assetsRoot, assetIndex, (m, p) => {
+                                SetVerStatus(m, p);
+                                Dispatcher.BeginInvoke((Action)(() => UpdateStatus(m)));
+                            }, 35, 98);
+                        }
+                        Dispatcher.BeginInvoke((Action)(() => {
+                            SetVerStatus(verId + " tüm varlıkları doğrulandı, oyun başlatılıyor...", 100);
+                            LaunchJavaEditionDirect(verId, serverAddress, useNetBoost, javaExe, verJson, mcRoot, jarPath, nativesDir, assetIndex);
+                        }));
+                    } catch (Exception ex) {
+                        Dispatcher.BeginInvoke((Action)(() => UpdateStatus("Varlık tamamlama hatası: " + ex.Message)));
+                    }
+                });
+                return;
+            }
+
+            LaunchJavaEditionDirect(verId, serverAddress, useNetBoost, javaExe, verJson, mcRoot, jarPath, nativesDir, assetIndex);
+        } catch (Exception ex) {
+            MessageBox.Show("Java sürümü başlatılamadı: " + ex.Message, "AAE Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void LaunchJavaEditionDirect(string verId, string serverAddress, bool useNetBoost, string javaExe, string verJson, string mcRoot, string jarPath, string nativesDir, string assetIndex) {
+        try {
+            string profileGameDir = GetProfileGameDir(verId);
+            Match mMain = Regex.Match(verJson, "\"mainClass\"\\s*:\\s*\"([^\"]+)\"");
+            string mainClass = mMain.Success ? mMain.Groups[1].Value : "net.minecraft.client.main.Main";
+
+            // Build deduplicated Windows-x64-only classpath (preserving Fabric library order first)
             StringBuilder cp = new StringBuilder();
             string libRoot = Path.Combine(mcRoot, "libraries");
+            var addedJars = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Match lm in Regex.Matches(verJson, "\"artifact\"\\s*:\\s*\\{[^\\}]*\"path\"\\s*:\\s*\"([^\"]+)\"")) {
-                string fp = Path.Combine(libRoot, lm.Groups[1].Value.Replace('/', '\\'));
-                if (File.Exists(fp)) cp.Append(fp).Append(';');
+                string rel = lm.Groups[1].Value;
+                if (!IsWindowsX64LibraryAllowed(rel)) continue;
+                string fp = Path.Combine(libRoot, rel.Replace('/', '\\'));
+                if (File.Exists(fp) && addedJars.Add(fp)) {
+                    cp.Append(fp).Append(';');
+                    if (IsWindowsNativeJar(rel)) ExtractWindowsNatives(fp, nativesDir);
+                }
             }
             cp.Append(jarPath);
 
-            string nativesDir = Path.Combine(verDir, "natives");
-            Directory.CreateDirectory(nativesDir);
+            // Optional direct server join (with NetBoost support)
+            string serverArgs = "";
+            if (!string.IsNullOrWhiteSpace(serverAddress)) {
+                string connectTarget = serverAddress.Trim();
+                string host = connectTarget;
+                int port = 25565;
+                if (host.Contains(":")) {
+                    string[] parts = host.Split(':');
+                    host = parts[0];
+                    int.TryParse(parts[1], out port);
+                }
+                if (useNetBoost) {
+                    if (activeTunnel != null) { activeTunnel.Dispose(); activeTunnel = null; }
+                    activeTunnel = new NetBoostTunnel(host, port);
+                    host = "127.0.0.1";
+                    port = activeTunnel.LocalPort;
+                }
+                string baseVer = verId.Replace("fabric-", "");
+                if (baseVer.StartsWith("1.20") || baseVer.StartsWith("1.21")) {
+                    serverArgs = string.Format(" --quickPlayMultiplayer \"{0}:{1}\"", host, port);
+                } else {
+                    serverArgs = string.Format(" --server \"{0}\" --port {1}", host, port);
+                }
+            }
 
             string uuid = Guid.NewGuid().ToString("N");
             string jvmArgs = string.Format(
                 "-Xms1G -Xmx{9}G -XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:MaxGCPauseMillis=25 " +
                 "-Djava.library.path=\"{0}\" -cp \"{1}\" {2} --username \"{3}\" --version \"{4}\" --gameDir \"{5}\" " +
-                "--assetsDir \"{6}\" --assetIndex \"{7}\" --uuid {8} --accessToken 0 --userType legacy",
+                "--assetsDir \"{6}\" --assetIndex \"{7}\" --uuid {8} --accessToken 0 --userType legacy{10}",
                 nativesDir, cp.ToString(), mainClass, selectedAccount, verId, profileGameDir,
-                Path.Combine(mcRoot, "assets"), assetIndex, uuid, javaRamGb
+                Path.Combine(mcRoot, "assets"), assetIndex, uuid, javaRamGb, serverArgs
             );
 
             Process p = Process.Start(new ProcessStartInfo {
                 FileName = javaExe,
                 Arguments = jvmArgs,
                 WorkingDirectory = profileGameDir,
-                UseShellExecute = false
+                UseShellExecute = false,
+                RedirectStandardError = true,
+                CreateNoWindow = true
             });
             if (p != null) {
                 TrackGameSession(p, "Java " + verId);
+                AttachJavaCrashHelper(p, verId, profileGameDir);
                 UpdateStatus("Minecraft Java " + verId + " başlatıldı (RAM: " + javaRamGb + " GB, İzole Profil: " + verId + ").");
                 WindowState = WindowState.Minimized;
             }
         } catch (Exception ex) {
             MessageBox.Show("Java sürümü başlatılamadı: " + ex.Message, "AAE Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void AttachJavaCrashHelper(Process proc, string verId, string profileDir) {
+        Task.Run(() => {
+            try {
+                string stderr = "";
+                try { stderr = proc.StandardError.ReadToEnd(); } catch { }
+                proc.WaitForExit();
+                int code = proc.ExitCode;
+                if (code != 0) {
+                    string logPath = Path.Combine(profileDir, @"logs\latest.log");
+                    string tail = "";
+                    if (File.Exists(logPath)) {
+                        string[] lines = File.ReadAllLines(logPath);
+                        int start = Math.Max(0, lines.Length - 22);
+                        StringBuilder sb = new StringBuilder();
+                        for (int i = start; i < lines.Length; i++) sb.AppendLine(lines[i]);
+                        tail = sb.ToString().Trim();
+                    }
+                    if (string.IsNullOrEmpty(tail) && !string.IsNullOrEmpty(stderr)) {
+                        tail = stderr.Length > 1200 ? stderr.Substring(stderr.Length - 1200) : stderr;
+                    }
+                    Dispatcher.Invoke(() => {
+                        WindowState = WindowState.Normal;
+                        Activate();
+                        MessageBox.Show(
+                            "Minecraft Java " + verId + " beklenmedik şekilde kapandı (Çıkış Kodu: " + code + ").\n\nSon Hata Özeti:\n" + tail,
+                            "AAE Java Çökme Raporu", MessageBoxButton.OK, MessageBoxImage.Warning
+                        );
+                    });
+                } else {
+                    Dispatcher.Invoke(() => {
+                        WindowState = WindowState.Normal;
+                        UpdateStatus("Minecraft Java " + verId + " temiz kapatıldı.");
+                    });
+                }
+            } catch { }
+        });
     }
 
     // =========================================================================

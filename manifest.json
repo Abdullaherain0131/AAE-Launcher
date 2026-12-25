@@ -1,10 +1,10 @@
 {
   "name": "AAE Launcher",
-  "version": "6.0.0",
+  "version": "6.1.0",
   "edition": "Flagship WPF Edition",
   "developer": "Abdullah Asim Ersin",
   "license": "MIT",
-  "updated": "2026-12-20",
+  "updated": "2026-12-25",
   "website": "https://abdullaherain0131.github.io/AAE-Launcher/",
   "features": [
     "Tamamen Türkçe, Anlaşılır Ayarlar & Java RAM Limiti",

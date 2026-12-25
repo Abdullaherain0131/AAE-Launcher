@@ -65,12 +65,22 @@ public partial class AAELauncherWindow : Window {
             foreach (string f in Directory.GetFiles(rtDir, "javaw.exe", SearchOption.AllDirectories)) return f;
         }
         string anyRt = Path.Combine(launcherDataDir, @"minecraft\runtime");
-        if (major >= 17 && Directory.Exists(anyRt)) {
-            foreach (string f in Directory.GetFiles(anyRt, "javaw.exe", SearchOption.AllDirectories)) {
-                if (f.IndexOf("jdk-21", StringComparison.OrdinalIgnoreCase) >= 0 || f.IndexOf("jdk-17", StringComparison.OrdinalIgnoreCase) >= 0) return f;
+        if (Directory.Exists(anyRt)) {
+            if (major == 21) {
+                foreach (string f in Directory.GetFiles(anyRt, "javaw.exe", SearchOption.AllDirectories)) {
+                    if (f.IndexOf("jdk-21", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        f.IndexOf("java-runtime-delta", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        f.IndexOf("java-runtime-epsilon", StringComparison.OrdinalIgnoreCase) >= 0) return f;
+                }
+            } else if (major == 17) {
+                foreach (string f in Directory.GetFiles(anyRt, "javaw.exe", SearchOption.AllDirectories)) {
+                    if (f.IndexOf("jdk-17", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        f.IndexOf("jdk-21", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        f.IndexOf("java-runtime-gamma", StringComparison.OrdinalIgnoreCase) >= 0) return f;
+                }
             }
         }
-        // Fallback to system PATH if compatible
+        // Fallback to system PATH only for Java 17+
         if (major >= 17) return FindJavaExecutable();
         return null;
     }
