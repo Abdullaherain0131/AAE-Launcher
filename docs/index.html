@@ -28,21 +28,23 @@
       <a class="brand" href="#">
         <img class="brand-mark" src="AAE-Logo.png" alt="AAE Launcher" width="32" height="32" />
         <span class="brand-name">AAE Launcher</span>
-        <span class="version-chip" id="nav-ver">v7.0.0</span>
+        <span class="version-chip" id="nav-ver">v7.1.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Ana gezinme">
+        <a href="#kesfet">Keşfet</a>
         <a href="#akicilik">Akıcılık</a>
         <a href="#ozellikler">Özellikler</a>
-        <a href="#indir">İndir</a>
+        <a href="#yenilikler">Yenilikler</a>
+        <a href="#sss">SSS</a>
       </nav>
 
       <div class="nav-actions">
-        <a class="btn-nav" href="#indir">
+        <a class="btn-nav" href="indir.html">
           <span>Ücretsiz İndir</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 5v14" />
-            <path d="m19 12-7 7-7-7" />
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
           </svg>
         </a>
         <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Menüyü aç" aria-expanded="false">
@@ -57,9 +59,12 @@
 
   <div class="mobile-drawer" id="mobile-drawer">
     <nav aria-label="Mobil gezinme">
+      <a href="#kesfet">Keşfet</a>
       <a href="#akicilik">Akıcılık</a>
       <a href="#ozellikler">Özellikler</a>
-      <a href="#indir">Ücretsiz İndir</a>
+      <a href="#yenilikler">Yenilikler</a>
+      <a href="#sss">SSS</a>
+      <a href="indir.html">Ücretsiz İndir</a>
     </nav>
   </div>
 
@@ -67,9 +72,9 @@
     <!-- 1. Hero -->
     <section class="hero">
       <div class="container">
-        <a class="release-pill reveal" id="hero-release-pill" href="#indir" style="--delay: 0ms;">
+        <a class="release-pill reveal" id="hero-release-pill" href="indir.html" style="--delay: 0ms;">
           <span class="pulse-dot" aria-hidden="true"></span>
-          <span id="hero-ver-text">v7.0.0 · Windows 10 &amp; 11</span>
+          <span id="hero-ver-text">v7.1.0 · Windows 10 &amp; 11</span>
         </a>
 
         <h1 class="hero-title reveal" style="--delay: 70ms;">
@@ -81,7 +86,7 @@
         </p>
 
         <div class="hero-cta-wrap reveal" style="--delay: 200ms;">
-          <a class="btn-shine" id="hero-download-btn" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
+          <a class="btn-shine" id="hero-download-btn" href="indir.html">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
               <polyline points="7 10 12 15 17 10" />
@@ -89,11 +94,11 @@
             </svg>
             <span>Ücretsiz İndir</span>
           </a>
-          <span class="hero-sub-note" id="hero-sub-note">Windows 10 &amp; 11 · Ücretsiz</span>
+          <span class="hero-sub-note">Windows 10 &amp; 11 · Ücretsiz</span>
         </div>
 
         <!-- Animated 3D Launcher Preview -->
-        <div class="preview-stage reveal" id="preview-stage" style="--delay: 270ms;">
+        <div class="preview-stage reveal" id="preview-stage" style="--delay: 260ms;">
           <div class="preview-ambient" aria-hidden="true"></div>
           <div class="preview-frame" id="preview-frame">
             <div class="preview-glass">
@@ -113,7 +118,71 @@
       </div>
     </section>
 
-    <!-- 2. Live Smoothness & FPS Comparison -->
+    <!-- Infinite Smooth Version & Mod Marquee -->
+    <div class="marquee-band" aria-label="Desteklenen sürümler ve eklentiler">
+      <div class="marquee-track">
+        <span class="marquee-pill is-accent"><i class="marquee-dot"></i>AAE 26.3</span>
+        <span class="marquee-pill"><i class="marquee-dot"></i>1.21.4</span>
+        <span class="marquee-pill"><i class="marquee-dot"></i>1.21.1</span>
+        <span class="marquee-pill"><i class="marquee-dot"></i>1.20.4</span>
+        <span class="marquee-pill"><i class="marquee-dot"></i>1.20.1</span>
+        <span class="marquee-pill"><i class="marquee-dot"></i>1.19.4</span>
+        <span class="marquee-pill"><i class="marquee-dot"></i>1.16.5</span>
+        <span class="marquee-pill"><i class="marquee-dot"></i>1.12.2</span>
+        <span class="marquee-pill"><i class="marquee-dot"></i>1.8.9</span>
+        <span class="marquee-pill is-accent"><i class="marquee-dot"></i>Sodium</span>
+        <span class="marquee-pill"><i class="marquee-dot"></i>Lithium</span>
+        <span class="marquee-pill"><i class="marquee-dot"></i>Shader</span>
+        <span class="marquee-pill"><i class="marquee-dot"></i>e4mc</span>
+        <span class="marquee-pill is-accent"><i class="marquee-dot"></i>Skin &amp; Pelerin</span>
+        <!-- Seamless duplicate for infinite loop -->
+        <span class="marquee-pill is-accent" aria-hidden="true"><i class="marquee-dot"></i>AAE 26.3</span>
+        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.21.4</span>
+        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.21.1</span>
+        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.20.4</span>
+        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.20.1</span>
+        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.19.4</span>
+        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.16.5</span>
+        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.12.2</span>
+        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.8.9</span>
+        <span class="marquee-pill is-accent" aria-hidden="true"><i class="marquee-dot"></i>Sodium</span>
+        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>Lithium</span>
+        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>Shader</span>
+        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>e4mc</span>
+        <span class="marquee-pill is-accent" aria-hidden="true"><i class="marquee-dot"></i>Skin &amp; Pelerin</span>
+      </div>
+    </div>
+
+    <!-- 2. Interactive Multi-Tab Launcher Tour -->
+    <section class="section" id="kesfet">
+      <div class="container">
+        <div class="section-head is-centered reveal">
+          <span class="eyebrow">Başlatıcıyı Keşfet</span>
+          <h2 class="section-title">Her şey elinin altında.</h2>
+          <p class="section-lead">Sekmelere tıkla ve başlatıcının içindeki gerçek ekranları incele.</p>
+        </div>
+
+        <div class="tour-tabs reveal" role="tablist" aria-label="Başlatıcı ekranları" style="--delay: 60ms;">
+          <button class="tour-tab is-active" type="button" role="tab" aria-selected="true" data-tour="home">Ana Sayfa</button>
+          <button class="tour-tab" type="button" role="tab" aria-selected="false" data-tour="versions">Sürümler</button>
+          <button class="tour-tab" type="button" role="tab" aria-selected="false" data-tour="servers">Sunucular</button>
+          <button class="tour-tab" type="button" role="tab" aria-selected="false" data-tour="wardrobe">Skin &amp; Pelerin</button>
+          <button class="tour-tab" type="button" role="tab" aria-selected="false" data-tour="store">Modlar</button>
+        </div>
+
+        <div class="tour-stage reveal" style="--delay: 110ms;">
+          <div class="tour-screen">
+            <img id="tour-img" src="launcher-preview.png" alt="AAE Launcher Ana Sayfa" loading="eager" />
+          </div>
+          <div class="tour-caption">
+            <span class="tour-caption-title" id="tour-title">Ana Sayfa</span>
+            <span class="tour-caption-desc" id="tour-desc">Sürümünü seç, tek tıkla oyuna gir.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Live Smoothness & FPS Comparison -->
     <section class="section section-divider" id="akicilik">
       <div class="container">
         <div class="perf-head-row reveal">
@@ -197,10 +266,11 @@
                   </div>
                 </div>
 
-                <div class="bench-track-wrap">
+                <div class="bench-track-interactive" id="fps-track-hit">
                   <div class="bench-track">
                     <div class="stat-bar stat-bar-std" id="bar-std" style="--fill: 15%;"></div>
                   </div>
+                  <div class="fps-thumb-visual" id="fps-thumb-visual" aria-hidden="true"></div>
                   <input
                     id="fps-slider"
                     class="fps-range"
@@ -223,7 +293,7 @@
       </div>
     </section>
 
-    <!-- 3. Concise Feature Cards -->
+    <!-- 4. Concise Feature Cards -->
     <section class="section section-divider" id="ozellikler">
       <div class="container">
         <div class="section-head reveal">
@@ -317,33 +387,108 @@
       </div>
     </section>
 
-    <!-- 4. Download & Short FAQ -->
-    <section class="section section-divider" id="indir">
+    <!-- 5. 3-Step Visual "Nasıl Başlarsın?" + Download CTA -->
+    <section class="section section-divider" id="basla">
       <div class="container">
-        <div class="download-card reveal">
-          <span class="eyebrow">İndir</span>
+        <div class="section-head is-centered reveal">
+          <span class="eyebrow">Nasıl Başlarsın?</span>
           <h2 class="section-title">Saniyeler içinde oyuna gir.</h2>
-          <p class="section-lead">
-            Kurulum gerektirmez. Dosyayı indirip çift tıklaman yeterli.
-          </p>
+          <p class="section-lead">Kurulum sihirbazı veya karmaşık ayarlarla uğraşma.</p>
+        </div>
 
-          <a class="btn-shine" id="primary-dl-btn" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
+        <div class="steps-grid reveal" style="--delay: 70ms;">
+          <div class="step-card">
+            <span class="step-badge">1</span>
+            <h3>Ücretsiz İndir</h3>
+            <p>Tek dosyayı bilgisayarına indir ve çift tıklayarak başlatıcıyı aç.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-badge">2</span>
+            <h3>Kullanıcı Adını Yaz</h3>
+            <p>Microsoft hesabı gerekmez. İstediğin adı yaz, skinini seç.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-badge">3</span>
+            <h3>Oyna</h3>
+            <p>Sürümünü seç ve yeşil Oyna düğmesine bas. Gereken her şey hazır gelir.</p>
+          </div>
+        </div>
+
+        <div class="download-card reveal" style="--delay: 120ms;">
+          <h2 class="section-title">Hazırsan hemen başla.</h2>
+          <p class="section-lead">
+            Ücretsiz, reklamsız ve her zaman güncel.
+          </p>
+          <a class="btn-shine" href="indir.html">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
-            <span id="primary-dl-label">AAE Launcher'ı İndir</span>
+            <span>Ücretsiz İndir</span>
           </a>
+        </div>
+      </div>
+    </section>
 
-          <div class="steps-strip">
-            <span class="step-pill"><span class="step-num">1</span><span>İndir</span></span>
-            <span class="step-pill"><span class="step-num">2</span><span>Kullanıcı adını yaz</span></span>
-            <span class="step-pill"><span class="step-num">3</span><span>Oyna</span></span>
-          </div>
+    <!-- 6. Live Changelog -->
+    <section class="section section-divider" id="yenilikler">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Yenilikler</span>
+          <h2 class="section-title">Sürekli gelişen deneyim.</h2>
+          <p class="section-lead">En son eklenen iyileştirmeler ve sürümler.</p>
         </div>
 
-        <div class="faq-wrap reveal" id="sss" style="--delay: 80ms;">
+        <div class="changelog-grid reveal" id="changelog-grid" style="--delay: 80ms;">
+          <article class="changelog-card">
+            <div>
+              <div class="changelog-meta">
+                <span class="changelog-tag">v7.0.0</span>
+                <span class="changelog-date">Güncel</span>
+              </div>
+              <h3>Yeni Animasyonlar ve Sade Arayüz</h3>
+              <p>Akıcı sekme geçişleri, parlayan Oyna düğmesi ve herkesin anında anlayacağı sadeleştirilmiş Türkçe menüler.</p>
+            </div>
+            <a class="changelog-more" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Detaylar →</a>
+          </article>
+
+          <article class="changelog-card">
+            <div>
+              <div class="changelog-meta">
+                <span class="changelog-tag">v6.2.0</span>
+                <span class="changelog-date">Önceki</span>
+              </div>
+              <h3>Skin ve Zırh Uyumluluğu</h3>
+              <p>Özel skinlerin zırhlardan taşması giderildi, ince ve klasik kol tipleri otomatik algılanıyor.</p>
+            </div>
+            <a class="changelog-more" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Detaylar →</a>
+          </article>
+
+          <article class="changelog-card">
+            <div>
+              <div class="changelog-meta">
+                <span class="changelog-tag">v6.1.0</span>
+                <span class="changelog-date">Önceki</span>
+              </div>
+              <h3>Otomatik Sürüm ve Doku Onarımı</h3>
+              <p>Tüm eski ve yeni Minecraft sürümleri eksik dosya olmadan tek tıkla kurulur ve açılır.</p>
+            </div>
+            <a class="changelog-more" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Detaylar →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Expanded Beginner FAQ -->
+    <section class="section section-divider" id="sss">
+      <div class="container">
+        <div class="section-head is-centered reveal">
+          <span class="eyebrow">Sık Sorulanlar</span>
+          <h2 class="section-title">Aklındaki sorular</h2>
+        </div>
+
+        <div class="faq-wrap reveal" style="--delay: 80ms;">
           <details class="faq-item" open>
             <summary>
               <span>Microsoft hesabı gerekiyor mu?</span>
@@ -379,7 +524,33 @@
               </svg>
             </summary>
             <div class="faq-body">
-              Açık kaynaklı ücretsiz bir uygulama olduğu için Windows ilk açılışta sorabilir. <strong>Ek Bilgi → Yine de çalıştır</strong> seçeneğine tıklaman yeterli.
+              Ücretsiz ve açık kaynaklı bir uygulama olduğu için Windows ilk açılışta sorabilir. <strong>Ek Bilgi → Yine de çalıştır</strong> seçeneğine tıklaman yeterli.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>Eski sunuculara ve arkadaşlarımla oynayabilir miyim?</span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+            </summary>
+            <div class="faq-body">
+              Evet. 1.8.9'dan en yeni sürüme kadar tüm popüler sunuculara girebilir, tek tıkla kendi dünyanı arkadaşlarınla paylaşabilirsin.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>Skin, pelerin veya mod kurmak zor mu?</span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+            </summary>
+            <div class="faq-body">
+              Hiç değil. Başlatıcı içindeki <strong>Skin &amp; Pelerin</strong> ve <strong>Modlar</strong> sekmelerinden beğendiğini seçip tek tıkla ekleyebilirsin.
             </div>
           </details>
         </div>
@@ -387,7 +558,7 @@
     </section>
   </main>
 
-  <!-- Minimalist Footer (Technical links tucked quietly here) -->
+  <!-- Minimalist Footer -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-top">
@@ -397,10 +568,10 @@
         </div>
 
         <div class="footer-links">
+          <a href="indir.html">İndir</a>
           <a href="https://github.com/Abdullaherain0131/AAE-Launcher" target="_blank" rel="noopener">GitHub</a>
           <a href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Sürümler</a>
           <a id="footer-sha-link" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest" target="_blank" rel="noopener">SHA-256 Doğrulama</a>
-          <a href="https://github.com/Abdullaherain0131/AAE-Launcher/blob/main/LICENSE" target="_blank" rel="noopener">MIT Lisansı</a>
         </div>
       </div>
       <p class="footer-disclaimer">

@@ -86,9 +86,9 @@
 
       if (frame) {
         const heroProg = Math.max(0, Math.min(1, scrollY / 560));
-        const targetScrollTilt = (1 - heroProg) * 3.2;
+        const targetScrollTilt = (1 - heroProg) * 3.0;
         const targetScrollY = -heroProg * 14;
-        const targetScale = 0.985 + heroProg * 0.025;
+        const targetScale = 0.988 + heroProg * 0.022;
 
         curRx += (mouseRx - curRx) * 0.12;
         curRy += (mouseRy - curRy) * 0.12;
@@ -150,7 +150,67 @@
   }
 
   /* -----------------------------------------------------------
-   * 4. Cursor-Following Spotlight on Feature Cards
+   * 4. Interactive Multi-Tab Launcher Tour
+   * --------------------------------------------------------- */
+  const TOUR_VIEWS = {
+    home: {
+      img: 'launcher-preview.png',
+      title: 'Ana Sayfa',
+      desc: 'S\u00FCr\u00FCm\u00FCn\u00FC se\u00E7, tek t\u0131kla oyuna gir.'
+    },
+    versions: {
+      img: 'previews/versions.png',
+      title: 'S\u00FCr\u00FCmler',
+      desc: '1.8.9\u2019dan en yeni s\u00FCr\u00FCme kadar tek t\u0131kla indir ve ge\u00E7i\u015F yap.'
+    },
+    servers: {
+      img: 'previews/servers.png',
+      title: 'Sunucular',
+      desc: 'Pop\u00FCler sunuculara d\u00FC\u015F\u00FCk ping ile do\u011Frudan ba\u011Flan.'
+    },
+    wardrobe: {
+      img: 'previews/wardrobe.png',
+      title: 'Skin & Pelerin',
+      desc: 'Kendi skinini ve pelerinini se\u00E7, istedi\u011Fin an de\u011Fi\u015Ftir.'
+    },
+    store: {
+      img: 'previews/store.png',
+      title: 'Modlar & Galeri',
+      desc: 'Mod, shader ve kaynak paketlerini tek t\u0131kla kur.'
+    }
+  };
+
+  const tourImg = document.getElementById('tour-img');
+  const tourTitle = document.getElementById('tour-title');
+  const tourDesc = document.getElementById('tour-desc');
+  let tourSwapTimer = null;
+
+  document.querySelectorAll('.tour-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-tour');
+      const view = key && TOUR_VIEWS[key];
+      if (!view || !tourImg) return;
+
+      document.querySelectorAll('.tour-tab').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+
+      if (tourSwapTimer) clearTimeout(tourSwapTimer);
+      tourImg.classList.add('is-switching');
+      tourSwapTimer = setTimeout(() => {
+        tourImg.src = view.img;
+        tourImg.alt = `AAE Launcher ${view.title}`;
+        if (tourTitle) tourTitle.textContent = view.title;
+        if (tourDesc) tourDesc.textContent = view.desc;
+        tourImg.classList.remove('is-switching');
+      }, 170);
+    });
+  });
+
+  /* -----------------------------------------------------------
+   * 5. Cursor-Following Spotlight on Feature Cards
    * --------------------------------------------------------- */
   if (!REDUCED_MOTION) {
     document.querySelectorAll('.spotlight-card').forEach((card) => {
@@ -163,7 +223,7 @@
   }
 
   /* -----------------------------------------------------------
-   * 5. Horizon-Caliber Interactive FPS & Live Motion Simulator
+   * 6. Rock-Solid Interactive FPS Slider & Live Motion Simulator
    * --------------------------------------------------------- */
   const SCENARIOS = {
     world: { stdFps: 60, ratio: 4.3, stutterChance: 0.04, stutterMs: 28 },
@@ -177,10 +237,13 @@
   let displayedStdFps = stdTargetFps;
   let liveNoise = 1;
 
+  const MIN_FPS = 10;
   const TRACK_FPS = 400;
   const PEAK_FPS = TRACK_FPS * 4.5;
 
   const fpsSlider = document.getElementById('fps-slider');
+  const fpsTrackHit = document.getElementById('fps-track-hit');
+  const fpsThumbVisual = document.getElementById('fps-thumb-visual');
   const ratioEl = document.getElementById('bench-ratio');
   const aaeReadout = document.getElementById('readout-aae-fps');
   const aaeWrap = document.getElementById('readout-aae-wrap');
@@ -193,7 +256,7 @@
   const simStdFpsEl = document.getElementById('sim-std-fps');
 
   function renderBenchUI(animateNumbers) {
-    const stdVal = Math.max(10, Math.min(TRACK_FPS, Math.round(stdTargetFps)));
+    const stdVal = Math.max(MIN_FPS, Math.min(TRACK_FPS, Math.round(stdTargetFps)));
     const rawAae = Math.round(stdVal * activeScenario.ratio * liveNoise);
     const ratioStr = activeScenario.ratio.toFixed(1).replace('.', ',');
 
@@ -218,9 +281,10 @@
     if (simStdFpsEl) simStdFpsEl.textContent = `${shownStd} FPS`;
 
     const aaePct = Math.min(100, (rawAae / TRACK_FPS) * 100);
-    const stdPct = Math.min(100, (stdVal / TRACK_FPS) * 100);
+    const stdPct = Math.max(0, Math.min(100, ((stdVal - MIN_FPS) / (TRACK_FPS - MIN_FPS)) * 100));
     if (aaeBar) aaeBar.style.setProperty('--fill', `${aaePct.toFixed(1)}%`);
-    if (stdBar) stdBar.style.setProperty('--fill', `${stdPct.toFixed(1)}%`);
+    if (stdBar) stdBar.style.setProperty('--fill', `${Math.max(2.5, stdPct).toFixed(1)}%`);
+    if (fpsThumbVisual) fpsThumbVisual.style.left = `${stdPct.toFixed(2)}%`;
 
     if (aaeTrackWrap && aaeGlow && aaeWrap) {
       aaeTrackWrap.classList.toggle('is-overloaded', overloaded);
@@ -245,28 +309,74 @@
     }
   }
 
-  if (fpsSlider) {
-    fpsSlider.addEventListener('input', (e) => {
-      stdTargetFps = Math.max(10, Math.min(TRACK_FPS, Number(e.target.value) || 60));
-      renderBenchUI(false);
-    });
+  function setStdFps(val) {
+    const clamped = Math.max(MIN_FPS, Math.min(TRACK_FPS, Math.round(val / 5) * 5));
+    stdTargetFps = clamped;
+    if (fpsSlider && Number(fpsSlider.value) !== clamped) {
+      fpsSlider.value = String(clamped);
+    }
     renderBenchUI(false);
   }
+
+  if (fpsSlider) {
+    const syncFromSlider = () => setStdFps(Number(fpsSlider.value) || 60);
+    fpsSlider.addEventListener('input', syncFromSlider);
+    fpsSlider.addEventListener('change', syncFromSlider);
+  }
+
+  // Direct pointer scrubbing on the FPS track container (works via click, drag, touch)
+  if (fpsTrackHit) {
+    let scrubbingFps = false;
+    const scrubFromX = (clientX) => {
+      const rect = fpsTrackHit.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      setStdFps(MIN_FPS + ratio * (TRACK_FPS - MIN_FPS));
+    };
+
+    fpsTrackHit.addEventListener('pointerdown', (e) => {
+      scrubbingFps = true;
+      fpsTrackHit.classList.add('is-dragging');
+      try {
+        fpsTrackHit.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore synthetic events without active pointerId
+      }
+      scrubFromX(e.clientX);
+    });
+
+    fpsTrackHit.addEventListener('pointermove', (e) => {
+      if (!scrubbingFps) return;
+      scrubFromX(e.clientX);
+    });
+
+    const stopFpsScrub = (e) => {
+      if (!scrubbingFps) return;
+      scrubbingFps = false;
+      fpsTrackHit.classList.remove('is-dragging');
+      try {
+        fpsTrackHit.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+    };
+    fpsTrackHit.addEventListener('pointerup', stopFpsScrub);
+    fpsTrackHit.addEventListener('pointercancel', stopFpsScrub);
+  }
+
+  renderBenchUI(false);
 
   document.querySelectorAll('.scenario-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       const key = btn.getAttribute('data-scenario');
       if (!key || !SCENARIOS[key]) return;
       activeScenario = SCENARIOS[key];
-      stdTargetFps = activeScenario.stdFps;
-      if (fpsSlider) fpsSlider.value = String(stdTargetFps);
+      setStdFps(activeScenario.stdFps);
 
       document.querySelectorAll('.scenario-tab').forEach((b) => {
         const active = b === btn;
         b.classList.toggle('is-active', active);
         b.setAttribute('aria-selected', String(active));
       });
-      renderBenchUI(false);
     });
   });
 
@@ -287,16 +397,223 @@
     const sCtx = simCanvas.getContext('2d');
     let splitPct = 0.52;
     let draggingSplit = false;
+    let sw = 0;
+    let sh = 0;
+    let simRaf = null;
+    let lastTime = performance.now();
+    let smoothPhase = 0;
+    let steppedPhase = 0;
+    let stdAccum = 0;
+    let stutterHold = 0;
+
+    const TRACE_LEN = 96;
+    const aaeTrace = new Float32Array(TRACE_LEN).fill(3.8);
+    const stdTrace = new Float32Array(TRACE_LEN).fill(16.7);
+    let traceTick = 0;
+
+    function drawIsoCube(cx, cy, s, isAae) {
+      if (!sCtx) return;
+      const h = s * 0.56;
+      const w = s * 0.88;
+
+      sCtx.beginPath();
+      sCtx.moveTo(cx, cy - h);
+      sCtx.lineTo(cx + w * 0.5, cy - h * 0.45);
+      sCtx.lineTo(cx, cy + h * 0.1);
+      sCtx.lineTo(cx - w * 0.5, cy - h * 0.45);
+      sCtx.closePath();
+      sCtx.fillStyle = isAae ? 'rgba(34, 211, 238, 0.5)' : 'rgba(148, 163, 184, 0.28)';
+      sCtx.fill();
+
+      sCtx.beginPath();
+      sCtx.moveTo(cx - w * 0.5, cy - h * 0.45);
+      sCtx.lineTo(cx, cy + h * 0.1);
+      sCtx.lineTo(cx, cy + h * 0.85);
+      sCtx.lineTo(cx - w * 0.5, cy + h * 0.3);
+      sCtx.closePath();
+      sCtx.fillStyle = isAae ? 'rgba(124, 58, 237, 0.6)' : 'rgba(100, 116, 139, 0.26)';
+      sCtx.fill();
+
+      sCtx.beginPath();
+      sCtx.moveTo(cx + w * 0.5, cy - h * 0.45);
+      sCtx.lineTo(cx, cy + h * 0.1);
+      sCtx.lineTo(cx, cy + h * 0.85);
+      sCtx.lineTo(cx + w * 0.5, cy + h * 0.3);
+      sCtx.closePath();
+      sCtx.fillStyle = isAae ? 'rgba(79, 70, 229, 0.44)' : 'rgba(71, 85, 105, 0.22)';
+      sCtx.fill();
+
+      sCtx.strokeStyle = isAae ? 'rgba(103, 232, 249, 0.8)' : 'rgba(203, 213, 225, 0.34)';
+      sCtx.lineWidth = 1.1;
+      sCtx.beginPath();
+      sCtx.moveTo(cx, cy - h);
+      sCtx.lineTo(cx + w * 0.5, cy - h * 0.45);
+      sCtx.lineTo(cx + w * 0.5, cy + h * 0.3);
+      sCtx.lineTo(cx, cy + h * 0.85);
+      sCtx.lineTo(cx - w * 0.5, cy + h * 0.3);
+      sCtx.lineTo(cx - w * 0.5, cy - h * 0.45);
+      sCtx.closePath();
+      sCtx.stroke();
+    }
+
+    function drawVoxelScene(phase, isAae) {
+      if (!sCtx) return;
+      const horizonY = sh * 0.43;
+      const groundH = sh * 0.31;
+
+      const sky = sCtx.createLinearGradient(0, 0, 0, horizonY + groundH);
+      if (isAae) {
+        sky.addColorStop(0, '#0a1026');
+        sky.addColorStop(0.58, '#141d42');
+        sky.addColorStop(1, '#090d1b');
+      } else {
+        sky.addColorStop(0, '#0a0c14');
+        sky.addColorStop(0.58, '#171722');
+        sky.addColorStop(1, '#0a0b12');
+      }
+      sCtx.fillStyle = sky;
+      sCtx.fillRect(0, 0, sw, sh);
+
+      const glow = sCtx.createRadialGradient(sw * 0.5, horizonY, 10, sw * 0.5, horizonY, sw * 0.55);
+      if (isAae) {
+        glow.addColorStop(0, 'rgba(34, 211, 238, 0.24)');
+        glow.addColorStop(0.5, 'rgba(139, 92, 246, 0.14)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      } else {
+        glow.addColorStop(0, 'rgba(245, 158, 11, 0.11)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      }
+      sCtx.fillStyle = glow;
+      sCtx.fillRect(0, 0, sw, horizonY + groundH);
+
+      sCtx.save();
+      sCtx.strokeStyle = isAae ? 'rgba(34, 211, 238, 0.28)' : 'rgba(148, 163, 184, 0.18)';
+      sCtx.lineWidth = 1;
+
+      const cols = 14;
+      const scrollX = (phase * 78) % 64;
+      for (let i = -cols; i <= cols; i++) {
+        const xTop = sw * 0.5 + i * 32 - scrollX * 0.35;
+        const xBot = sw * 0.5 + i * 102 - scrollX * 1.15;
+        sCtx.beginPath();
+        sCtx.moveTo(xTop, horizonY);
+        sCtx.lineTo(xBot, horizonY + groundH);
+        sCtx.stroke();
+      }
+      for (let r = 0; r <= 7; r++) {
+        const t = (r / 7) ** 1.65;
+        const y = horizonY + t * groundH;
+        sCtx.beginPath();
+        sCtx.moveTo(0, y);
+        sCtx.lineTo(sw, y);
+        sCtx.stroke();
+      }
+
+      const blocks = [
+        { offset: 0.08, y: 0.36, size: 38, speed: 1.0 },
+        { offset: 0.34, y: 0.27, size: 28, speed: 0.78 },
+        { offset: 0.62, y: 0.41, size: 46, speed: 1.22 },
+        { offset: 0.86, y: 0.31, size: 32, speed: 0.92 }
+      ];
+
+      for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        const progress = (b.offset + phase * 0.16 * b.speed) % 1.18;
+        const bx = progress * (sw + 84) - 42;
+        const by = sh * b.y + Math.sin(phase * 2.2 + i * 1.7) * 9;
+        drawIsoCube(bx, by, b.size, isAae);
+      }
+      sCtx.restore();
+
+      // Bottom Smoothness Trace
+      const chartTop = sh * 0.74;
+      const chartH = sh - chartTop - 12;
+      sCtx.fillStyle = 'rgba(5, 7, 14, 0.9)';
+      sCtx.fillRect(0, chartTop - 6, sw, sh - chartTop + 6);
+
+      sCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      sCtx.lineWidth = 1;
+      sCtx.beginPath();
+      sCtx.moveTo(0, chartTop - 6);
+      sCtx.lineTo(sw, chartTop - 6);
+      sCtx.stroke();
+
+      const y60 = chartTop + chartH - (16.6 / 52) * chartH;
+      sCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      sCtx.setLineDash([4, 4]);
+      sCtx.beginPath();
+      sCtx.moveTo(0, y60);
+      sCtx.lineTo(sw, y60);
+      sCtx.stroke();
+      sCtx.setLineDash([]);
+
+      sCtx.fillStyle = 'rgba(161, 172, 194, 0.72)';
+      sCtx.font = '500 10px "Inter", sans-serif';
+      sCtx.fillText(isAae ? 'Ak\u0131c\u0131 (Tak\u0131lma yok)' : 'Tak\u0131lma anlar\u0131', isAae ? 14 : sw - 92, chartTop + 10);
+
+      const trace = isAae ? aaeTrace : stdTrace;
+      sCtx.beginPath();
+      for (let i = 0; i < TRACE_LEN; i++) {
+        const x = (i / (TRACE_LEN - 1)) * sw;
+        const ms = Math.min(50, trace[i]);
+        const y = chartTop + chartH - (ms / 52) * chartH;
+        if (i === 0) sCtx.moveTo(x, y);
+        else sCtx.lineTo(x, y);
+      }
+      sCtx.strokeStyle = isAae ? '#22d3ee' : '#f59e0b';
+      sCtx.lineWidth = 2;
+      sCtx.stroke();
+
+      sCtx.lineTo(sw, chartTop + chartH);
+      sCtx.lineTo(0, chartTop + chartH);
+      sCtx.closePath();
+      const fillGrad = sCtx.createLinearGradient(0, chartTop, 0, chartTop + chartH);
+      if (isAae) {
+        fillGrad.addColorStop(0, 'rgba(34, 211, 238, 0.34)');
+        fillGrad.addColorStop(1, 'rgba(34, 211, 238, 0.02)');
+      } else {
+        fillGrad.addColorStop(0, 'rgba(245, 158, 11, 0.34)');
+        fillGrad.addColorStop(1, 'rgba(245, 158, 11, 0.02)');
+      }
+      sCtx.fillStyle = fillGrad;
+      sCtx.fill();
+    }
+
+    function drawFrame() {
+      if (!sCtx || !sw || !sh) return;
+      const splitX = sw * splitPct;
+
+      sCtx.save();
+      sCtx.beginPath();
+      sCtx.rect(0, 0, splitX, sh);
+      sCtx.clip();
+      drawVoxelScene(smoothPhase, true);
+      sCtx.restore();
+
+      sCtx.save();
+      sCtx.beginPath();
+      sCtx.rect(splitX, 0, sw - splitX, sh);
+      sCtx.clip();
+      drawVoxelScene(steppedPhase, false);
+      sCtx.restore();
+    }
 
     function applySplit(clientX) {
       const rect = simViewport.getBoundingClientRect();
       splitPct = Math.max(0.06, Math.min(0.94, (clientX - rect.left) / Math.max(1, rect.width)));
       if (simDivider) simDivider.style.left = `${(splitPct * 100).toFixed(2)}%`;
+      drawFrame();
     }
 
     simViewport.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
       draggingSplit = true;
-      simViewport.setPointerCapture(e.pointerId);
+      simViewport.classList.add('is-dragging');
+      try {
+        simViewport.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore synthetic events
+      }
       applySplit(e.clientX);
     });
 
@@ -308,6 +625,7 @@
     const stopSplit = (e) => {
       if (!draggingSplit) return;
       draggingSplit = false;
+      simViewport.classList.remove('is-dragging');
       try {
         simViewport.releasePointerCapture(e.pointerId);
       } catch {
@@ -317,282 +635,82 @@
     simViewport.addEventListener('pointerup', stopSplit);
     simViewport.addEventListener('pointercancel', stopSplit);
 
-    if (sCtx) {
-      let sw = 0;
-      let sh = 0;
-      let simRaf = null;
-      let lastTime = performance.now();
-      let smoothPhase = 0;
-      let steppedPhase = 0;
-      let stdAccum = 0;
-      let stutterHold = 0;
+    function resizeSim() {
+      if (!sCtx) return;
+      const rect = simViewport.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      sw = Math.max(320, Math.round(rect.width));
+      sh = Math.max(360, Math.round(rect.height));
+      simCanvas.width = Math.floor(sw * dpr);
+      simCanvas.height = Math.floor(sh * dpr);
+      sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawFrame();
+    }
 
-      const TRACE_LEN = 96;
-      const aaeTrace = new Float32Array(TRACE_LEN).fill(3.8);
-      const stdTrace = new Float32Array(TRACE_LEN).fill(16.7);
-      let traceTick = 0;
+    window.addEventListener('resize', resizeSim, { passive: true });
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(resizeSim).observe(simViewport);
+    }
 
-      function drawIsoCube(cx, cy, s, isAae) {
-        const h = s * 0.56;
-        const w = s * 0.88;
+    function tickSim(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
 
-        sCtx.beginPath();
-        sCtx.moveTo(cx, cy - h);
-        sCtx.lineTo(cx + w * 0.5, cy - h * 0.45);
-        sCtx.lineTo(cx, cy + h * 0.1);
-        sCtx.lineTo(cx - w * 0.5, cy - h * 0.45);
-        sCtx.closePath();
-        sCtx.fillStyle = isAae ? 'rgba(34, 211, 238, 0.5)' : 'rgba(148, 163, 184, 0.28)';
-        sCtx.fill();
+      if (!document.hidden) {
+        smoothPhase += dt;
 
-        sCtx.beginPath();
-        sCtx.moveTo(cx - w * 0.5, cy - h * 0.45);
-        sCtx.lineTo(cx, cy + h * 0.1);
-        sCtx.lineTo(cx, cy + h * 0.85);
-        sCtx.lineTo(cx - w * 0.5, cy + h * 0.3);
-        sCtx.closePath();
-        sCtx.fillStyle = isAae ? 'rgba(124, 58, 237, 0.6)' : 'rgba(100, 116, 139, 0.26)';
-        sCtx.fill();
-
-        sCtx.beginPath();
-        sCtx.moveTo(cx + w * 0.5, cy - h * 0.45);
-        sCtx.lineTo(cx, cy + h * 0.1);
-        sCtx.lineTo(cx, cy + h * 0.85);
-        sCtx.lineTo(cx + w * 0.5, cy + h * 0.3);
-        sCtx.closePath();
-        sCtx.fillStyle = isAae ? 'rgba(79, 70, 229, 0.44)' : 'rgba(71, 85, 105, 0.22)';
-        sCtx.fill();
-
-        sCtx.strokeStyle = isAae ? 'rgba(103, 232, 249, 0.8)' : 'rgba(203, 213, 225, 0.34)';
-        sCtx.lineWidth = 1.1;
-        sCtx.beginPath();
-        sCtx.moveTo(cx, cy - h);
-        sCtx.lineTo(cx + w * 0.5, cy - h * 0.45);
-        sCtx.lineTo(cx + w * 0.5, cy + h * 0.3);
-        sCtx.lineTo(cx, cy + h * 0.85);
-        sCtx.lineTo(cx - w * 0.5, cy + h * 0.3);
-        sCtx.lineTo(cx - w * 0.5, cy - h * 0.45);
-        sCtx.closePath();
-        sCtx.stroke();
-      }
-
-      function drawVoxelScene(phase, isAae) {
-        const horizonY = sh * 0.43;
-        const groundH = sh * 0.31;
-
-        const sky = sCtx.createLinearGradient(0, 0, 0, horizonY + groundH);
-        if (isAae) {
-          sky.addColorStop(0, '#0a1026');
-          sky.addColorStop(0.58, '#141d42');
-          sky.addColorStop(1, '#090d1b');
+        const simStdRate = Math.max(12, Math.min(42, stdTargetFps * 0.45));
+        const stepInterval = 1 / simStdRate;
+        if (stutterHold > 0) {
+          stutterHold -= dt;
         } else {
-          sky.addColorStop(0, '#0a0c14');
-          sky.addColorStop(0.58, '#171722');
-          sky.addColorStop(1, '#0a0b12');
-        }
-        sCtx.fillStyle = sky;
-        sCtx.fillRect(0, 0, sw, sh);
-
-        const glow = sCtx.createRadialGradient(sw * 0.5, horizonY, 10, sw * 0.5, horizonY, sw * 0.55);
-        if (isAae) {
-          glow.addColorStop(0, 'rgba(34, 211, 238, 0.24)');
-          glow.addColorStop(0.5, 'rgba(139, 92, 246, 0.14)');
-          glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        } else {
-          glow.addColorStop(0, 'rgba(245, 158, 11, 0.11)');
-          glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        }
-        sCtx.fillStyle = glow;
-        sCtx.fillRect(0, 0, sw, horizonY + groundH);
-
-        sCtx.save();
-        sCtx.strokeStyle = isAae ? 'rgba(34, 211, 238, 0.28)' : 'rgba(148, 163, 184, 0.18)';
-        sCtx.lineWidth = 1;
-
-        const cols = 14;
-        const scrollX = (phase * 78) % 64;
-        for (let i = -cols; i <= cols; i++) {
-          const xTop = sw * 0.5 + i * 32 - scrollX * 0.35;
-          const xBot = sw * 0.5 + i * 102 - scrollX * 1.15;
-          sCtx.beginPath();
-          sCtx.moveTo(xTop, horizonY);
-          sCtx.lineTo(xBot, horizonY + groundH);
-          sCtx.stroke();
-        }
-        for (let r = 0; r <= 7; r++) {
-          const t = (r / 7) ** 1.65;
-          const y = horizonY + t * groundH;
-          sCtx.beginPath();
-          sCtx.moveTo(0, y);
-          sCtx.lineTo(sw, y);
-          sCtx.stroke();
+          stdAccum += dt;
+          if (stdAccum >= stepInterval) {
+            steppedPhase = smoothPhase;
+            stdAccum = 0;
+            if (Math.random() < activeScenario.stutterChance * 0.5) {
+              stutterHold = activeScenario.stutterMs / 1000;
+            }
+          }
         }
 
-        const blocks = [
-          { offset: 0.08, y: 0.36, size: 38, speed: 1.0 },
-          { offset: 0.34, y: 0.27, size: 28, speed: 0.78 },
-          { offset: 0.62, y: 0.41, size: 46, speed: 1.22 },
-          { offset: 0.86, y: 0.31, size: 32, speed: 0.92 }
-        ];
+        traceTick += dt;
+        if (traceTick >= 0.06) {
+          traceTick = 0;
+          aaeTrace.copyWithin(0, 1);
+          stdTrace.copyWithin(0, 1);
 
-        for (let i = 0; i < blocks.length; i++) {
-          const b = blocks[i];
-          const progress = (b.offset + phase * 0.16 * b.speed) % 1.18;
-          const bx = progress * (sw + 84) - 42;
-          const by = sh * b.y + Math.sin(phase * 2.2 + i * 1.7) * 9;
-          drawIsoCube(bx, by, b.size, isAae);
+          const baseAaeMs = 1000 / Math.max(60, stdTargetFps * activeScenario.ratio);
+          aaeTrace[TRACE_LEN - 1] = Math.max(1.2, baseAaeMs + (Math.random() - 0.5) * 0.6);
+
+          const baseStdMs = 1000 / Math.max(15, stdTargetFps);
+          const spike = Math.random() < activeScenario.stutterChance ? activeScenario.stutterMs * (0.65 + Math.random() * 0.5) : 0;
+          stdTrace[TRACE_LEN - 1] = Math.min(50, baseStdMs + (Math.random() - 0.5) * 3.2 + spike);
         }
-        sCtx.restore();
 
-        // Bottom Smoothness Trace
-        const chartTop = sh * 0.74;
-        const chartH = sh - chartTop - 12;
-        sCtx.fillStyle = 'rgba(5, 7, 14, 0.9)';
-        sCtx.fillRect(0, chartTop - 6, sw, sh - chartTop + 6);
-
-        sCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-        sCtx.lineWidth = 1;
-        sCtx.beginPath();
-        sCtx.moveTo(0, chartTop - 6);
-        sCtx.lineTo(sw, chartTop - 6);
-        sCtx.stroke();
-
-        const y60 = chartTop + chartH - (16.6 / 52) * chartH;
-        sCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-        sCtx.setLineDash([4, 4]);
-        sCtx.beginPath();
-        sCtx.moveTo(0, y60);
-        sCtx.lineTo(sw, y60);
-        sCtx.stroke();
-        sCtx.setLineDash([]);
-
-        sCtx.fillStyle = 'rgba(161, 172, 194, 0.72)';
-        sCtx.font = '500 10px "Inter", sans-serif';
-        sCtx.fillText(isAae ? 'Ak\u0131c\u0131 (Tak\u0131lma yok)' : 'Tak\u0131lma anlar\u0131', isAae ? 14 : sw - 92, chartTop + 10);
-
-        const trace = isAae ? aaeTrace : stdTrace;
-        sCtx.beginPath();
-        for (let i = 0; i < TRACE_LEN; i++) {
-          const x = (i / (TRACE_LEN - 1)) * sw;
-          const ms = Math.min(50, trace[i]);
-          const y = chartTop + chartH - (ms / 52) * chartH;
-          if (i === 0) sCtx.moveTo(x, y);
-          else sCtx.lineTo(x, y);
-        }
-        sCtx.strokeStyle = isAae ? '#22d3ee' : '#f59e0b';
-        sCtx.lineWidth = 2;
-        sCtx.stroke();
-
-        sCtx.lineTo(sw, chartTop + chartH);
-        sCtx.lineTo(0, chartTop + chartH);
-        sCtx.closePath();
-        const fillGrad = sCtx.createLinearGradient(0, chartTop, 0, chartTop + chartH);
-        if (isAae) {
-          fillGrad.addColorStop(0, 'rgba(34, 211, 238, 0.34)');
-          fillGrad.addColorStop(1, 'rgba(34, 211, 238, 0.02)');
-        } else {
-          fillGrad.addColorStop(0, 'rgba(245, 158, 11, 0.34)');
-          fillGrad.addColorStop(1, 'rgba(245, 158, 11, 0.02)');
-        }
-        sCtx.fillStyle = fillGrad;
-        sCtx.fill();
-      }
-
-      function drawFrame() {
-        if (!sw || !sh) return;
-        const splitX = sw * splitPct;
-
-        sCtx.save();
-        sCtx.beginPath();
-        sCtx.rect(0, 0, splitX, sh);
-        sCtx.clip();
-        drawVoxelScene(smoothPhase, true);
-        sCtx.restore();
-
-        sCtx.save();
-        sCtx.beginPath();
-        sCtx.rect(splitX, 0, sw - splitX, sh);
-        sCtx.clip();
-        drawVoxelScene(steppedPhase, false);
-        sCtx.restore();
-      }
-
-      function resizeSim() {
-        const rect = simViewport.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        sw = Math.max(320, Math.round(rect.width));
-        sh = Math.max(360, Math.round(rect.height));
-        simCanvas.width = Math.floor(sw * dpr);
-        simCanvas.height = Math.floor(sh * dpr);
-        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         drawFrame();
       }
 
-      window.addEventListener('resize', resizeSim, { passive: true });
-      if ('ResizeObserver' in window) {
-        new ResizeObserver(resizeSim).observe(simViewport);
+      if (!REDUCED_MOTION) {
+        simRaf = requestAnimationFrame(tickSim);
       }
-
-      function tickSim(now) {
-        const dt = Math.min(0.05, (now - lastTime) / 1000);
-        lastTime = now;
-
-        if (!document.hidden) {
-          smoothPhase += dt;
-
-          const simStdRate = Math.max(12, Math.min(42, stdTargetFps * 0.45));
-          const stepInterval = 1 / simStdRate;
-          if (stutterHold > 0) {
-            stutterHold -= dt;
-          } else {
-            stdAccum += dt;
-            if (stdAccum >= stepInterval) {
-              steppedPhase = smoothPhase;
-              stdAccum = 0;
-              if (Math.random() < activeScenario.stutterChance * 0.5) {
-                stutterHold = activeScenario.stutterMs / 1000;
-              }
-            }
-          }
-
-          traceTick += dt;
-          if (traceTick >= 0.06) {
-            traceTick = 0;
-            aaeTrace.copyWithin(0, 1);
-            stdTrace.copyWithin(0, 1);
-
-            const baseAaeMs = 1000 / Math.max(60, stdTargetFps * activeScenario.ratio);
-            aaeTrace[TRACE_LEN - 1] = Math.max(1.2, baseAaeMs + (Math.random() - 0.5) * 0.6);
-
-            const baseStdMs = 1000 / Math.max(15, stdTargetFps);
-            const spike = Math.random() < activeScenario.stutterChance ? activeScenario.stutterMs * (0.65 + Math.random() * 0.5) : 0;
-            stdTrace[TRACE_LEN - 1] = Math.min(50, baseStdMs + (Math.random() - 0.5) * 3.2 + spike);
-          }
-
-          drawFrame();
-        }
-
-        if (!REDUCED_MOTION) {
-          simRaf = requestAnimationFrame(tickSim);
-        }
-      }
-
-      for (let i = 0; i < TRACE_LEN; i++) {
-        aaeTrace[i] = 3.6 + Math.sin(i * 0.35) * 0.45;
-        const spike = i % 19 === 0 ? 22 : i % 31 === 0 ? 15 : 0;
-        stdTrace[i] = 16.5 + Math.sin(i * 0.5) * 2.4 + spike;
-      }
-      resizeSim();
-      drawFrame();
-      tickSim(performance.now());
-      window.addEventListener('beforeunload', () => {
-        if (simRaf) cancelAnimationFrame(simRaf);
-      });
     }
+
+    for (let i = 0; i < TRACE_LEN; i++) {
+      aaeTrace[i] = 3.6 + Math.sin(i * 0.35) * 0.45;
+      const spike = i % 19 === 0 ? 22 : i % 31 === 0 ? 15 : 0;
+      stdTrace[i] = 16.5 + Math.sin(i * 0.5) * 2.4 + spike;
+    }
+    resizeSim();
+    drawFrame();
+    tickSim(performance.now());
+    window.addEventListener('beforeunload', () => {
+      if (simRaf) cancelAnimationFrame(simRaf);
+    });
   }
 
   /* -----------------------------------------------------------
-   * 6. Subtle Ambient Starfield Canvas
+   * 7. Subtle Ambient Starfield Canvas
    * --------------------------------------------------------- */
   const canvas = document.getElementById('ambient-canvas');
   if (canvas && !REDUCED_MOTION) {
@@ -668,22 +786,30 @@
   }
 
   /* -----------------------------------------------------------
-   * 7. Live GitHub Releases Integration (Silent Auto-Link)
+   * 8. Live GitHub Releases Integration (Version & Changelog)
    * --------------------------------------------------------- */
-  async function loadLatestRelease() {
+  function formatDateShort(iso) {
+    if (!iso) return '';
     try {
-      const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+      return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' }).format(new Date(iso));
+    } catch {
+      return iso.slice(0, 10);
+    }
+  }
+
+  async function loadLatestReleases() {
+    try {
+      const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=3`, {
         headers: { Accept: 'application/vnd.github+json' }
       });
       if (!res.ok) return;
-      const release = await res.json();
-      const tag = release.tag_name || 'v7.0.0';
-      const assets = Array.isArray(release.assets) ? release.assets : [];
+      const releases = await res.json();
+      if (!Array.isArray(releases) || releases.length === 0) return;
 
-      const exeAsset = assets.find((a) => /^AAE-Launcher\.exe$/i.test(a.name));
-      const setupAsset = assets.find((a) => /Setup.*\.exe$/i.test(a.name));
+      const latest = releases[0];
+      const tag = latest.tag_name || 'v7.1.0';
+      const assets = Array.isArray(latest.assets) ? latest.assets : [];
       const shaAsset = assets.find((a) => /SHA256SUMS\.txt$/i.test(a.name));
-      const primaryAsset = setupAsset || exeAsset;
 
       const navVer = document.getElementById('nav-ver');
       if (navVer) navVer.textContent = tag;
@@ -691,21 +817,29 @@
       const heroVer = document.getElementById('hero-ver-text');
       if (heroVer) heroVer.textContent = `${tag} \u00B7 Windows 10 & 11`;
 
-      if (primaryAsset) {
-        const heroBtn = document.getElementById('hero-download-btn');
-        const dlBtn = document.getElementById('primary-dl-btn');
-        if (heroBtn) heroBtn.href = primaryAsset.browser_download_url;
-        if (dlBtn) dlBtn.href = primaryAsset.browser_download_url;
-      }
-
       if (shaAsset) {
         const footerSha = document.getElementById('footer-sha-link');
         if (footerSha) footerSha.href = shaAsset.browser_download_url;
       }
+
+      const grid = document.getElementById('changelog-grid');
+      if (grid) {
+        const cards = grid.querySelectorAll('.changelog-card');
+        releases.slice(0, 3).forEach((rel, idx) => {
+          const card = cards[idx];
+          if (!card) return;
+          const tagEl = card.querySelector('.changelog-tag');
+          const dateEl = card.querySelector('.changelog-date');
+          const linkEl = card.querySelector('.changelog-more');
+          if (tagEl && rel.tag_name) tagEl.textContent = rel.tag_name;
+          if (dateEl && rel.published_at) dateEl.textContent = formatDateShort(rel.published_at);
+          if (linkEl && rel.html_url) linkEl.href = rel.html_url;
+        });
+      }
     } catch {
-      // Static links already point to /releases/latest
+      // Static fallback already rendered cleanly
     }
   }
 
-  loadLatestRelease();
+  loadLatestReleases();
 })();

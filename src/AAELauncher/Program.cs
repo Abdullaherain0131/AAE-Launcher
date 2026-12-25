@@ -52,12 +52,16 @@ public static class AAEProgram {
             MessageBox.Show("AAE Launcher hatası:\n" + e.Exception.Message, "AAE Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
             e.Handled = true;
         };
+        string startTab = "home";
+        for (int i = 0; i < args.Length - 1; i++) {
+            if (args[i].Equals("--tab", StringComparison.OrdinalIgnoreCase)) startTab = args[i + 1].Trim().ToLowerInvariant();
+        }
         try {
-            app.Run(new AAELauncherWindow());
+            app.Run(new AAELauncherWindow(startTab));
         } catch (Exception firstEx) {
             try {
                 RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
-                app.Run(new AAELauncherWindow());
+                app.Run(new AAELauncherWindow(startTab));
             } catch (Exception ex) {
                 File.WriteAllText(Path.Combine(Path.GetTempPath(), "aae_launcher_err.txt"), firstEx.ToString() + "\n---\n" + ex.ToString());
                 MessageBox.Show("AAE Launcher başlatılamadı:\n" + firstEx.Message, "AAE Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -239,7 +243,7 @@ public partial class AAELauncherWindow : Window {
 
     // Home Controls
     private ComboBox cmbHomeVersion;
-    private TextBlock lblHeroTitle, lblHeroEngineBadge, lblActiveEngine, lblStatAccount, lblStatEngine;
+    private TextBlock lblHeroTitle, lblHeroEngineBadge, lblStatAccount, lblStatEngine;
     private Border updateBannerBorder;
     private TextBlock lblHomeUpdateText;
     private ProgressBar prgHomeUpdate;
@@ -282,7 +286,9 @@ public partial class AAELauncherWindow : Window {
     private TextBlock modalPrompt2;
     private Action<string, string> modalCallback;
 
-    public AAELauncherWindow() {
+    public AAELauncherWindow() : this("home") { }
+
+    public AAELauncherWindow(string initialTab) {
         baseDir = AppDomain.CurrentDomain.BaseDirectory;
         appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         launcherDataDir = Path.Combine(appData, "horizon-launcher");
@@ -321,7 +327,7 @@ public partial class AAELauncherWindow : Window {
         BuildModalOverlay();
         LoadRealSettingsIntoUI();
         LoadV4Preferences();
-        SwitchView("home");
+        SwitchView(string.IsNullOrEmpty(initialTab) ? "home" : initialTab);
 
         // Smooth window entrance animation
         Opacity = 0;
