@@ -27,12 +27,12 @@ using Microsoft.Win32;
 using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("AAE Launcher")]
-[assembly: AssemblyDescription("AAE Minecraft Launcher v6.1 - Rust Vulkan, Turbo Java, Auto-Java & Modrinth Store")]
+[assembly: AssemblyDescription("AAE Minecraft Launcher v6.2 - Rust Vulkan, Turbo Java, Auto-Java & Modrinth Store")]
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. MIT License.")]
-[assembly: AssemblyVersion("6.1.0.0")]
-[assembly: AssemblyFileVersion("6.1.0.0")]
+[assembly: AssemblyVersion("6.2.0.0")]
+[assembly: AssemblyFileVersion("6.2.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public static class AAEProgram {
@@ -694,7 +694,7 @@ public partial class AAELauncherWindow : Window {
             Padding = new Thickness(6, 1, 6, 1),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "v6.1", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
+            Child = new TextBlock { Text = "v6.2", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
         };
         titleLine.Children.Add(vBadge);
         brandText.Children.Add(titleLine);
@@ -2013,7 +2013,7 @@ public partial class AAELauncherWindow : Window {
         btnModelSlim = MakeIconActionButton("Slim (İnce Kol)", BrushFrom("#1E284D"), AccentCyan, double.NaN, 34);
         btnModelWide = MakeIconActionButton("Wide (Klasik)", BrushFrom("#11172A"), TextSecondary, double.NaN, 34);
         btnModelSlim.Click += (s, e) => SetSkinModel("slim");
-        btnModelWide.Click += (s, e) => SetSkinModel("wide");
+        btnModelWide.Click += (s, e) => SetSkinModel("classic");
         Grid.SetColumn(btnModelSlim, 0);
         Grid.SetColumn(btnModelWide, 2);
         segGrid.Children.Add(btnModelSlim);
@@ -2065,8 +2065,28 @@ public partial class AAELauncherWindow : Window {
         Grid.SetRow(lblWardrobeStatus, 2);
         viewWardrobe.Children.Add(lblWardrobeStatus);
 
-        SetSkinModel("slim");
+        DetectAndApplySkinModel(Path.Combine(gameDir, @"skins\PROAAE.png"), null);
         contentHost.Children.Add(viewWardrobe);
+    }
+
+    private void DetectAndApplySkinModel(string skinPath, string explicitModel) {
+        string detected = explicitModel;
+        if (string.IsNullOrEmpty(detected)) {
+            detected = "classic";
+            try {
+                if (File.Exists(skinPath)) {
+                    byte[] bytes = File.ReadAllBytes(skinPath);
+                    using (MemoryStream ms = new MemoryStream(bytes))
+                    using (System.Drawing.Bitmap bmp = new System.Drawing.Bitmap(ms)) {
+                        if (bmp.Width >= 64 && bmp.Height >= 64) {
+                            System.Drawing.Color px = bmp.GetPixel(54, 20);
+                            detected = (px.A == 0) ? "slim" : "classic";
+                        }
+                    }
+                }
+            } catch { }
+        }
+        SetSkinModel(detected);
     }
 
     private void SetSkinModel(string model) {
@@ -2106,8 +2126,9 @@ public partial class AAELauncherWindow : Window {
         if (ofd.ShowDialog() == true) {
             Directory.CreateDirectory(Path.GetDirectoryName(targetPath));
             File.Copy(ofd.FileName, targetPath, true);
+            if (label == "Skin") DetectAndApplySkinModel(targetPath, null);
             RefreshWardrobePreviews();
-            lblWardrobeStatus.Text = label + " başarıyla güncellendi!";
+            lblWardrobeStatus.Text = label + " başarıyla güncellendi! (" + (label == "Skin" ? "Model: " + skinModel : "Aktif") + ")";
         }
     }
 
@@ -2117,7 +2138,7 @@ public partial class AAELauncherWindow : Window {
         Thread t = new Thread(() => {
             try {
                 using (WebClient wc = new WebClient()) {
-                    wc.Headers.Add("User-Agent", "AAELauncher/3.0");
+                    wc.Headers.Add("User-Agent", "AAE-Launcher/6.2");
                     string prof1 = wc.DownloadString("https://api.mojang.com/users/profiles/minecraft/" + Uri.EscapeDataString(username));
                     Match mId = Regex.Match(prof1, "\"id\"\\s*:\\s*\"([a-fA-F0-9]+)\"");
                     if (!mId.Success) throw new Exception("Oyuncu bulunamadı.");
@@ -2127,11 +2148,14 @@ public partial class AAELauncherWindow : Window {
                     string decoded = Encoding.UTF8.GetString(Convert.FromBase64String(mVal.Groups[1].Value));
                     Match mUrl = Regex.Match(decoded, "\"SKIN\"\\s*:\\s*\\{[^\\}]*\"url\"\\s*:\\s*\"([^\"]+)\"");
                     if (!mUrl.Success) throw new Exception("Skin URL bulunamadı.");
+                    string mojangModel = decoded.IndexOf("\"model\":\"slim\"", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                         decoded.IndexOf("\"model\": \"slim\"", StringComparison.OrdinalIgnoreCase) >= 0 ? "slim" : null;
                     string dst = Path.Combine(gameDir, @"skins\PROAAE.png");
                     wc.DownloadFile(mUrl.Groups[1].Value, dst);
                     Dispatcher.BeginInvoke((Action)(() => {
+                        DetectAndApplySkinModel(dst, mojangModel);
                         RefreshWardrobePreviews();
-                        lblWardrobeStatus.Text = username + " skini başarıyla indirildi ve aktif edildi!";
+                        lblWardrobeStatus.Text = username + " skini başarıyla indirildi ve aktif edildi! (Model: " + skinModel + ")";
                     }));
                 }
             } catch (Exception ex) {
@@ -2201,7 +2225,8 @@ public partial class AAELauncherWindow : Window {
         cbShadowCache = AddSettingToggle(gStack, "Gölge Önbelleği (Ani Takılmaları Azaltır)");
         cbFastSave = AddSettingToggle(gStack, "Hızlı Dünya Kaydetme (Bekletmeden Kayıt)");
         cbPregen = AddSettingToggle(gStack, "Dünya Ön Hazırlama (Hızlı Açılış)");
-        cb3dLayers = AddSettingToggle(gStack, "3 Boyutlu Skin Katmanları");
+        cb3dLayers = AddSettingToggle(gStack, "3 Boyutlu Skin Katmanları (Zırhlardan taşma yapmaması için kapalı önerilir)");
+        cb3dLayers.IsChecked = false;
 
         gScroll.Content = gStack;
         gCard.Child = gScroll;
@@ -2259,7 +2284,7 @@ public partial class AAELauncherWindow : Window {
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        row.Children.Add(new TextBlock { Text = label, FontSize = 12.2, Foreground = TextPrimary, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = label, FontSize = 12.2, Foreground = TextPrimary, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 10, 0) });
         ToggleButton tb = new ToggleButton { IsChecked = true, Style = (Style)themeDict["ToggleSwitchStyle"], VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(tb, 1);
         row.Children.Add(tb);
@@ -2273,7 +2298,7 @@ public partial class AAELauncherWindow : Window {
             SelectCombo(cmbRenderDist, "6");
             SelectCombo(cmbSimDist, "5");
             SelectCombo(cmbWorkers, "2");
-            cbGpuCull.IsChecked = true; cbShadowCache.IsChecked = true; cbFastSave.IsChecked = true;
+            cbGpuCull.IsChecked = true; cbShadowCache.IsChecked = true; cbFastSave.IsChecked = true; cb3dLayers.IsChecked = false;
             cbFullbright.IsChecked = true; cbZoom.IsChecked = true; cbFps.IsChecked = true; cbPing.IsChecked = true;
             cbLowFire.IsChecked = true; cbClearWater.IsChecked = true;
         } else {
@@ -2281,7 +2306,7 @@ public partial class AAELauncherWindow : Window {
             SelectCombo(cmbRenderDist, "10");
             SelectCombo(cmbSimDist, "8");
             SelectCombo(cmbWorkers, "2");
-            cbGpuCull.IsChecked = true; cbShadowCache.IsChecked = true; cbFastSave.IsChecked = true;
+            cbGpuCull.IsChecked = true; cbShadowCache.IsChecked = true; cbFastSave.IsChecked = true; cb3dLayers.IsChecked = false;
         }
         SaveRealSettingsFromUI();
     }
@@ -2395,7 +2420,7 @@ public partial class AAELauncherWindow : Window {
         cbShadowCache.IsChecked = GetBool(gfx, "shadowCache", true);
         cbFastSave.IsChecked = !GetBool(opt, "syncChunkWrites", false);
         cbPregen.IsChecked = GetBool(ext, "pregen", true);
-        cb3dLayers.IsChecked = GetBool(ext, "threeDSkinLayers", true);
+        cb3dLayers.IsChecked = GetBool(ext, "threeDSkinLayers", false);
 
         cbFullbright.IsChecked = GetBool(ext, "fullbright", true);
         cbZoom.IsChecked = GetBool(ext, "zoom", true);

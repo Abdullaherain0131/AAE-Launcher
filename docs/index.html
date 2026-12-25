@@ -23,7 +23,7 @@
       <a class="brand" href="#">
         <img class="brand-mark" src="AAE-Logo.png" alt="AAE Launcher amblemi" width="32" height="32" />
         <span class="brand-name">AAE Launcher</span>
-        <span class="version-chip" id="nav-ver">v6.1.0</span>
+        <span class="version-chip" id="nav-ver">v6.2.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Ana gezinme">
@@ -73,7 +73,7 @@
       <div class="container">
         <a class="release-pill reveal" id="hero-release-pill" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest" target="_blank" rel="noopener" style="--delay: 0ms;">
           <span class="pulse-dot" aria-hidden="true"></span>
-          <span id="hero-ver-text">Sürüm v6.1.0 yayında</span>
+          <span id="hero-ver-text">Sürüm v6.2.0 yayında</span>
           <span class="release-pill-sep" aria-hidden="true"></span>
           <span>Windows 10 &amp; 11</span>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -152,101 +152,136 @@
       </div>
     </section>
 
-    <!-- Interactive Performance Benchmark -->
+    <!-- Interactive Performance Showcase -->
     <section class="section section-divider" id="performans">
       <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">Performans</span>
-          <h2 class="section-title">
-            Aynı donanım, <span class="text-gradient" id="bench-ratio">4,3×</span> daha yüksek kare hızı.
-          </h2>
-          <p class="section-lead">
-            Standart Java istemcisindeki sanal makine yükü ve çöp toplama takılmaları olmadan, doğrudan GPU üzerinde çalışan Vulkan ve DX12 görüntü işleme hattı.
-          </p>
+        <div class="perf-head-row reveal">
+          <div class="section-head">
+            <span class="eyebrow">Performans</span>
+            <h2 class="section-title">
+              Aynı donanım, <span class="text-gradient" id="bench-ratio">4,3×</span> daha yüksek kare hızı.
+            </h2>
+            <p class="section-lead">
+              Standart Java istemcisindeki çöp toplama takılmaları olmadan, doğrudan GPU üzerinde çalışan Vulkan ve DX12 görüntü işleme hattı.
+            </p>
+          </div>
+
+          <div class="scenario-tabs" role="tablist" aria-label="Karşılaştırma senaryoları">
+            <button class="scenario-tab is-active" type="button" role="tab" aria-selected="true" data-scenario="world">Sıradan Dünya</button>
+            <button class="scenario-tab" type="button" role="tab" aria-selected="false" data-scenario="chunks">Yoğun Chunk Yükleme</button>
+            <button class="scenario-tab" type="button" role="tab" aria-selected="false" data-scenario="pvp">PvP / Sunucu</button>
+          </div>
         </div>
 
-        <div class="bench-panel reveal" style="--delay: 80ms;">
-          <div class="bench-metrics-grid">
-            <div class="bench-kpi">
-              <div class="bench-kpi-label">AAE Rust &amp; Vulkan</div>
-              <div class="bench-kpi-val">
-                <span id="kpi-aae-fps">387</span>
-                <span class="bench-kpi-unit">FPS</span>
-              </div>
-              <div class="bench-kpi-sub" id="kpi-aae-ms">2.6 ms kare süresi</div>
-            </div>
+        <div class="perf-layout reveal" style="--delay: 80ms;">
+          <!-- Live Dual-Motion & Frame-Time Simulator -->
+          <div class="sim-card">
+            <div class="sim-viewport" id="sim-viewport" aria-label="Canlı kare hızı ve kare süresi karşılaştırması">
+              <canvas id="motion-sim-canvas"></canvas>
 
-            <div class="bench-kpi">
-              <div class="bench-kpi-label">Standart İstemci</div>
-              <div class="bench-kpi-val">
-                <span id="kpi-std-fps">90</span>
-                <span class="bench-kpi-unit" style="color: var(--text-muted);">FPS</span>
+              <div class="sim-badge sim-badge-left">
+                <span class="sim-dot sim-dot-aae" aria-hidden="true"></span>
+                <span>AAE Rust &amp; Vulkan</span>
+                <strong id="sim-aae-fps">260 FPS</strong>
               </div>
-              <div class="bench-kpi-sub" id="kpi-std-ms">11.1 ms kare süresi</div>
-            </div>
 
-            <div class="bench-kpi">
-              <div class="bench-kpi-label">Bellek Ayak İzi</div>
-              <div class="bench-kpi-val">
-                <span>380</span>
-                <span class="bench-kpi-unit">MB</span>
+              <div class="sim-badge sim-badge-right">
+                <span class="sim-dot sim-dot-std" aria-hidden="true"></span>
+                <span>Standart Java</span>
+                <strong id="sim-std-fps">60 FPS</strong>
               </div>
-              <div class="bench-kpi-sub">Standart istemci: ~1.9 GB</div>
-            </div>
-          </div>
 
-          <div class="bench-bars">
-            <div class="bench-row">
-              <div class="bench-row-head">
-                <div class="bench-row-name">
-                  <span>AAE Rust &amp; Vulkan 26.3</span>
-                  <span class="bench-tag">Immediate · GPU Culling</span>
+              <div class="sim-divider" id="sim-divider" aria-hidden="true">
+                <div class="sim-handle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m8 7-5 5 5 5" />
+                    <path d="m16 7 5 5-5 5" />
+                  </svg>
                 </div>
-                <div class="bench-row-stats">
-                  <span class="bench-fps" id="readout-aae-fps">387 FPS</span>
-                  <span class="bench-ms" id="readout-aae-ms">2.6 ms</span>
-                </div>
-              </div>
-              <div class="bench-track">
-                <div class="stat-bar stat-bar-aae" id="bar-aae" style="--fill: 92%;"></div>
               </div>
             </div>
 
-            <div class="bench-row">
-              <div class="bench-row-head">
-                <div class="bench-row-name" style="color: var(--text-secondary);">
-                  <label for="fps-slider">Standart İstemci</label>
-                </div>
-                <div class="bench-row-stats">
-                  <span class="bench-fps is-muted" id="readout-std-fps">90 FPS</span>
-                  <span class="bench-ms" id="readout-std-ms">11.1 ms</span>
-                </div>
-              </div>
-              <div class="bench-track">
-                <div class="stat-bar stat-bar-std" id="bar-std" style="--fill: 24%;"></div>
-                <input
-                  id="fps-slider"
-                  class="fps-range"
-                  type="range"
-                  min="0"
-                  max="520"
-                  step="5"
-                  value="90"
-                  aria-label="Standart istemci kare hızı referansı"
-                />
+            <div class="sim-caption">
+              <span>Akıcılık ve canlı kare süresi (ms) farkını incelemek için ayırıcıyı sürükleyin.</span>
+              <div class="sim-caption-legend">
+                <span><i class="sim-dot sim-dot-aae"></i>AAE: <b id="sim-aae-ms">3.8 ms</b></span>
+                <span><i class="sim-dot sim-dot-std"></i>Java: <b id="sim-std-ms">16.7 ms</b></span>
               </div>
             </div>
           </div>
 
-          <div class="bench-footer">
-            <span class="bench-hint">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
-              <span>Kendi sisteminizdeki ortalama FPS değerini denemek için standart istemci çubuğunu sürükleyin.</span>
-            </span>
-            <span>16 chunk görüş mesafesi referans profili · Sonuçlar donanıma göre değişir.</span>
+          <!-- Horizon-Style Interactive FPS & Overdrive Comparison -->
+          <div class="bench-panel">
+            <div class="bench-bars">
+              <div class="bench-row">
+                <div class="bench-row-head">
+                  <div class="bench-row-meta">
+                    <span class="bench-row-name">AAE Rust &amp; Vulkan 26.3</span>
+                    <span class="bench-row-sub" id="readout-aae-ms">3.8 ms kare süresi · Immediate</span>
+                  </div>
+                  <div class="bench-big-readout" id="readout-aae-wrap">
+                    <span id="readout-aae-fps">260</span>
+                    <span class="bench-big-unit">fps</span>
+                  </div>
+                </div>
+
+                <div class="bench-track-wrap" id="aae-track-wrap">
+                  <div class="bench-glow" id="aae-glow" aria-hidden="true"></div>
+                  <div class="bench-track">
+                    <div class="stat-bar stat-bar-aae" id="bar-aae" style="--fill: 65%;"></div>
+                    <div class="stat-bar-overload" id="bar-overload" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bench-row">
+                <div class="bench-row-head">
+                  <div class="bench-row-meta">
+                    <label class="bench-row-name" for="fps-slider" style="color: var(--text-secondary);">Standart İstemci</label>
+                    <span class="bench-row-sub" id="readout-std-ms">16.7 ms kare süresi · JVM</span>
+                  </div>
+                  <div class="bench-big-readout is-muted">
+                    <span id="readout-std-fps">60</span>
+                    <span class="bench-big-unit">fps</span>
+                  </div>
+                </div>
+
+                <div class="bench-track-wrap">
+                  <div class="bench-track">
+                    <div class="stat-bar stat-bar-std" id="bar-std" style="--fill: 15%;"></div>
+                  </div>
+                  <input
+                    id="fps-slider"
+                    class="fps-range"
+                    type="range"
+                    min="10"
+                    max="400"
+                    step="5"
+                    value="60"
+                    aria-label="Standart istemci kare hızı"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="bench-stats-strip">
+              <div class="bench-mini-stat">
+                <div class="bench-mini-label">1% Düşük Kararlılık</div>
+                <div class="bench-mini-val" id="stat-low1"><span>224</span> FPS</div>
+              </div>
+              <div class="bench-mini-stat">
+                <div class="bench-mini-label">Bellek Kullanımı</div>
+                <div class="bench-mini-val"><span>380</span> MB</div>
+              </div>
+              <div class="bench-mini-stat">
+                <div class="bench-mini-label">Kare Artışı</div>
+                <div class="bench-mini-val" id="stat-gain"><span>4,3×</span></div>
+              </div>
+            </div>
+
+            <p class="bench-footer">
+              Kendi sisteminizdeki ortalama kare hızını denemek için standart istemci çubuğunu 10–400 FPS aralığında sürükleyin. Değerler 16 chunk görüş mesafesi referans profiline dayanır.
+            </p>
           </div>
         </div>
       </div>
@@ -386,7 +421,7 @@
               </p>
             </div>
             <div class="release-meta-badges">
-              <span class="meta-pill">Sürüm <strong id="dl-ver-badge">v6.1.0</strong></span>
+              <span class="meta-pill">Sürüm <strong id="dl-ver-badge">v6.2.0</strong></span>
               <span class="meta-pill" id="dl-date-badge">Windows 10 / 11 x64</span>
             </div>
           </div>

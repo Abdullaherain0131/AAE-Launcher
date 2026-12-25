@@ -129,55 +129,462 @@
   }
 
   /* -----------------------------------------------------------
-   * 5. Interactive FPS / Frame-Time Benchmark Slider
+   * 5. Horizon-Caliber Interactive FPS & Live Motion Simulator
    * --------------------------------------------------------- */
+  const SCENARIOS = {
+    world: { stdFps: 60, ratio: 4.3, stutterChance: 0.04, stutterMs: 28 },
+    chunks: { stdFps: 38, ratio: 5.6, stutterChance: 0.11, stutterMs: 52 },
+    pvp: { stdFps: 52, ratio: 4.8, stutterChance: 0.07, stutterMs: 36 }
+  };
+
+  let activeScenario = SCENARIOS.world;
+  let stdTargetFps = activeScenario.stdFps;
+  let displayedAaeFps = Math.round(stdTargetFps * activeScenario.ratio);
+  let displayedStdFps = stdTargetFps;
+  let liveNoise = 1;
+
+  const TRACK_FPS = 400;
+  const PEAK_FPS = TRACK_FPS * 4.5;
+
   const fpsSlider = document.getElementById('fps-slider');
   const ratioEl = document.getElementById('bench-ratio');
-  const aaeFpsKpi = document.getElementById('kpi-aae-fps');
-  const aaeMsKpi = document.getElementById('kpi-aae-ms');
-  const stdFpsKpi = document.getElementById('kpi-std-fps');
-  const stdMsKpi = document.getElementById('kpi-std-ms');
-  const aaeBar = document.getElementById('bar-aae');
-  const stdBar = document.getElementById('bar-std');
   const aaeReadout = document.getElementById('readout-aae-fps');
+  const aaeWrap = document.getElementById('readout-aae-wrap');
   const aaeMsReadout = document.getElementById('readout-aae-ms');
   const stdReadout = document.getElementById('readout-std-fps');
   const stdMsReadout = document.getElementById('readout-std-ms');
+  const aaeBar = document.getElementById('bar-aae');
+  const stdBar = document.getElementById('bar-std');
+  const aaeTrackWrap = document.getElementById('aae-track-wrap');
+  const aaeGlow = document.getElementById('aae-glow');
+  const statLow1 = document.getElementById('stat-low1');
+  const statGain = document.getElementById('stat-gain');
+  const simAaeFpsEl = document.getElementById('sim-aae-fps');
+  const simStdFpsEl = document.getElementById('sim-std-fps');
+  const simAaeMsEl = document.getElementById('sim-aae-ms');
+  const simStdMsEl = document.getElementById('sim-std-ms');
 
-  function updateBenchmark(stdFpsRaw) {
-    const MAX_SCALE = 520;
-    const stdFps = Math.max(30, Math.min(180, Number(stdFpsRaw) || 90));
-    if (fpsSlider && Number(fpsSlider.value) !== stdFps) {
-      fpsSlider.value = String(stdFps);
+  function renderBenchUI(animateNumbers) {
+    const stdVal = Math.max(10, Math.min(TRACK_FPS, Math.round(stdTargetFps)));
+    const rawAae = Math.round(stdVal * activeScenario.ratio * liveNoise);
+    const stdMs = (1000 / stdVal).toFixed(1);
+    const aaeMs = (1000 / Math.max(1, rawAae)).toFixed(1);
+    const ratioStr = activeScenario.ratio.toFixed(1).replace('.', ',');
+    const low1 = Math.round(rawAae * 0.86);
+
+    const overloaded = rawAae > TRACK_FPS;
+    const overload = Math.max(0, Math.min(1, (rawAae - TRACK_FPS) / (PEAK_FPS - TRACK_FPS)));
+
+    if (!animateNumbers) {
+      displayedAaeFps = rawAae;
+      displayedStdFps = stdVal;
+    } else {
+      displayedAaeFps += (rawAae - displayedAaeFps) * 0.25;
+      displayedStdFps += (stdVal - displayedStdFps) * 0.35;
     }
-    // Realistic nonlinear scaling curve for native Rust/Vulkan vs JVM overhead
-    const multiplier = 4.45 - ((stdFps - 30) / 150) * 0.45;
-    const aaeFps = Math.round(stdFps * multiplier);
-    const stdMs = (1000 / stdFps).toFixed(1);
-    const aaeMs = (1000 / aaeFps).toFixed(1);
-    const ratioStr = (aaeFps / stdFps).toFixed(1).replace('.', ',');
 
-    const aaePct = Math.min(100, (aaeFps / MAX_SCALE) * 100);
-    const stdPct = (stdFps / MAX_SCALE) * 100;
+    const shownAae = Math.round(displayedAaeFps);
+    const shownStd = Math.round(displayedStdFps);
 
     if (ratioEl) ratioEl.textContent = `${ratioStr}\u00D7`;
-    if (aaeFpsKpi) aaeFpsKpi.textContent = String(aaeFps);
-    if (aaeMsKpi) aaeMsKpi.textContent = `${aaeMs} ms kare s\u00FCresi`;
-    if (stdFpsKpi) stdFpsKpi.textContent = String(stdFps);
-    if (stdMsKpi) stdMsKpi.textContent = `${stdMs} ms kare s\u00FCresi`;
+    if (aaeReadout) aaeReadout.textContent = String(shownAae);
+    if (stdReadout) stdReadout.textContent = String(shownStd);
+    if (aaeMsReadout) aaeMsReadout.textContent = `${aaeMs} ms kare s\u00FCresi \u00B7 Immediate`;
+    if (stdMsReadout) stdMsReadout.textContent = `${stdMs} ms kare s\u00FCresi \u00B7 JVM`;
 
-    if (aaeReadout) aaeReadout.textContent = `${aaeFps} FPS`;
-    if (aaeMsReadout) aaeMsReadout.textContent = `${aaeMs} ms`;
-    if (stdReadout) stdReadout.textContent = `${stdFps} FPS`;
-    if (stdMsReadout) stdMsReadout.textContent = `${stdMs} ms`;
+    if (simAaeFpsEl) simAaeFpsEl.textContent = `${shownAae} FPS`;
+    if (simStdFpsEl) simStdFpsEl.textContent = `${shownStd} FPS`;
+    if (simAaeMsEl) simAaeMsEl.textContent = `${aaeMs} ms`;
+    if (simStdMsEl) simStdMsEl.textContent = `${stdMs} ms`;
 
+    if (statLow1) statLow1.innerHTML = `<span>${low1}</span> FPS`;
+    if (statGain) statGain.innerHTML = `<span>${ratioStr}\u00D7</span>`;
+
+    const aaePct = Math.min(100, (rawAae / TRACK_FPS) * 100);
+    const stdPct = Math.min(100, (stdVal / TRACK_FPS) * 100);
     if (aaeBar) aaeBar.style.setProperty('--fill', `${aaePct.toFixed(1)}%`);
     if (stdBar) stdBar.style.setProperty('--fill', `${stdPct.toFixed(1)}%`);
+
+    if (aaeTrackWrap && aaeGlow && aaeWrap) {
+      aaeTrackWrap.classList.toggle('is-overloaded', overloaded);
+      aaeTrackWrap.classList.toggle('overload-shake', overloaded && !REDUCED_MOTION);
+      aaeWrap.classList.toggle('overload-shake', overloaded && !REDUCED_MOTION);
+
+      if (overloaded) {
+        const amp = (0.35 + overload * 1.8).toFixed(2);
+        const shakeDur = `${(0.24 - overload * 0.13).toFixed(2)}s`;
+        const flowDur = `${(1.15 - overload * 0.75).toFixed(2)}s`;
+        aaeTrackWrap.style.setProperty('--amp', amp);
+        aaeTrackWrap.style.setProperty('--shake', shakeDur);
+        aaeTrackWrap.style.setProperty('--flow', flowDur);
+        aaeWrap.style.setProperty('--amp', (overload * 1.1).toFixed(2));
+        aaeWrap.style.setProperty('--shake', shakeDur);
+        aaeWrap.style.textShadow = `0 0 ${8 + Math.round(overload * 18)}px rgba(139, 92, 246, ${(0.4 + overload * 0.5).toFixed(2)})`;
+        aaeGlow.style.opacity = (0.32 + overload * 0.55).toFixed(2);
+      } else {
+        aaeWrap.style.textShadow = 'none';
+        aaeGlow.style.opacity = '0';
+      }
+    }
   }
 
   if (fpsSlider) {
-    fpsSlider.addEventListener('input', (e) => updateBenchmark(e.target.value));
-    updateBenchmark(fpsSlider.value);
+    fpsSlider.addEventListener('input', (e) => {
+      stdTargetFps = Math.max(10, Math.min(TRACK_FPS, Number(e.target.value) || 60));
+      renderBenchUI(false);
+    });
+    renderBenchUI(false);
+  }
+
+  // Scenario preset tabs
+  document.querySelectorAll('.scenario-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-scenario');
+      if (!key || !SCENARIOS[key]) return;
+      activeScenario = SCENARIOS[key];
+      stdTargetFps = activeScenario.stdFps;
+      if (fpsSlider) fpsSlider.value = String(stdTargetFps);
+
+      document.querySelectorAll('.scenario-tab').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      renderBenchUI(false);
+    });
+  });
+
+  // Gentle live FPS breathing jitter (Horizon-style)
+  if (!REDUCED_MOTION) {
+    window.setInterval(() => {
+      if (document.hidden) return;
+      liveNoise = 1 + (Math.random() * 2 - 1) * 0.018;
+      renderBenchUI(true);
+    }, 550);
+  }
+
+  // Live Split-View Dual-Motion & Frame-Time Sparkline Canvas
+  const simViewport = document.getElementById('sim-viewport');
+  const simCanvas = document.getElementById('motion-sim-canvas');
+  const simDivider = document.getElementById('sim-divider');
+
+  if (simViewport && simCanvas) {
+    const sCtx = simCanvas.getContext('2d');
+    let splitPct = 0.52;
+    let draggingSplit = false;
+
+    function applySplit(clientX) {
+      const rect = simViewport.getBoundingClientRect();
+      splitPct = Math.max(0.06, Math.min(0.94, (clientX - rect.left) / Math.max(1, rect.width)));
+      if (simDivider) simDivider.style.left = `${(splitPct * 100).toFixed(2)}%`;
+    }
+
+    simViewport.addEventListener('pointerdown', (e) => {
+      draggingSplit = true;
+      simViewport.setPointerCapture(e.pointerId);
+      applySplit(e.clientX);
+    });
+
+    simViewport.addEventListener('pointermove', (e) => {
+      if (!draggingSplit) return;
+      applySplit(e.clientX);
+    });
+
+    const stopSplit = (e) => {
+      if (!draggingSplit) return;
+      draggingSplit = false;
+      try {
+        simViewport.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore if already released
+      }
+    };
+    simViewport.addEventListener('pointerup', stopSplit);
+    simViewport.addEventListener('pointercancel', stopSplit);
+
+    if (sCtx) {
+      let sw = 0;
+      let sh = 0;
+      let simRaf = null;
+      let lastTime = performance.now();
+      let smoothPhase = 0;
+      let steppedPhase = 0;
+      let stdAccum = 0;
+      let stutterHold = 0;
+
+      const TRACE_LEN = 96;
+      const aaeTrace = new Float32Array(TRACE_LEN).fill(3.8);
+      const stdTrace = new Float32Array(TRACE_LEN).fill(16.7);
+      let traceTick = 0;
+
+      function drawFrame() {
+        if (!sw || !sh) return;
+        const splitX = sw * splitPct;
+
+        // Left clip: AAE Rust & Vulkan
+        sCtx.save();
+        sCtx.beginPath();
+        sCtx.rect(0, 0, splitX, sh);
+        sCtx.clip();
+        drawVoxelScene(smoothPhase, true);
+        sCtx.restore();
+
+        // Right clip: Standart Java
+        sCtx.save();
+        sCtx.beginPath();
+        sCtx.rect(splitX, 0, sw - splitX, sh);
+        sCtx.clip();
+        drawVoxelScene(steppedPhase, false);
+        sCtx.restore();
+      }
+
+      function resizeSim() {
+        const rect = simViewport.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        sw = Math.max(320, Math.round(rect.width));
+        sh = Math.max(360, Math.round(rect.height));
+        simCanvas.width = Math.floor(sw * dpr);
+        simCanvas.height = Math.floor(sh * dpr);
+        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawFrame();
+      }
+      window.addEventListener('resize', resizeSim, { passive: true });
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(resizeSim).observe(simViewport);
+      }
+
+      function drawIsoCube(cx, cy, s, isAae) {
+        const h = s * 0.56;
+        const w = s * 0.88;
+        // Top face
+        sCtx.beginPath();
+        sCtx.moveTo(cx, cy - h);
+        sCtx.lineTo(cx + w * 0.5, cy - h * 0.45);
+        sCtx.lineTo(cx, cy + h * 0.1);
+        sCtx.lineTo(cx - w * 0.5, cy - h * 0.45);
+        sCtx.closePath();
+        sCtx.fillStyle = isAae ? 'rgba(34, 211, 238, 0.48)' : 'rgba(148, 163, 184, 0.28)';
+        sCtx.fill();
+
+        // Left face
+        sCtx.beginPath();
+        sCtx.moveTo(cx - w * 0.5, cy - h * 0.45);
+        sCtx.lineTo(cx, cy + h * 0.1);
+        sCtx.lineTo(cx, cy + h * 0.85);
+        sCtx.lineTo(cx - w * 0.5, cy + h * 0.3);
+        sCtx.closePath();
+        sCtx.fillStyle = isAae ? 'rgba(124, 58, 237, 0.58)' : 'rgba(100, 116, 139, 0.26)';
+        sCtx.fill();
+
+        // Right face
+        sCtx.beginPath();
+        sCtx.moveTo(cx + w * 0.5, cy - h * 0.45);
+        sCtx.lineTo(cx, cy + h * 0.1);
+        sCtx.lineTo(cx, cy + h * 0.85);
+        sCtx.lineTo(cx + w * 0.5, cy + h * 0.3);
+        sCtx.closePath();
+        sCtx.fillStyle = isAae ? 'rgba(79, 70, 229, 0.42)' : 'rgba(71, 85, 105, 0.22)';
+        sCtx.fill();
+
+        // Crisp wireframe rim
+        sCtx.strokeStyle = isAae ? 'rgba(103, 232, 249, 0.78)' : 'rgba(203, 213, 225, 0.34)';
+        sCtx.lineWidth = 1.1;
+        sCtx.beginPath();
+        sCtx.moveTo(cx, cy - h);
+        sCtx.lineTo(cx + w * 0.5, cy - h * 0.45);
+        sCtx.lineTo(cx + w * 0.5, cy + h * 0.3);
+        sCtx.lineTo(cx, cy + h * 0.85);
+        sCtx.lineTo(cx - w * 0.5, cy + h * 0.3);
+        sCtx.lineTo(cx - w * 0.5, cy - h * 0.45);
+        sCtx.closePath();
+        sCtx.stroke();
+      }
+
+      function drawVoxelScene(phase, isAae) {
+        const horizonY = sh * 0.43;
+        const groundH = sh * 0.31;
+
+        // Atmospheric horizon sky
+        const sky = sCtx.createLinearGradient(0, 0, 0, horizonY + groundH);
+        if (isAae) {
+          sky.addColorStop(0, '#0a1026');
+          sky.addColorStop(0.58, '#141d42');
+          sky.addColorStop(1, '#090d1b');
+        } else {
+          sky.addColorStop(0, '#0a0c14');
+          sky.addColorStop(0.58, '#171722');
+          sky.addColorStop(1, '#0a0b12');
+        }
+        sCtx.fillStyle = sky;
+        sCtx.fillRect(0, 0, sw, sh);
+
+        // Horizon glow band
+        const glow = sCtx.createRadialGradient(sw * 0.5, horizonY, 10, sw * 0.5, horizonY, sw * 0.55);
+        if (isAae) {
+          glow.addColorStop(0, 'rgba(34, 211, 238, 0.22)');
+          glow.addColorStop(0.5, 'rgba(139, 92, 246, 0.14)');
+          glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        } else {
+          glow.addColorStop(0, 'rgba(245, 158, 11, 0.11)');
+          glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        }
+        sCtx.fillStyle = glow;
+        sCtx.fillRect(0, 0, sw, horizonY + groundH);
+
+        // Perspective terrain grid
+        sCtx.save();
+        sCtx.strokeStyle = isAae ? 'rgba(34, 211, 238, 0.28)' : 'rgba(148, 163, 184, 0.18)';
+        sCtx.lineWidth = 1;
+
+        const cols = 14;
+        const scrollX = (phase * 78) % 64;
+        for (let i = -cols; i <= cols; i++) {
+          const xTop = sw * 0.5 + i * 32 - scrollX * 0.35;
+          const xBot = sw * 0.5 + i * 102 - scrollX * 1.15;
+          sCtx.beginPath();
+          sCtx.moveTo(xTop, horizonY);
+          sCtx.lineTo(xBot, horizonY + groundH);
+          sCtx.stroke();
+        }
+        for (let r = 0; r <= 7; r++) {
+          const t = (r / 7) ** 1.65;
+          const y = horizonY + t * groundH;
+          sCtx.beginPath();
+          sCtx.moveTo(0, y);
+          sCtx.lineTo(sw, y);
+          sCtx.stroke();
+        }
+
+        // Gliding 3D isometric voxel cubes
+        const blocks = [
+          { offset: 0.08, y: 0.36, size: 38, speed: 1.0 },
+          { offset: 0.34, y: 0.27, size: 28, speed: 0.78 },
+          { offset: 0.62, y: 0.41, size: 46, speed: 1.22 },
+          { offset: 0.86, y: 0.31, size: 32, speed: 0.92 }
+        ];
+
+        for (let i = 0; i < blocks.length; i++) {
+          const b = blocks[i];
+          const progress = (b.offset + phase * 0.16 * b.speed) % 1.18;
+          const bx = progress * (sw + 84) - 42;
+          const by = sh * b.y + Math.sin(phase * 2.2 + i * 1.7) * 9;
+          drawIsoCube(bx, by, b.size, isAae);
+        }
+        sCtx.restore();
+
+        // Bottom Frame-Time Sparkline Area
+        const chartTop = sh * 0.74;
+        const chartH = sh - chartTop - 12;
+        sCtx.fillStyle = 'rgba(6, 8, 15, 0.9)';
+        sCtx.fillRect(0, chartTop - 6, sw, sh - chartTop + 6);
+
+        sCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        sCtx.lineWidth = 1;
+        sCtx.beginPath();
+        sCtx.moveTo(0, chartTop - 6);
+        sCtx.lineTo(sw, chartTop - 6);
+        sCtx.stroke();
+
+        // 16.6ms (60 FPS) reference line
+        const y60 = chartTop + chartH - (16.6 / 52) * chartH;
+        sCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        sCtx.setLineDash([4, 4]);
+        sCtx.beginPath();
+        sCtx.moveTo(0, y60);
+        sCtx.lineTo(sw, y60);
+        sCtx.stroke();
+        sCtx.setLineDash([]);
+
+        sCtx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+        sCtx.font = '500 10px "JetBrains Mono", monospace';
+        sCtx.fillText('16.6 ms (60 FPS)', 12, y60 - 5);
+
+        const trace = isAae ? aaeTrace : stdTrace;
+        sCtx.beginPath();
+        for (let i = 0; i < TRACE_LEN; i++) {
+          const x = (i / (TRACE_LEN - 1)) * sw;
+          const ms = Math.min(50, trace[i]);
+          const y = chartTop + chartH - (ms / 52) * chartH;
+          if (i === 0) sCtx.moveTo(x, y);
+          else sCtx.lineTo(x, y);
+        }
+        sCtx.strokeStyle = isAae ? '#22d3ee' : '#f59e0b';
+        sCtx.lineWidth = 2;
+        sCtx.stroke();
+
+        sCtx.lineTo(sw, chartTop + chartH);
+        sCtx.lineTo(0, chartTop + chartH);
+        sCtx.closePath();
+        const fillGrad = sCtx.createLinearGradient(0, chartTop, 0, chartTop + chartH);
+        if (isAae) {
+          fillGrad.addColorStop(0, 'rgba(34, 211, 238, 0.34)');
+          fillGrad.addColorStop(1, 'rgba(34, 211, 238, 0.02)');
+        } else {
+          fillGrad.addColorStop(0, 'rgba(245, 158, 11, 0.34)');
+          fillGrad.addColorStop(1, 'rgba(245, 158, 11, 0.02)');
+        }
+        sCtx.fillStyle = fillGrad;
+        sCtx.fill();
+      }
+
+      function tickSim(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (!document.hidden) {
+          smoothPhase += dt;
+
+          // Simulate lower FPS + occasional GC micro-stutter on right half
+          const simStdRate = Math.max(12, Math.min(42, stdTargetFps * 0.45));
+          const stepInterval = 1 / simStdRate;
+          if (stutterHold > 0) {
+            stutterHold -= dt;
+          } else {
+            stdAccum += dt;
+            if (stdAccum >= stepInterval) {
+              steppedPhase = smoothPhase;
+              stdAccum = 0;
+              if (Math.random() < activeScenario.stutterChance * 0.5) {
+                stutterHold = activeScenario.stutterMs / 1000;
+              }
+            }
+          }
+
+          traceTick += dt;
+          if (traceTick >= 0.06) {
+            traceTick = 0;
+            aaeTrace.copyWithin(0, 1);
+            stdTrace.copyWithin(0, 1);
+
+            const baseAaeMs = 1000 / Math.max(60, stdTargetFps * activeScenario.ratio);
+            aaeTrace[TRACE_LEN - 1] = Math.max(1.2, baseAaeMs + (Math.random() - 0.5) * 0.6);
+
+            const baseStdMs = 1000 / Math.max(15, stdTargetFps);
+            const spike = Math.random() < activeScenario.stutterChance ? activeScenario.stutterMs * (0.65 + Math.random() * 0.5) : 0;
+            stdTrace[TRACE_LEN - 1] = Math.min(54, baseStdMs + (Math.random() - 0.5) * 3.2 + spike);
+          }
+
+          drawFrame();
+        }
+
+        if (!REDUCED_MOTION) {
+          simRaf = requestAnimationFrame(tickSim);
+        }
+      }
+
+      // Render one initial populated trace so even static/reduced-motion looks rich
+      for (let i = 0; i < TRACE_LEN; i++) {
+        aaeTrace[i] = 3.6 + Math.sin(i * 0.35) * 0.45;
+        const spike = i % 19 === 0 ? 22 : i % 31 === 0 ? 15 : 0;
+        stdTrace[i] = 16.5 + Math.sin(i * 0.5) * 2.4 + spike;
+      }
+      resizeSim();
+      drawFrame();
+      tickSim(performance.now());
+      window.addEventListener('beforeunload', () => {
+        if (simRaf) cancelAnimationFrame(simRaf);
+      });
+    }
   }
 
   /* -----------------------------------------------------------
