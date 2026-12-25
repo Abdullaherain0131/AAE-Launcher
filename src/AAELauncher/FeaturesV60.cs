@@ -221,11 +221,11 @@ public partial class AAELauncherWindow : Window {
 
         StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
         head.Children.Add(new TextBlock {
-            Text = "Modrinth Mağazası, Resmi Java & Ekran Görüntüleri",
+            Text = "Modlar & Ekran Görüntüleri",
             FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary
         });
         head.Children.Add(new TextBlock {
-            Text = "Mod, shader ve kaynak paketlerini tek tıkla arayıp izole sürüm klasörlerine kurun; resmi Java ve ekran görüntülerinizi yönetin.",
+            Text = "Tek tıkla mod, shader ve doku paketi kur; ekran görüntülerini yönet.",
             FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 3, 0, 0)
         });
         root.Children.Add(head);

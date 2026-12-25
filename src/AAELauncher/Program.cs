@@ -27,12 +27,12 @@ using Microsoft.Win32;
 using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("AAE Launcher")]
-[assembly: AssemblyDescription("AAE Minecraft Launcher v6.2 - Rust Vulkan, Turbo Java, Auto-Java & Modrinth Store")]
+[assembly: AssemblyDescription("AAE Minecraft Launcher v7.0 - Hızlı, Sade ve Modern Minecraft Başlatıcısı")]
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. MIT License.")]
-[assembly: AssemblyVersion("6.2.0.0")]
-[assembly: AssemblyFileVersion("6.2.0.0")]
+[assembly: AssemblyVersion("7.0.0.0")]
+[assembly: AssemblyFileVersion("7.0.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public static class AAEProgram {
@@ -322,6 +322,15 @@ public partial class AAELauncherWindow : Window {
         LoadRealSettingsIntoUI();
         LoadV4Preferences();
         SwitchView("home");
+
+        // Smooth window entrance animation
+        Opacity = 0;
+        Loaded += (s, e) => {
+            DoubleAnimation intro = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(240)) {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            BeginAnimation(Window.OpacityProperty, intro);
+        };
 
         Closing += (s, e) => {
             if (activeTunnel != null) { activeTunnel.Dispose(); activeTunnel = null; }
@@ -694,12 +703,12 @@ public partial class AAELauncherWindow : Window {
             Padding = new Thickness(6, 1, 6, 1),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "v6.2", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
+            Child = new TextBlock { Text = "v7.0", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
         };
         titleLine.Children.Add(vBadge);
         brandText.Children.Add(titleLine);
         brandText.Children.Add(new TextBlock {
-            Text = "Abdullah Asım Ersin  •  Offline Edition",
+            Text = "Abdullah Asım Ersin",
             FontSize = 10.5, Foreground = TextMuted, Margin = new Thickness(0, 1, 0, 0)
         });
         brandPanel.Children.Add(brandText);
@@ -799,7 +808,7 @@ public partial class AAELauncherWindow : Window {
         DockPanel sideDock = new DockPanel { LastChildFill = false };
 
         TextBlock navHeader = new TextBlock {
-            Text = "NAVİGASYON", FontSize = 10, FontWeight = FontWeights.Bold,
+            Text = "MENÜ", FontSize = 10, FontWeight = FontWeights.Bold,
             Foreground = TextMuted, Margin = new Thickness(10, 0, 0, 10)
         };
         DockPanel.SetDock(navHeader, Dock.Top);
@@ -808,11 +817,11 @@ public partial class AAELauncherWindow : Window {
         StackPanel navStack = new StackPanel();
         navStack.Children.Add(MakeNavItem("home", "Ana Sayfa", "M 2,8 L 8,2 L 14,8 M 4,7 V 14 H 12 V 7"));
         navStack.Children.Add(MakeNavItem("versions", "Sürümler", "M 8,2 L 14,5.5 L 8,9 L 2,5.5 Z M 2,9 L 8,12.5 L 14,9"));
-        navStack.Children.Add(MakeNavItem("servers", "Sunucular & NetBoost", "M 2,4 H 14 V 7 H 2 Z M 2,9.5 H 14 V 12.5 H 2 Z"));
-        navStack.Children.Add(MakeNavItem("wardrobe", "Gardırop", "M 5,2 L 8,4 L 11,2 L 14,5 L 12,7.5 L 11,6.5 V 14 H 5 V 6.5 L 4,7.5 L 2,5 Z"));
-        navStack.Children.Add(MakeNavItem("store", "Mağaza & Galeri", "M 3,4 H 13 L 12,13 H 4 Z M 6,4 V 2.5 H 10 V 4"));
-        navStack.Children.Add(MakeNavItem("settings", "Ayarlar & Optimizasyon", "M 2,4 H 14 M 2,8 H 14 M 2,12 H 14 M 5,2.5 V 5.5 M 11,6.5 V 9.5 M 7,10.5 V 13.5"));
-        navStack.Children.Add(MakeNavItem("tools", "Araçlar & GitHub", "M 3,3 H 13 V 13 H 3 Z M 6,6 H 10 V 10 H 6 Z"));
+        navStack.Children.Add(MakeNavItem("servers", "Sunucular", "M 2,4 H 14 V 7 H 2 Z M 2,9.5 H 14 V 12.5 H 2 Z"));
+        navStack.Children.Add(MakeNavItem("wardrobe", "Skin & Pelerin", "M 5,2 L 8,4 L 11,2 L 14,5 L 12,7.5 L 11,6.5 V 14 H 5 V 6.5 L 4,7.5 L 2,5 Z"));
+        navStack.Children.Add(MakeNavItem("store", "Modlar & Galeri", "M 3,4 H 13 L 12,13 H 4 Z M 6,4 V 2.5 H 10 V 4"));
+        navStack.Children.Add(MakeNavItem("settings", "Ayarlar", "M 2,4 H 14 M 2,8 H 14 M 2,12 H 14 M 5,2.5 V 5.5 M 11,6.5 V 9.5 M 7,10.5 V 13.5"));
+        navStack.Children.Add(MakeNavItem("tools", "Araçlar", "M 3,3 H 13 V 13 H 3 Z M 6,6 H 10 V 10 H 6 Z"));
         DockPanel.SetDock(navStack, Dock.Top);
         sideDock.Children.Add(navStack);
 
@@ -826,23 +835,23 @@ public partial class AAELauncherWindow : Window {
         };
         StackPanel quickStack = new StackPanel();
         quickStack.Children.Add(new TextBlock {
-            Text = "HIZLI ARAÇLAR", FontSize = 10, FontWeight = FontWeights.Bold,
+            Text = "HIZLI ERİŞİM", FontSize = 10, FontWeight = FontWeights.Bold,
             Foreground = AccentCyan, Margin = new Thickness(0, 0, 0, 10)
         });
 
-        Button btnDns = MakeQuickToolButton("DNS & Ağ Önbelleği", "M 8,2 L 13,4 V 8 C 13,11.2 10.8,13.4 8,14.5 C 5.2,13.4 3,11.2 3,8 V 4 Z", AccentCyan);
+        Button btnDns = MakeQuickToolButton("Bağlantıyı Yenile", "M 8,2 L 13,4 V 8 C 13,11.2 10.8,13.4 8,14.5 C 5.2,13.4 3,11.2 3,8 V 4 Z", AccentCyan);
         btnDns.Click += (s, e) => {
-            try { DnsFlushResolverCache(); UpdateStatus("Windows DNS önbelleği temizlendi (sıfır CMD)."); }
-            catch (Exception ex) { UpdateStatus("DNS hatası: " + ex.Message); }
+            try { DnsFlushResolverCache(); UpdateStatus("Bağlantı önbelleği temizlendi."); }
+            catch (Exception ex) { UpdateStatus("Bağlantı yenilenemedi: " + ex.Message); }
         };
 
-        Button btnFolder = MakeQuickToolButton("Oyun Klasörünü Aç", "M 2,4 H 6.5 L 8,5.5 H 14 V 13 H 2 Z", TextSecondary);
+        Button btnFolder = MakeQuickToolButton("Oyun Klasörü", "M 2,4 H 6.5 L 8,5.5 H 14 V 13 H 2 Z", TextSecondary);
         btnFolder.Margin = new Thickness(0, 6, 0, 0);
         btnFolder.Click += (s, e) => {
             try { Process.Start("explorer.exe", gameDir); } catch { }
         };
 
-        Button btnFastLaunch = MakeQuickToolButton("Doğrudan Hızlı Başlat", "M 4,3 L 13,8 L 4,13 Z", AccentGreen);
+        Button btnFastLaunch = MakeQuickToolButton("Hemen Oyna", "M 4,3 L 13,8 L 4,13 Z", AccentGreen);
         btnFastLaunch.Margin = new Thickness(0, 6, 0, 0);
         btnFastLaunch.Background = BrushFrom("#122B29");
         btnFastLaunch.BorderBrush = BrushFrom("#1F5A4F");
@@ -881,7 +890,7 @@ public partial class AAELauncherWindow : Window {
         StackPanel statusPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         statusDot = new Ellipse { Width = 7, Height = 7, Fill = AccentGreen, Margin = new Thickness(0, 0, 8, 0) };
         lblStatus = new TextBlock {
-            Text = "Hazır — AAE Rust 26.3 ve Java Sürümleri Hazır",
+            Text = "Hazır — Oyuna başlamak için OYNA'ya tıkla",
             FontSize = 11.5, Foreground = TextSecondary, VerticalAlignment = VerticalAlignment.Center
         };
         statusPanel.Children.Add(statusDot);
@@ -954,6 +963,7 @@ public partial class AAELauncherWindow : Window {
   <ControlTemplate.Triggers>
     <Trigger Property=""IsMouseOver"" Value=""True"">
       <Setter TargetName=""Bd"" Property=""Background"" Value=""#172038""/>
+      <Setter TargetName=""Bd"" Property=""BorderBrush"" Value=""#2E3E6B""/>
     </Trigger>
   </ControlTemplate.Triggers>
 </ControlTemplate>";
@@ -998,8 +1008,17 @@ public partial class AAELauncherWindow : Window {
             bool active = kv.Key == key;
             kv.Value.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
             if (active) {
-                DoubleAnimation fade = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(160));
+                CubicEase ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                DoubleAnimation fade = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease };
                 kv.Value.BeginAnimation(UIElement.OpacityProperty, fade);
+
+                TranslateTransform tt = kv.Value.RenderTransform as TranslateTransform;
+                if (tt == null) {
+                    tt = new TranslateTransform();
+                    kv.Value.RenderTransform = tt;
+                }
+                DoubleAnimation slide = new DoubleAnimation(14.0, 0.0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease };
+                tt.BeginAnimation(TranslateTransform.YProperty, slide);
             }
         }
 
@@ -1111,16 +1130,23 @@ public partial class AAELauncherWindow : Window {
         heroGrid.Children.Add(glowViolet);
         heroGrid.Children.Add(glowCyan);
 
-        // Subtle right-side AAE Emblem Watermark
+        // Subtle right-side AAE Emblem Watermark with gentle breathing aura & float
         if (logoBitmap != null) {
+            DropShadowEffect logoGlow = new DropShadowEffect { Color = Color.FromRgb(0, 229, 255), BlurRadius = 26, ShadowDepth = 0, Opacity = 0.32 };
+            TranslateTransform logoFloat = new TranslateTransform();
             Image emblem = new Image {
                 Source = logoBitmap, Width = 178, Height = 178,
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 32, 0), Opacity = 0.92,
+                Margin = new Thickness(0, 0, 32, 0), Opacity = 0.94,
                 IsHitTestVisible = false,
-                Effect = new DropShadowEffect { Color = Color.FromRgb(0, 229, 255), BlurRadius = 28, ShadowDepth = 0, Opacity = 0.32 }
+                Effect = logoGlow,
+                RenderTransform = logoFloat
             };
             RenderOptions.SetBitmapScalingMode(emblem, BitmapScalingMode.HighQuality);
+            SineEase sine = new SineEase { EasingMode = EasingMode.EaseInOut };
+            logoGlow.BeginAnimation(DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(22, 38, TimeSpan.FromSeconds(2.6)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = sine });
+            logoGlow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(0.24, 0.52, TimeSpan.FromSeconds(2.6)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = sine });
+            logoFloat.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-4, 4, TimeSpan.FromSeconds(2.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = sine });
             heroGrid.Children.Add(emblem);
         }
 
@@ -1142,7 +1168,7 @@ public partial class AAELauncherWindow : Window {
         StackPanel pillRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         pillRow.Children.Add(new Ellipse { Width = 6, Height = 6, Fill = AccentCyan, Margin = new Thickness(0, 0, 7, 0) });
         lblHeroEngineBadge = new TextBlock {
-            Text = "AAE RUST & VULKAN MOTORU", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = AccentCyan
+            Text = "AAE HIZLI MOTOR", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = AccentCyan
         };
         pillRow.Children.Add(lblHeroEngineBadge);
         enginePill.Child = pillRow;
@@ -1150,21 +1176,21 @@ public partial class AAELauncherWindow : Window {
 
         lblHeroTitle = new TextBlock {
             Text = "AAE Minecraft 26.3",
-            FontSize = 31, FontWeight = FontWeights.Bold, Foreground = Brushes.White
+            FontSize = 32, FontWeight = FontWeights.Bold, Foreground = Brushes.White
         };
         heroContent.Children.Add(lblHeroTitle);
 
         heroContent.Children.Add(new TextBlock {
-            Text = "Tamamen çevrimdışı, reklamsız, Hz sınırsız Immediate görüntü işleme, dahili AAE NetBoost (TCP_NODELAY) ve çoklu Java/Rust sürüm destekli yeni nesil başlatıcı.",
-            FontSize = 12.5, Foreground = BrushFrom("#BAC6E4"), TextWrapping = TextWrapping.Wrap,
-            LineHeight = 19, Margin = new Thickness(0, 8, 0, 20)
+            Text = "Tek tıkla aç, takılmadan oyna. Tüm sürümler, skinler ve sunucular tek yerde.",
+            FontSize = 13.5, Foreground = BrushFrom("#C2CEE8"), TextWrapping = TextWrapping.Wrap,
+            LineHeight = 20, Margin = new Thickness(0, 8, 0, 22)
         });
 
-        // Version Picker + Glowing PLAY CTA
+        // Version Picker + Glowing Animated PLAY CTA
         StackPanel ctaRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
         StackPanel verBox = new StackPanel { Margin = new Thickness(0, 0, 14, 0) };
-        verBox.Children.Add(new TextBlock { Text = "AKTİF SÜRÜM", FontSize = 9.5, FontWeight = FontWeights.Bold, Foreground = TextMuted, Margin = new Thickness(2, 0, 0, 4) });
+        verBox.Children.Add(new TextBlock { Text = "SÜRÜM SEÇİMİ", FontSize = 9.5, FontWeight = FontWeights.Bold, Foreground = TextMuted, Margin = new Thickness(2, 0, 0, 4) });
         cmbHomeVersion = new ComboBox { Width = 242, Height = 44, Style = (Style)themeDict["ModernComboBox"] };
         RefreshInstalledVersionsDropdown();
         cmbHomeVersion.SelectionChanged += (s, e) => {
@@ -1172,35 +1198,38 @@ public partial class AAELauncherWindow : Window {
                 selectedVersionId = cmbHomeVersion.SelectedItem.ToString();
                 bool isRust = selectedVersionId.StartsWith("AAE-Rust");
                 lblHeroTitle.Text = isRust ? "AAE Minecraft 26.3" : "Minecraft " + selectedVersionId;
-                lblHeroEngineBadge.Text = isRust ? "AAE RUST & VULKAN MOTORU" : "MINECRAFT JAVA EDITION";
-                if (lblStatEngine != null) lblStatEngine.Text = isRust ? "Rust Vulkan/DX12" : "Java " + selectedVersionId;
+                lblHeroEngineBadge.Text = isRust ? "AAE HIZLI MOTOR" : "MINECRAFT JAVA";
+                if (lblStatEngine != null) lblStatEngine.Text = isRust ? "AAE 26.3" : selectedVersionId;
             }
         };
         verBox.Children.Add(cmbHomeVersion);
         ctaRow.Children.Add(verBox);
 
+        DropShadowEffect playGlow = new DropShadowEffect { Color = Color.FromRgb(16, 185, 129), BlurRadius = 18, ShadowDepth = 0, Opacity = 0.42 };
+        TranslateTransform playLift = new TranslateTransform();
         Button btnPlay = new Button {
-            Width = 205, Height = 46, Margin = new Thickness(0, 15, 0, 0),
+            Width = 210, Height = 46, Margin = new Thickness(0, 15, 0, 0),
             Cursor = Cursors.Hand, Foreground = Brushes.White,
             BorderBrush = BrushFrom("#34D399"), BorderThickness = new Thickness(1),
             Style = (Style)themeDict["RoundedButton"],
-            Effect = new DropShadowEffect { Color = Color.FromRgb(16, 185, 129), BlurRadius = 18, ShadowDepth = 0, Opacity = 0.45 }
+            Effect = playGlow,
+            RenderTransform = playLift
         };
-        btnPlay.Background = new LinearGradientBrush(Color.FromRgb(16, 185, 129), Color.FromRgb(5, 150, 105), 0);
+        btnPlay.Background = new LinearGradientBrush(Color.FromRgb(16, 185, 129), Color.FromRgb(6, 168, 128), 0);
+        SineEase playSine = new SineEase { EasingMode = EasingMode.EaseInOut };
+        playGlow.BeginAnimation(DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(16, 28, TimeSpan.FromSeconds(1.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = playSine });
+        playGlow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(0.36, 0.72, TimeSpan.FromSeconds(1.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = playSine });
+        btnPlay.MouseEnter += (s, e) => playLift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-2, TimeSpan.FromMilliseconds(140)));
+        btnPlay.MouseLeave += (s, e) => playLift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(160)));
+
         StackPanel playInner = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         playInner.Children.Add(MakeFilledGlyph("M 3,2 L 13,8 L 3,14 Z", 14, 14, Brushes.White));
-        playInner.Children.Add(new TextBlock { Text = "OYNA", FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(10, 0, 0, 0) });
+        playInner.Children.Add(new TextBlock { Text = "OYNA", FontSize = 15.5, FontWeight = FontWeights.Bold, Margin = new Thickness(10, 0, 0, 0) });
         btnPlay.Content = playInner;
         btnPlay.Click += (s, e) => LaunchSelectedVersion(null, false);
         ctaRow.Children.Add(btnPlay);
 
         heroContent.Children.Add(ctaRow);
-
-        lblActiveEngine = new TextBlock {
-            Text = "Motor: Rust Vulkan/DX12  •  Akıllı Fare Kilidi + ViaProxy + Turbo Java",
-            FontSize = 11, Foreground = AccentGold, Margin = new Thickness(2, 16, 0, 0)
-        };
-        heroContent.Children.Add(lblActiveEngine);
 
         heroGrid.Children.Add(heroContent);
         heroCard.Child = heroGrid;
@@ -1211,15 +1240,15 @@ public partial class AAELauncherWindow : Window {
         Grid statsGrid = new Grid { Margin = new Thickness(0, 12, 0, 12) };
         for (int i = 0; i < 4; i++) statsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        lblStatAccount = AddStatChip(statsGrid, 0, "AKTİF PROFİL", selectedAccount, AccentCyan);
-        lblStatEngine = AddStatChip(statsGrid, 1, "OYUN MOTORU", "Rust Vulkan/DX12", AccentViolet);
-        AddStatChip(statsGrid, 2, "NETBOOST TÜNELİ", "TCP_NODELAY Hazır", AccentGreen);
-        AddStatChip(statsGrid, 3, "GÖRÜNTÜ MODU", "Immediate / Hz Açık", AccentGold);
+        lblStatAccount = AddStatChip(statsGrid, 0, "OYUNCU", selectedAccount, AccentCyan);
+        lblStatEngine = AddStatChip(statsGrid, 1, "SÜRÜM", "AAE 26.3", AccentViolet);
+        AddStatChip(statsGrid, 2, "BAĞLANTI", "Düşük Ping Hazır", AccentGreen);
+        AddStatChip(statsGrid, 3, "AKICILIK", "Sınırsız FPS", AccentGold);
 
         Grid.SetRow(statsGrid, 2);
         viewHome.Children.Add(statsGrid);
 
-        // --- 3 GLASS FEATURE CARDS ---
+        // --- 3 GLASS FEATURE CARDS (Plain, Beginner-Friendly Turkish) ---
         Grid cardsGrid = new Grid();
         cardsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         cardsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
@@ -1227,29 +1256,26 @@ public partial class AAELauncherWindow : Window {
         cardsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
         cardsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        Border c1 = MakeGlassFeatureCard("AAE NetBoost & Ping", AccentCyan,
-            "M 9,1 L 3,9 H 8 L 7,15 L 13,7 H 8 Z",
-            new[] {
-                "Yerel TCP_NODELAY düşük gecikme tüneli",
-                "IPv4 öncelikli anında DNS çözümü",
-                "128KB yüksek öncelikli soket tamponu",
-                "Canlı TCP ping ölçümü ve tek tık katılım"
-            });
-        Border c2 = MakeGlassFeatureCard("Ultra Akıcılık & PvP HUD", AccentViolet,
+        Border c1 = MakeGlassFeatureCard("Akıcı Oyun", AccentViolet,
             "M 2,12 L 6,7 L 9,10 L 14,4",
             new[] {
-                "Immediate / Mailbox Hz kilitsiz sunum",
-                "Vulkan GPU Occlusion & Shadow Cache",
-                "Hızlı dünya kaydı (syncChunkWrites: off)",
-                "FPS, Ping, Keystrokes, CPS, Zoom & Fullbright"
+                "Eski PC'de bile yüksek FPS",
+                "Takılmasız dünya yükleme",
+                "Hızlı kaydetme ve açılış"
             });
-        Border c3 = MakeGlassFeatureCard("Çoklu Sürüm & Gardırop", AccentGold,
+        Border c2 = MakeGlassFeatureCard("Düşük Ping", AccentCyan,
+            "M 9,1 L 3,9 H 8 L 7,15 L 13,7 H 8 Z",
+            new[] {
+                "Sunucularda daha akıcı bağlantı",
+                "Tek tıkla sunucuya giriş",
+                "Tüm eski sunucu sürümleriyle uyumlu"
+            });
+        Border c3 = MakeGlassFeatureCard("Her Şey Hazır", AccentGold,
             "M 8,2 L 14,5.5 L 8,9 L 2,5.5 Z M 2,9 L 8,12.5 L 14,9",
             new[] {
-                "Sınırsız çevrimdışı oyuncu hesabı",
-                "AAE Rust 26.3 + Java 1.8.9 – 1.21.4",
-                "Canlı Skin & AAE Pelerin stüdyosu",
-                "Sıfır CMD / PowerShell penceresi"
+                "Sınırsız ücretsiz hesap",
+                "Tek tıkla skin, pelerin ve mod",
+                "Otomatik Java ve güncelleyici"
             });
 
         Grid.SetColumn(c1, 0);
@@ -1284,12 +1310,24 @@ public partial class AAELauncherWindow : Window {
     }
 
     private Border MakeGlassFeatureCard(string title, Brush accent, string iconData, string[] bullets) {
+        TranslateTransform lift = new TranslateTransform();
         Border card = new Border {
             Background = BgCard,
             BorderBrush = BorderSubtle,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(14),
-            ClipToBounds = true
+            ClipToBounds = true,
+            RenderTransform = lift
+        };
+        card.MouseEnter += (s, e) => {
+            card.Background = BrushFrom("#17203A");
+            card.BorderBrush = accent;
+            lift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-2.5, TimeSpan.FromMilliseconds(150)));
+        };
+        card.MouseLeave += (s, e) => {
+            card.Background = BgCard;
+            card.BorderBrush = BorderSubtle;
+            lift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(170)));
         };
         DockPanel dp = new DockPanel();
         Border topAccent = new Border { Height = 3, Background = accent };
@@ -1335,9 +1373,9 @@ public partial class AAELauncherWindow : Window {
         viewVersions.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
-        head.Children.Add(new TextBlock { Text = "SÜRÜM YÖNETİCİSİ", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary });
+        head.Children.Add(new TextBlock { Text = "SÜRÜMLER", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary });
         head.Children.Add(new TextBlock {
-            Text = "AAE Rust 26.3 motorunu veya Mojang resmi sunucularından 1.8.9 – 1.21.4 arası istediğiniz Java sürümünü indirip çevrimdışı başlatın.",
+            Text = "Oynamak istediğin sürümü seç, indir ve hemen başlat.",
             FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 3, 0, 0)
         });
         Grid.SetRow(head, 0);
@@ -1380,7 +1418,7 @@ public partial class AAELauncherWindow : Window {
         Button btnInstall = MakeIconActionButton("Seçili Sürümü İndir", BrushFrom("#7C3AED"), Brushes.White, 175, 38);
         btnInstall.Click += (s, e) => DownloadSelectedJavaVersion();
 
-        Button btnTurbo = MakeIconActionButton("Turbo Modlar (Sodium)", BrushFrom("#0E7490"), Brushes.White, 195, 38);
+        Button btnTurbo = MakeIconActionButton("Hızlı Mod Paketi", BrushFrom("#0E7490"), Brushes.White, 175, 38);
         btnTurbo.Margin = new Thickness(8, 0, 0, 0);
         btnTurbo.Click += (s, e) => InstallTurboJavaPack();
 
@@ -1503,6 +1541,8 @@ public partial class AAELauncherWindow : Window {
 
         row.Child = g;
         row.MouseLeftButtonDown += (s, e) => SelectVersionRow(id);
+        row.MouseEnter += (s, e) => { if (selectedListVersionId != id) { row.Background = BrushFrom("#141D35"); row.BorderBrush = BrushFrom("#2F3F6B"); } };
+        row.MouseLeave += (s, e) => { if (selectedListVersionId != id) { row.Background = BrushFrom("#0F1526"); row.BorderBrush = BrushFrom("#1F2A46"); } };
         model.RowBorder = row;
         versionRows.Add(model);
         pnlVersionsList.Children.Add(row);
@@ -1745,8 +1785,8 @@ public partial class AAELauncherWindow : Window {
         viewServers.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        head.Children.Add(new TextBlock { Text = "SUNUCULAR & AAE NETBOOST", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary });
-        head.Children.Add(new TextBlock { Text = "Canlı TCP ping ölçümü ve yüksek öncelikli yerel TCP_NODELAY tüneli ile sunuculara anında bağlanın.", FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 3, 0, 0) });
+        head.Children.Add(new TextBlock { Text = "SUNUCULAR", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary });
+        head.Children.Add(new TextBlock { Text = "Sunucu pinglerini ölç ve tek tıkla oyuna katıl.", FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 3, 0, 0) });
         Grid.SetRow(head, 0);
         viewServers.Children.Add(head);
 
@@ -1764,8 +1804,8 @@ public partial class AAELauncherWindow : Window {
         nbGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         StackPanel nbText = new StackPanel();
-        nbText.Children.Add(new TextBlock { Text = "AAE NetBoost Hızlandırıcı Tüneli", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = AccentGold });
-        nbText.Children.Add(new TextBlock { Text = "Yerel TCP_NODELAY + 128KB tampon + IPv4 öncelikli DNS ile Windows Nagle ping sıçramasını giderir.", FontSize = 11.5, Foreground = TextSecondary, Margin = new Thickness(0, 2, 0, 0) });
+        nbText.Children.Add(new TextBlock { Text = "Ping Düşürücü", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = AccentGold });
+        nbText.Children.Add(new TextBlock { Text = "Sunucularda gecikmeyi ve ani takılmaları azaltır.", FontSize = 11.5, Foreground = TextSecondary, Margin = new Thickness(0, 2, 0, 0) });
         Grid.SetColumn(nbText, 0);
         nbGrid.Children.Add(nbText);
 
@@ -1778,7 +1818,7 @@ public partial class AAELauncherWindow : Window {
 
         StackPanel vpRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
         vpRow.Children.Add(new TextBlock {
-            Text = "Protokol Köprüsü (ViaProxy — Rust 26.3 ile Eski Sunuculara Giriş):",
+            Text = "Eski Sunucu Uyumluluğu:",
             FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = AccentCyan,
             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0)
         });
@@ -1876,6 +1916,8 @@ public partial class AAELauncherWindow : Window {
 
             row.Child = g;
             row.MouseLeftButtonDown += (snd, ev) => SelectServerRow(m.Ip);
+            row.MouseEnter += (snd, ev) => { if (selectedServerIp != m.Ip) { row.Background = BrushFrom("#141D35"); row.BorderBrush = BrushFrom("#2F3F6B"); } };
+            row.MouseLeave += (snd, ev) => { if (selectedServerIp != m.Ip) { row.Background = BrushFrom("#0F1526"); row.BorderBrush = BrushFrom("#1F2A46"); } };
             m.RowBorder = row;
             m.PingLabel = tPing;
             m.StatusLabel = tStatus;
@@ -2177,16 +2219,16 @@ public partial class AAELauncherWindow : Window {
         viewSettings.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        head.Children.Add(new TextBlock { Text = "PERFORMANS, HZ KİLİDİ & PVP HUD AYARLARI", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary });
+        head.Children.Add(new TextBlock { Text = "AYARLAR", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary });
         Grid.SetRow(head, 0);
         viewSettings.Children.Add(head);
 
         // Presets Bar
         DockPanel presetsBar = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
         StackPanel leftPresets = new StackPanel { Orientation = Orientation.Horizontal };
-        Button pUltra = MakeIconActionButton("Ultra PvP Profili", BrushFrom("#7C3AED"), Brushes.White, 160, 34);
+        Button pUltra = MakeIconActionButton("Yüksek FPS", BrushFrom("#7C3AED"), Brushes.White, 140, 34);
         pUltra.Click += (s, e) => ApplyPreset("ultra");
-        Button pBal = MakeIconActionButton("Dengeli Profil", BgCardAlt, TextPrimary, 140, 34);
+        Button pBal = MakeIconActionButton("Dengeli", BgCardAlt, TextPrimary, 120, 34);
         pBal.Margin = new Thickness(8, 0, 0, 0);
         pBal.Click += (s, e) => ApplyPreset("balanced");
         leftPresets.Children.Add(pUltra);
@@ -2194,7 +2236,7 @@ public partial class AAELauncherWindow : Window {
         DockPanel.SetDock(leftPresets, Dock.Left);
         presetsBar.Children.Add(leftPresets);
 
-        Button pSave = MakeIconActionButton("Ayarları Kaydet", AccentGreen, Brushes.White, 165, 34);
+        Button pSave = MakeIconActionButton("Kaydet", AccentGreen, Brushes.White, 135, 34);
         pSave.HorizontalAlignment = HorizontalAlignment.Right;
         pSave.Click += (s, e) => SaveRealSettingsFromUI();
         DockPanel.SetDock(pSave, Dock.Right);

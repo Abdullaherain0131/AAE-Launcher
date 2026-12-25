@@ -16,7 +16,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 
 public partial class AAELauncherWindow : Window {
-    private const string CurrentLauncherVersion = "6.2.0";
+    private const string CurrentLauncherVersion = "7.0.0";
     private static readonly SolidColorBrush AccentRed = BrushFrom("#F43F5E");
     private static readonly SolidColorBrush AccentAmber = BrushFrom("#F59E0B");
     private string githubRepo = "Abdullaherain0131/AAE-Launcher";
@@ -278,7 +278,7 @@ public partial class AAELauncherWindow : Window {
         autoUpdRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         autoUpdRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         autoUpdRow.Children.Add(new TextBlock {
-            Text = "Başlangıçta GitHub güncellemelerini otomatik kontrol et",
+            Text = "Açılışta yeni sürüm varsa otomatik bildir",
             FontSize = 12, Foreground = TextPrimary, VerticalAlignment = VerticalAlignment.Center
         });
         tglAutoUpdate = new ToggleButton { IsChecked = autoUpdate, Style = (Style)themeDict["ToggleSwitchStyle"], VerticalAlignment = VerticalAlignment.Center };
@@ -292,7 +292,7 @@ public partial class AAELauncherWindow : Window {
         ghStack.Children.Add(autoUpdRow);
 
         WrapPanel ghBtns = new WrapPanel();
-        Button btnCheckUpd = MakeIconActionButton("Güncellemeleri Kontrol Et ve Yükle", BrushFrom("#5B21B6"), TextPrimary, double.NaN, 34);
+        Button btnCheckUpd = MakeIconActionButton("Kendi Kendini Güncelle", BrushFrom("#5B21B6"), TextPrimary, double.NaN, 34);
         btnCheckUpd.Margin = new Thickness(0, 0, 8, 6);
         btnCheckUpd.Click += (s, e) => CheckGitHubUpdatesAsync(true);
 

@@ -5,7 +5,7 @@
   const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* -----------------------------------------------------------
-   * 1. Sticky Header Scroll State & Mobile Drawer
+   * 1. Frosted Navbar Scroll State & Mobile Drawer
    * --------------------------------------------------------- */
   const header = document.getElementById('site-header');
   const menuToggle = document.getElementById('menu-toggle');
@@ -13,7 +13,7 @@
 
   function updateHeader() {
     if (!header) return;
-    header.classList.toggle('is-scrolled', window.scrollY > 12);
+    header.classList.toggle('is-scrolled', window.scrollY > 24);
   }
   window.addEventListener('scroll', updateHeader, { passive: true });
   updateHeader();
@@ -32,7 +32,89 @@
   }
 
   /* -----------------------------------------------------------
-   * 2. Scroll-Triggered Staggered Reveals
+   * 2. Scroll Progress Glow Bar + Aurora Parallax + Hero Lift
+   * --------------------------------------------------------- */
+  const progressBar = document.getElementById('scroll-progress');
+  const orb1 = document.getElementById('orb-1');
+  const orb2 = document.getElementById('orb-2');
+  const orb3 = document.getElementById('orb-3');
+  const stage = document.getElementById('preview-stage');
+  const frame = document.getElementById('preview-frame');
+  const sheen = document.getElementById('preview-sheen');
+
+  let mouseRx = 0;
+  let mouseRy = 0;
+  let curRx = 0;
+  let curRy = 0;
+  let curScrollTilt = 0;
+  let curScrollY = 0;
+  let curScale = 1;
+
+  if (stage && !REDUCED_MOTION) {
+    stage.addEventListener('pointermove', (e) => {
+      const rect = stage.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / Math.max(1, rect.width);
+      const py = (e.clientY - rect.top) / Math.max(1, rect.height);
+      mouseRy = (px - 0.5) * 8.5;
+      mouseRx = (0.5 - py) * 6.5;
+
+      if (sheen) {
+        sheen.style.setProperty('--sx', `${(px * 100).toFixed(1)}%`);
+        sheen.style.setProperty('--sy', `${(py * 100).toFixed(1)}%`);
+      }
+    });
+
+    stage.addEventListener('pointerleave', () => {
+      mouseRx = 0;
+      mouseRy = 0;
+    });
+  }
+
+  function tickScrollEffects() {
+    const scrollY = window.scrollY || 0;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const progress = Math.max(0, Math.min(1, scrollY / maxScroll));
+
+    if (progressBar) {
+      progressBar.style.transform = `scaleX(${progress.toFixed(4)})`;
+    }
+
+    if (!REDUCED_MOTION) {
+      if (orb1) orb1.style.transform = `translate3d(0, ${(scrollY * 0.14).toFixed(1)}px, 0)`;
+      if (orb2) orb2.style.transform = `translate3d(0, ${(-scrollY * 0.09).toFixed(1)}px, 0)`;
+      if (orb3) orb3.style.transform = `translate3d(0, ${(scrollY * 0.07).toFixed(1)}px, 0)`;
+
+      if (frame) {
+        const heroProg = Math.max(0, Math.min(1, scrollY / 560));
+        const targetScrollTilt = (1 - heroProg) * 3.2;
+        const targetScrollY = -heroProg * 14;
+        const targetScale = 0.985 + heroProg * 0.025;
+
+        curRx += (mouseRx - curRx) * 0.12;
+        curRy += (mouseRy - curRy) * 0.12;
+        curScrollTilt += (targetScrollTilt - curScrollTilt) * 0.1;
+        curScrollY += (targetScrollY - curScrollY) * 0.1;
+        curScale += (targetScale - curScale) * 0.1;
+
+        const rx = curRx + curScrollTilt;
+        frame.style.transform = `translate3d(0, ${curScrollY.toFixed(2)}px, 0) scale(${curScale.toFixed(4)}) rotateX(${rx.toFixed(2)}deg) rotateY(${curRy.toFixed(2)}deg)`;
+      }
+    }
+
+    if (!REDUCED_MOTION) {
+      requestAnimationFrame(tickScrollEffects);
+    }
+  }
+
+  if (REDUCED_MOTION) {
+    window.addEventListener('scroll', tickScrollEffects, { passive: true });
+    tickScrollEffects();
+  } else {
+    requestAnimationFrame(tickScrollEffects);
+  }
+
+  /* -----------------------------------------------------------
+   * 3. Scroll-Triggered Staggered Reveals (Blur-Decode)
    * --------------------------------------------------------- */
   const revealNodes = document.querySelectorAll('.reveal');
   if (REDUCED_MOTION || !('IntersectionObserver' in window)) {
@@ -47,7 +129,7 @@
           }
         });
       },
-      { threshold: 0.08, rootMargin: '0px 0px -32px 0px' }
+      { threshold: 0.06, rootMargin: '0px 0px -24px 0px' }
     );
     revealNodes.forEach((el) => observer.observe(el));
 
@@ -68,58 +150,10 @@
   }
 
   /* -----------------------------------------------------------
-   * 3. Interactive 3D Perspective Tilt on Launcher Preview
+   * 4. Cursor-Following Spotlight on Feature Cards
    * --------------------------------------------------------- */
-  const stage = document.getElementById('preview-stage');
-  const frame = document.getElementById('preview-frame');
-  const sheen = document.getElementById('preview-sheen');
-
-  if (stage && frame && !REDUCED_MOTION) {
-    let targetRx = 0;
-    let targetRy = 0;
-    let curRx = 0;
-    let curRy = 0;
-    let rafTilt = null;
-
-    function animateTilt() {
-      curRx += (targetRx - curRx) * 0.12;
-      curRy += (targetRy - curRy) * 0.12;
-      frame.style.transform = `rotateX(${curRx.toFixed(3)}deg) rotateY(${curRy.toFixed(3)}deg)`;
-
-      if (Math.abs(targetRx - curRx) > 0.02 || Math.abs(targetRy - curRy) > 0.02) {
-        rafTilt = requestAnimationFrame(animateTilt);
-      } else {
-        rafTilt = null;
-      }
-    }
-
-    stage.addEventListener('pointermove', (e) => {
-      const rect = stage.getBoundingClientRect();
-      const px = (e.clientX - rect.left) / rect.width;
-      const py = (e.clientY - rect.top) / rect.height;
-      targetRy = (px - 0.5) * 9;
-      targetRx = (0.5 - py) * 7;
-
-      if (sheen) {
-        sheen.style.setProperty('--sx', `${(px * 100).toFixed(1)}%`);
-        sheen.style.setProperty('--sy', `${(py * 100).toFixed(1)}%`);
-      }
-      if (!rafTilt) rafTilt = requestAnimationFrame(animateTilt);
-    });
-
-    stage.addEventListener('pointerleave', () => {
-      targetRx = 0;
-      targetRy = 0;
-      if (!rafTilt) rafTilt = requestAnimationFrame(animateTilt);
-    });
-  }
-
-  /* -----------------------------------------------------------
-   * 4. Bento Card Cursor Spotlight
-   * --------------------------------------------------------- */
-  const bentoCards = document.querySelectorAll('.bento-card');
   if (!REDUCED_MOTION) {
-    bentoCards.forEach((card) => {
+    document.querySelectorAll('.spotlight-card').forEach((card) => {
       card.addEventListener('pointermove', (e) => {
         const rect = card.getBoundingClientRect();
         card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
@@ -150,27 +184,18 @@
   const ratioEl = document.getElementById('bench-ratio');
   const aaeReadout = document.getElementById('readout-aae-fps');
   const aaeWrap = document.getElementById('readout-aae-wrap');
-  const aaeMsReadout = document.getElementById('readout-aae-ms');
   const stdReadout = document.getElementById('readout-std-fps');
-  const stdMsReadout = document.getElementById('readout-std-ms');
   const aaeBar = document.getElementById('bar-aae');
   const stdBar = document.getElementById('bar-std');
   const aaeTrackWrap = document.getElementById('aae-track-wrap');
   const aaeGlow = document.getElementById('aae-glow');
-  const statLow1 = document.getElementById('stat-low1');
-  const statGain = document.getElementById('stat-gain');
   const simAaeFpsEl = document.getElementById('sim-aae-fps');
   const simStdFpsEl = document.getElementById('sim-std-fps');
-  const simAaeMsEl = document.getElementById('sim-aae-ms');
-  const simStdMsEl = document.getElementById('sim-std-ms');
 
   function renderBenchUI(animateNumbers) {
     const stdVal = Math.max(10, Math.min(TRACK_FPS, Math.round(stdTargetFps)));
     const rawAae = Math.round(stdVal * activeScenario.ratio * liveNoise);
-    const stdMs = (1000 / stdVal).toFixed(1);
-    const aaeMs = (1000 / Math.max(1, rawAae)).toFixed(1);
     const ratioStr = activeScenario.ratio.toFixed(1).replace('.', ',');
-    const low1 = Math.round(rawAae * 0.86);
 
     const overloaded = rawAae > TRACK_FPS;
     const overload = Math.max(0, Math.min(1, (rawAae - TRACK_FPS) / (PEAK_FPS - TRACK_FPS)));
@@ -189,16 +214,8 @@
     if (ratioEl) ratioEl.textContent = `${ratioStr}\u00D7`;
     if (aaeReadout) aaeReadout.textContent = String(shownAae);
     if (stdReadout) stdReadout.textContent = String(shownStd);
-    if (aaeMsReadout) aaeMsReadout.textContent = `${aaeMs} ms kare s\u00FCresi \u00B7 Immediate`;
-    if (stdMsReadout) stdMsReadout.textContent = `${stdMs} ms kare s\u00FCresi \u00B7 JVM`;
-
     if (simAaeFpsEl) simAaeFpsEl.textContent = `${shownAae} FPS`;
     if (simStdFpsEl) simStdFpsEl.textContent = `${shownStd} FPS`;
-    if (simAaeMsEl) simAaeMsEl.textContent = `${aaeMs} ms`;
-    if (simStdMsEl) simStdMsEl.textContent = `${stdMs} ms`;
-
-    if (statLow1) statLow1.innerHTML = `<span>${low1}</span> FPS`;
-    if (statGain) statGain.innerHTML = `<span>${ratioStr}\u00D7</span>`;
 
     const aaePct = Math.min(100, (rawAae / TRACK_FPS) * 100);
     const stdPct = Math.min(100, (stdVal / TRACK_FPS) * 100);
@@ -236,7 +253,6 @@
     renderBenchUI(false);
   }
 
-  // Scenario preset tabs
   document.querySelectorAll('.scenario-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       const key = btn.getAttribute('data-scenario');
@@ -254,7 +270,6 @@
     });
   });
 
-  // Gentle live FPS breathing jitter (Horizon-style)
   if (!REDUCED_MOTION) {
     window.setInterval(() => {
       if (document.hidden) return;
@@ -263,7 +278,7 @@
     }, 550);
   }
 
-  // Live Split-View Dual-Motion & Frame-Time Sparkline Canvas
+  // Live Split-View Dual-Motion Canvas
   const simViewport = document.getElementById('sim-viewport');
   const simCanvas = document.getElementById('motion-sim-canvas');
   const simDivider = document.getElementById('sim-divider');
@@ -296,7 +311,7 @@
       try {
         simViewport.releasePointerCapture(e.pointerId);
       } catch {
-        // ignore if already released
+        // ignore
       }
     };
     simViewport.addEventListener('pointerup', stopSplit);
@@ -317,77 +332,38 @@
       const stdTrace = new Float32Array(TRACE_LEN).fill(16.7);
       let traceTick = 0;
 
-      function drawFrame() {
-        if (!sw || !sh) return;
-        const splitX = sw * splitPct;
-
-        // Left clip: AAE Rust & Vulkan
-        sCtx.save();
-        sCtx.beginPath();
-        sCtx.rect(0, 0, splitX, sh);
-        sCtx.clip();
-        drawVoxelScene(smoothPhase, true);
-        sCtx.restore();
-
-        // Right clip: Standart Java
-        sCtx.save();
-        sCtx.beginPath();
-        sCtx.rect(splitX, 0, sw - splitX, sh);
-        sCtx.clip();
-        drawVoxelScene(steppedPhase, false);
-        sCtx.restore();
-      }
-
-      function resizeSim() {
-        const rect = simViewport.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        sw = Math.max(320, Math.round(rect.width));
-        sh = Math.max(360, Math.round(rect.height));
-        simCanvas.width = Math.floor(sw * dpr);
-        simCanvas.height = Math.floor(sh * dpr);
-        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawFrame();
-      }
-      window.addEventListener('resize', resizeSim, { passive: true });
-      if ('ResizeObserver' in window) {
-        new ResizeObserver(resizeSim).observe(simViewport);
-      }
-
       function drawIsoCube(cx, cy, s, isAae) {
         const h = s * 0.56;
         const w = s * 0.88;
-        // Top face
+
         sCtx.beginPath();
         sCtx.moveTo(cx, cy - h);
         sCtx.lineTo(cx + w * 0.5, cy - h * 0.45);
         sCtx.lineTo(cx, cy + h * 0.1);
         sCtx.lineTo(cx - w * 0.5, cy - h * 0.45);
         sCtx.closePath();
-        sCtx.fillStyle = isAae ? 'rgba(34, 211, 238, 0.48)' : 'rgba(148, 163, 184, 0.28)';
+        sCtx.fillStyle = isAae ? 'rgba(34, 211, 238, 0.5)' : 'rgba(148, 163, 184, 0.28)';
         sCtx.fill();
 
-        // Left face
         sCtx.beginPath();
         sCtx.moveTo(cx - w * 0.5, cy - h * 0.45);
         sCtx.lineTo(cx, cy + h * 0.1);
         sCtx.lineTo(cx, cy + h * 0.85);
         sCtx.lineTo(cx - w * 0.5, cy + h * 0.3);
         sCtx.closePath();
-        sCtx.fillStyle = isAae ? 'rgba(124, 58, 237, 0.58)' : 'rgba(100, 116, 139, 0.26)';
+        sCtx.fillStyle = isAae ? 'rgba(124, 58, 237, 0.6)' : 'rgba(100, 116, 139, 0.26)';
         sCtx.fill();
 
-        // Right face
         sCtx.beginPath();
         sCtx.moveTo(cx + w * 0.5, cy - h * 0.45);
         sCtx.lineTo(cx, cy + h * 0.1);
         sCtx.lineTo(cx, cy + h * 0.85);
         sCtx.lineTo(cx + w * 0.5, cy + h * 0.3);
         sCtx.closePath();
-        sCtx.fillStyle = isAae ? 'rgba(79, 70, 229, 0.42)' : 'rgba(71, 85, 105, 0.22)';
+        sCtx.fillStyle = isAae ? 'rgba(79, 70, 229, 0.44)' : 'rgba(71, 85, 105, 0.22)';
         sCtx.fill();
 
-        // Crisp wireframe rim
-        sCtx.strokeStyle = isAae ? 'rgba(103, 232, 249, 0.78)' : 'rgba(203, 213, 225, 0.34)';
+        sCtx.strokeStyle = isAae ? 'rgba(103, 232, 249, 0.8)' : 'rgba(203, 213, 225, 0.34)';
         sCtx.lineWidth = 1.1;
         sCtx.beginPath();
         sCtx.moveTo(cx, cy - h);
@@ -404,7 +380,6 @@
         const horizonY = sh * 0.43;
         const groundH = sh * 0.31;
 
-        // Atmospheric horizon sky
         const sky = sCtx.createLinearGradient(0, 0, 0, horizonY + groundH);
         if (isAae) {
           sky.addColorStop(0, '#0a1026');
@@ -418,10 +393,9 @@
         sCtx.fillStyle = sky;
         sCtx.fillRect(0, 0, sw, sh);
 
-        // Horizon glow band
         const glow = sCtx.createRadialGradient(sw * 0.5, horizonY, 10, sw * 0.5, horizonY, sw * 0.55);
         if (isAae) {
-          glow.addColorStop(0, 'rgba(34, 211, 238, 0.22)');
+          glow.addColorStop(0, 'rgba(34, 211, 238, 0.24)');
           glow.addColorStop(0.5, 'rgba(139, 92, 246, 0.14)');
           glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         } else {
@@ -431,7 +405,6 @@
         sCtx.fillStyle = glow;
         sCtx.fillRect(0, 0, sw, horizonY + groundH);
 
-        // Perspective terrain grid
         sCtx.save();
         sCtx.strokeStyle = isAae ? 'rgba(34, 211, 238, 0.28)' : 'rgba(148, 163, 184, 0.18)';
         sCtx.lineWidth = 1;
@@ -455,7 +428,6 @@
           sCtx.stroke();
         }
 
-        // Gliding 3D isometric voxel cubes
         const blocks = [
           { offset: 0.08, y: 0.36, size: 38, speed: 1.0 },
           { offset: 0.34, y: 0.27, size: 28, speed: 0.78 },
@@ -472,10 +444,10 @@
         }
         sCtx.restore();
 
-        // Bottom Frame-Time Sparkline Area
+        // Bottom Smoothness Trace
         const chartTop = sh * 0.74;
         const chartH = sh - chartTop - 12;
-        sCtx.fillStyle = 'rgba(6, 8, 15, 0.9)';
+        sCtx.fillStyle = 'rgba(5, 7, 14, 0.9)';
         sCtx.fillRect(0, chartTop - 6, sw, sh - chartTop + 6);
 
         sCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
@@ -485,9 +457,8 @@
         sCtx.lineTo(sw, chartTop - 6);
         sCtx.stroke();
 
-        // 16.6ms (60 FPS) reference line
         const y60 = chartTop + chartH - (16.6 / 52) * chartH;
-        sCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        sCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
         sCtx.setLineDash([4, 4]);
         sCtx.beginPath();
         sCtx.moveTo(0, y60);
@@ -495,9 +466,9 @@
         sCtx.stroke();
         sCtx.setLineDash([]);
 
-        sCtx.fillStyle = 'rgba(148, 163, 184, 0.65)';
-        sCtx.font = '500 10px "JetBrains Mono", monospace';
-        sCtx.fillText('16.6 ms (60 FPS)', 12, y60 - 5);
+        sCtx.fillStyle = 'rgba(161, 172, 194, 0.72)';
+        sCtx.font = '500 10px "Inter", sans-serif';
+        sCtx.fillText(isAae ? 'Ak\u0131c\u0131 (Tak\u0131lma yok)' : 'Tak\u0131lma anlar\u0131', isAae ? 14 : sw - 92, chartTop + 10);
 
         const trace = isAae ? aaeTrace : stdTrace;
         sCtx.beginPath();
@@ -527,6 +498,41 @@
         sCtx.fill();
       }
 
+      function drawFrame() {
+        if (!sw || !sh) return;
+        const splitX = sw * splitPct;
+
+        sCtx.save();
+        sCtx.beginPath();
+        sCtx.rect(0, 0, splitX, sh);
+        sCtx.clip();
+        drawVoxelScene(smoothPhase, true);
+        sCtx.restore();
+
+        sCtx.save();
+        sCtx.beginPath();
+        sCtx.rect(splitX, 0, sw - splitX, sh);
+        sCtx.clip();
+        drawVoxelScene(steppedPhase, false);
+        sCtx.restore();
+      }
+
+      function resizeSim() {
+        const rect = simViewport.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        sw = Math.max(320, Math.round(rect.width));
+        sh = Math.max(360, Math.round(rect.height));
+        simCanvas.width = Math.floor(sw * dpr);
+        simCanvas.height = Math.floor(sh * dpr);
+        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawFrame();
+      }
+
+      window.addEventListener('resize', resizeSim, { passive: true });
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(resizeSim).observe(simViewport);
+      }
+
       function tickSim(now) {
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
@@ -534,7 +540,6 @@
         if (!document.hidden) {
           smoothPhase += dt;
 
-          // Simulate lower FPS + occasional GC micro-stutter on right half
           const simStdRate = Math.max(12, Math.min(42, stdTargetFps * 0.45));
           const stepInterval = 1 / simStdRate;
           if (stutterHold > 0) {
@@ -561,7 +566,7 @@
 
             const baseStdMs = 1000 / Math.max(15, stdTargetFps);
             const spike = Math.random() < activeScenario.stutterChance ? activeScenario.stutterMs * (0.65 + Math.random() * 0.5) : 0;
-            stdTrace[TRACE_LEN - 1] = Math.min(54, baseStdMs + (Math.random() - 0.5) * 3.2 + spike);
+            stdTrace[TRACE_LEN - 1] = Math.min(50, baseStdMs + (Math.random() - 0.5) * 3.2 + spike);
           }
 
           drawFrame();
@@ -572,7 +577,6 @@
         }
       }
 
-      // Render one initial populated trace so even static/reduced-motion looks rich
       for (let i = 0; i < TRACE_LEN; i++) {
         aaeTrace[i] = 3.6 + Math.sin(i * 0.35) * 0.45;
         const spike = i % 19 === 0 ? 22 : i % 31 === 0 ? 15 : 0;
@@ -588,7 +592,7 @@
   }
 
   /* -----------------------------------------------------------
-   * 6. Subtle Ambient Starfield / Mesh Canvas
+   * 6. Subtle Ambient Starfield Canvas
    * --------------------------------------------------------- */
   const canvas = document.getElementById('ambient-canvas');
   if (canvas && !REDUCED_MOTION) {
@@ -609,15 +613,15 @@
         canvas.height = Math.floor(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(54, Math.max(24, Math.floor((width * height) / 36000)));
+        const count = Math.min(48, Math.max(22, Math.floor((width * height) / 40000)));
         particles = Array.from({ length: count }, (_, i) => ({
           x: Math.random() * width,
           y: Math.random() * height,
-          r: 0.7 + Math.random() * 1.35,
-          vx: (Math.random() - 0.5) * 0.14,
-          vy: (Math.random() - 0.5) * 0.14,
-          alpha: 0.12 + Math.random() * 0.3,
-          hue: i % 3 === 0 ? '34, 211, 238' : i % 3 === 1 ? '167, 139, 250' : '226, 232, 240'
+          r: 0.7 + Math.random() * 1.3,
+          vx: (Math.random() - 0.5) * 0.13,
+          vy: (Math.random() - 0.5) * 0.13,
+          alpha: 0.1 + Math.random() * 0.28,
+          hue: i % 3 === 0 ? '34, 211, 238' : i % 3 === 1 ? '177, 151, 252' : '226, 232, 240'
         }));
       }
 
@@ -632,30 +636,26 @@
       );
 
       function render() {
-        if (document.hidden) {
-          rafId = requestAnimationFrame(render);
-          return;
+        if (!document.hidden) {
+          ctx.clearRect(0, 0, width, height);
+          const shiftX = (pointerX - 0.5) * 14;
+          const shiftY = (pointerY - 0.5) * 10;
+
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < -10) p.x = width + 10;
+            if (p.x > width + 10) p.x = -10;
+            if (p.y < -10) p.y = height + 10;
+            if (p.y > height + 10) p.y = -10;
+
+            ctx.beginPath();
+            ctx.arc(p.x + shiftX * (p.r * 0.4), p.y + shiftY * (p.r * 0.4), p.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${p.hue}, ${p.alpha})`;
+            ctx.fill();
+          }
         }
-        ctx.clearRect(0, 0, width, height);
-
-        const shiftX = (pointerX - 0.5) * 16;
-        const shiftY = (pointerY - 0.5) * 12;
-
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          if (p.x < -10) p.x = width + 10;
-          if (p.x > width + 10) p.x = -10;
-          if (p.y < -10) p.y = height + 10;
-          if (p.y > height + 10) p.y = -10;
-
-          ctx.beginPath();
-          ctx.arc(p.x + shiftX * (p.r * 0.4), p.y + shiftY * (p.r * 0.4), p.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${p.hue}, ${p.alpha})`;
-          ctx.fill();
-        }
-
         rafId = requestAnimationFrame(render);
       }
 
@@ -668,29 +668,8 @@
   }
 
   /* -----------------------------------------------------------
-   * 7. Live GitHub Releases API Integration & SHA-256 Copy
+   * 7. Live GitHub Releases Integration (Silent Auto-Link)
    * --------------------------------------------------------- */
-  let shaCopyPayload = '';
-
-  function formatBytes(bytes) {
-    if (!bytes || Number.isNaN(bytes)) return '';
-    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    return `${Math.round(bytes / 1024)} KB`;
-  }
-
-  function formatDateTR(iso) {
-    if (!iso) return '';
-    try {
-      return new Intl.DateTimeFormat('tr-TR', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      }).format(new Date(iso));
-    } catch {
-      return iso.slice(0, 10);
-    }
-  }
-
   async function loadLatestRelease() {
     try {
       const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
@@ -698,150 +677,34 @@
       });
       if (!res.ok) return;
       const release = await res.json();
-      const tag = release.tag_name || 'v6.0.0';
-      const releaseUrl = release.html_url || `https://github.com/${REPO}/releases/latest`;
-      const dateStr = formatDateTR(release.published_at);
+      const tag = release.tag_name || 'v7.0.0';
       const assets = Array.isArray(release.assets) ? release.assets : [];
 
       const exeAsset = assets.find((a) => /^AAE-Launcher\.exe$/i.test(a.name));
       const setupAsset = assets.find((a) => /Setup.*\.exe$/i.test(a.name));
       const shaAsset = assets.find((a) => /SHA256SUMS\.txt$/i.test(a.name));
-
       const primaryAsset = setupAsset || exeAsset;
 
-      const setText = (id, value) => {
-        const el = document.getElementById(id);
-        if (el && value) el.textContent = value;
-      };
+      const navVer = document.getElementById('nav-ver');
+      if (navVer) navVer.textContent = tag;
 
-      setText('nav-ver', tag);
-      setText('hero-ver-text', `S\u00FCr\u00FCm ${tag} yay\u0131nda`);
-      setText('dl-ver-badge', tag);
-      if (dateStr) setText('dl-date-badge', dateStr);
+      const heroVer = document.getElementById('hero-ver-text');
+      if (heroVer) heroVer.textContent = `${tag} \u00B7 Windows 10 & 11`;
 
-      const heroPill = document.getElementById('hero-release-pill');
-      if (heroPill) heroPill.href = releaseUrl;
-
-      const heroBtn = document.getElementById('hero-download-btn');
-      const heroMeta = document.getElementById('hero-download-meta');
-      if (primaryAsset && heroBtn) {
-        heroBtn.href = primaryAsset.browser_download_url;
-        if (heroMeta) heroMeta.textContent = formatBytes(primaryAsset.size);
+      if (primaryAsset) {
+        const heroBtn = document.getElementById('hero-download-btn');
+        const dlBtn = document.getElementById('primary-dl-btn');
+        if (heroBtn) heroBtn.href = primaryAsset.browser_download_url;
+        if (dlBtn) dlBtn.href = primaryAsset.browser_download_url;
       }
 
-      const primaryCardTitle = document.getElementById('primary-dl-title');
-      const primaryCardDesc = document.getElementById('primary-dl-desc');
-      const primaryCardSize = document.getElementById('primary-dl-size');
-      const primaryCardBtn = document.getElementById('primary-dl-btn');
-      const primaryCardBtnLabel = document.getElementById('primary-dl-btn-label');
-
-      if (setupAsset) {
-        if (primaryCardTitle) primaryCardTitle.textContent = 'Tam Kurulum Paketi';
-        if (primaryCardDesc) {
-          primaryCardDesc.textContent =
-            'AAE Launcher, Rust Vulkan 26.3 motoru ve k\u0131sayollar tek kurulum sihirbaz\u0131nda.';
-        }
-        if (primaryCardSize) primaryCardSize.textContent = formatBytes(setupAsset.size);
-        if (primaryCardBtn) primaryCardBtn.href = setupAsset.browser_download_url;
-        if (primaryCardBtnLabel) primaryCardBtnLabel.textContent = `${setupAsset.name} \u0130ndir`;
-      } else if (exeAsset) {
-        if (primaryCardTitle) primaryCardTitle.textContent = 'Windows Ba\u015Flat\u0131c\u0131';
-        if (primaryCardDesc) {
-          primaryCardDesc.textContent =
-            'Kurulum gerektirmeyen tek dosya ba\u015Flat\u0131c\u0131. Oyun motoru, Java \u00E7al\u0131\u015Fma zamanlar\u0131 ve g\u00FCncellemeler uygulama i\u00E7inden y\u00F6netilir.';
-        }
-        if (primaryCardSize) primaryCardSize.textContent = formatBytes(exeAsset.size);
-        if (primaryCardBtn) primaryCardBtn.href = exeAsset.browser_download_url;
-        if (primaryCardBtnLabel) primaryCardBtnLabel.textContent = `${exeAsset.name} \u0130ndir`;
-      }
-
-      // Secondary card asset list
-      const secondaryBtn = document.getElementById('secondary-dl-btn');
-      const secondaryBtnLabel = document.getElementById('secondary-dl-btn-label');
-      if (setupAsset && exeAsset && secondaryBtn) {
-        secondaryBtn.href = exeAsset.browser_download_url;
-        if (secondaryBtnLabel) secondaryBtnLabel.textContent = `${exeAsset.name} (${formatBytes(exeAsset.size)})`;
-      } else if (secondaryBtn) {
-        secondaryBtn.href = releaseUrl;
-      }
-
-      const fileList = document.getElementById('release-file-list');
-      if (fileList && assets.length > 0) {
-        fileList.innerHTML = '';
-        assets.slice(0, 4).forEach((asset) => {
-          const li = document.createElement('li');
-          const a = document.createElement('a');
-          a.href = asset.browser_download_url;
-          a.textContent = asset.name;
-          const sz = document.createElement('span');
-          sz.textContent = formatBytes(asset.size);
-          li.append(a, sz);
-          fileList.appendChild(li);
-        });
-      }
-
-      // Changelog link & summary
-      const changelogLink = document.getElementById('changelog-link');
-      if (changelogLink) changelogLink.href = releaseUrl;
-
-      const changelogSummary = document.getElementById('changelog-summary');
-      if (changelogSummary) {
-        const cleanBody = (release.body || '')
-          .replace(/\*\*/g, '')
-          .replace(/https?:\/\/\S+/g, '')
-          .replace(/^Full Changelog\s*:?\s*/i, '')
-          .trim();
-        if (cleanBody.length > 18 && cleanBody.length < 180) {
-          changelogSummary.textContent = cleanBody;
-        } else {
-          changelogSummary.textContent = `${tag} derlemesi GitHub Actions \u00FCzerinden kaynak koddan otomatik \u00FCretildi.`;
-        }
-      }
-
-      // SHA-256 verification link & raw value
-      const shaLink = document.getElementById('sha-file-link');
-      const shaVal = document.getElementById('sha-value');
       if (shaAsset) {
-        if (shaLink) shaLink.href = shaAsset.browser_download_url;
-        shaCopyPayload = shaAsset.browser_download_url;
-        if (shaVal) shaVal.textContent = `SHA256SUMS.txt (${tag}) \u00B7 GitHub Releases do\u011Frulama dosyas\u0131 haz\u0131r`;
-
-        // Try reading manifest.json from raw main branch for direct hash display (CORS-friendly)
-        try {
-          const mRes = await fetch(`https://raw.githubusercontent.com/${REPO}/main/manifest.json`);
-          if (mRes.ok) {
-            const manifest = await mRes.json();
-            const hash = manifest.sha256 || manifest.launcher_sha256 || (manifest.files && manifest.files['AAE-Launcher.exe']);
-            if (typeof hash === 'string' && hash.length >= 32) {
-              shaCopyPayload = hash;
-              if (shaVal) shaVal.textContent = hash;
-            }
-          }
-        } catch {
-          // Keep release SHA256SUMS link fallback
-        }
+        const footerSha = document.getElementById('footer-sha-link');
+        if (footerSha) footerSha.href = shaAsset.browser_download_url;
       }
     } catch {
-      // Graceful offline fallback already rendered in HTML
+      // Static links already point to /releases/latest
     }
-  }
-
-  const copyShaBtn = document.getElementById('copy-sha-btn');
-  if (copyShaBtn) {
-    copyShaBtn.addEventListener('click', async () => {
-      const fallback = document.getElementById('sha-value')?.textContent || '';
-      const payload = shaCopyPayload || fallback;
-      try {
-        await navigator.clipboard.writeText(payload);
-        const orig = copyShaBtn.textContent;
-        copyShaBtn.textContent = 'Kopyaland\u0131';
-        setTimeout(() => {
-          copyShaBtn.textContent = orig;
-        }, 1800);
-      } catch {
-        // Ignore clipboard errors in non-secure file:// context
-      }
-    });
   }
 
   loadLatestRelease();
