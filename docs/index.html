@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AAE Launcher — Minecraft'ın en akıcı hali</title>
-  <meta name="description" content="İndir, aç ve oyna. Yüksek FPS, düşük ping, ücretsiz skin ve tüm Minecraft sürümleri tek uygulamada." />
+  <meta name="description" content="İndir, aç ve oyna. Yüksek FPS, düşük ping, 3D skin ve pelerin, canlı sunucu listesi ve tüm Minecraft sürümleri tek uygulamada." />
   <meta name="theme-color" content="#05070e" />
   <link rel="icon" href="favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=72" />
+  <link rel="stylesheet" href="styles.css?v=80" />
 </head>
 <body>
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
@@ -28,14 +28,15 @@
       <a class="brand" href="#">
         <img class="brand-mark" src="AAE-Logo.png" alt="AAE Launcher" width="32" height="32" />
         <span class="brand-name">AAE Launcher</span>
-        <span class="version-chip" id="nav-ver">v7.1.0</span>
+        <span class="version-chip" id="nav-ver">v8.0.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Ana gezinme">
         <a href="#kesfet">Keşfet</a>
         <a href="#akicilik">Akıcılık</a>
-        <a href="#ozellikler">Özellikler</a>
-        <a href="#yenilikler">Yenilikler</a>
+        <a href="#skin-onizleyici">3D Skin</a>
+        <a href="#fps-hesapla">FPS Hesapla</a>
+        <a href="#sunucular">Sunucular</a>
         <a href="#sss">SSS</a>
       </nav>
 
@@ -61,8 +62,9 @@
     <nav aria-label="Mobil gezinme">
       <a href="#kesfet">Keşfet</a>
       <a href="#akicilik">Akıcılık</a>
-      <a href="#ozellikler">Özellikler</a>
-      <a href="#yenilikler">Yenilikler</a>
+      <a href="#skin-onizleyici">3D Skin</a>
+      <a href="#fps-hesapla">FPS Hesapla</a>
+      <a href="#sunucular">Sunucular</a>
       <a href="#sss">SSS</a>
       <a href="indir.html">Ücretsiz İndir</a>
     </nav>
@@ -74,7 +76,7 @@
       <div class="container">
         <a class="release-pill reveal" id="hero-release-pill" href="indir.html" style="--delay: 0ms;">
           <span class="pulse-dot" aria-hidden="true"></span>
-          <span id="hero-ver-text">v7.1.0 · Windows 10 &amp; 11</span>
+          <span id="hero-ver-text">v8.0.0 · Windows 10 &amp; 11</span>
         </a>
 
         <h1 class="hero-title reveal" style="--delay: 70ms;">
@@ -82,7 +84,7 @@
         </h1>
 
         <p class="hero-lead reveal" style="--delay: 140ms;">
-          İndir, aç ve oyna. Yüksek FPS, düşük ping ve tüm sürümler tek uygulamada.
+          İndir, aç ve oyna. Yüksek FPS, düşük ping, 3D skin ve tüm sürümler tek uygulamada.
         </p>
 
         <div class="hero-cta-wrap reveal" style="--delay: 200ms;">
@@ -105,7 +107,7 @@
               <div class="preview-sheen" id="preview-sheen" aria-hidden="true"></div>
               <div class="preview-inner">
                 <img
-                  src="launcher-preview.png"
+                  src="launcher-preview.png?v=80"
                   alt="AAE Launcher ana ekranı"
                   width="1200"
                   height="730"
@@ -130,12 +132,11 @@
         <span class="marquee-pill"><i class="marquee-dot"></i>1.16.5</span>
         <span class="marquee-pill"><i class="marquee-dot"></i>1.12.2</span>
         <span class="marquee-pill"><i class="marquee-dot"></i>1.8.9</span>
-        <span class="marquee-pill is-accent"><i class="marquee-dot"></i>Sodium</span>
-        <span class="marquee-pill"><i class="marquee-dot"></i>Lithium</span>
+        <span class="marquee-pill is-accent"><i class="marquee-dot"></i>Hazır Mod Paketleri</span>
+        <span class="marquee-pill"><i class="marquee-dot"></i>3D Skin &amp; Pelerin</span>
         <span class="marquee-pill"><i class="marquee-dot"></i>Shader</span>
-        <span class="marquee-pill"><i class="marquee-dot"></i>e4mc</span>
-        <span class="marquee-pill is-accent"><i class="marquee-dot"></i>Skin &amp; Pelerin</span>
-        <!-- Seamless duplicate for infinite loop -->
+        <span class="marquee-pill is-accent"><i class="marquee-dot"></i>Özel Arka Plan</span>
+        <!-- Seamless duplicate -->
         <span class="marquee-pill is-accent" aria-hidden="true"><i class="marquee-dot"></i>AAE 26.3</span>
         <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.21.4</span>
         <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.21.1</span>
@@ -145,11 +146,10 @@
         <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.16.5</span>
         <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.12.2</span>
         <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>1.8.9</span>
-        <span class="marquee-pill is-accent" aria-hidden="true"><i class="marquee-dot"></i>Sodium</span>
-        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>Lithium</span>
+        <span class="marquee-pill is-accent" aria-hidden="true"><i class="marquee-dot"></i>Hazır Mod Paketleri</span>
+        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>3D Skin &amp; Pelerin</span>
         <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>Shader</span>
-        <span class="marquee-pill" aria-hidden="true"><i class="marquee-dot"></i>e4mc</span>
-        <span class="marquee-pill is-accent" aria-hidden="true"><i class="marquee-dot"></i>Skin &amp; Pelerin</span>
+        <span class="marquee-pill is-accent" aria-hidden="true"><i class="marquee-dot"></i>Özel Arka Plan</span>
       </div>
     </div>
 
@@ -166,13 +166,13 @@
           <button class="tour-tab is-active" type="button" role="tab" aria-selected="true" data-tour="home">Ana Sayfa</button>
           <button class="tour-tab" type="button" role="tab" aria-selected="false" data-tour="versions">Sürümler</button>
           <button class="tour-tab" type="button" role="tab" aria-selected="false" data-tour="servers">Sunucular</button>
-          <button class="tour-tab" type="button" role="tab" aria-selected="false" data-tour="wardrobe">Skin &amp; Pelerin</button>
+          <button class="tour-tab" type="button" role="tab" aria-selected="false" data-tour="wardrobe">3D Skin &amp; Pelerin</button>
           <button class="tour-tab" type="button" role="tab" aria-selected="false" data-tour="store">Modlar</button>
         </div>
 
         <div class="tour-stage reveal" style="--delay: 110ms;">
           <div class="tour-screen">
-            <img id="tour-img" src="launcher-preview.png" alt="AAE Launcher Ana Sayfa" loading="eager" />
+            <img id="tour-img" src="launcher-preview.png?v=80" alt="AAE Launcher Ana Sayfa" loading="eager" />
           </div>
           <div class="tour-caption">
             <span class="tour-caption-title" id="tour-title">Ana Sayfa</span>
@@ -182,7 +182,7 @@
       </div>
     </section>
 
-    <!-- 3. Live Smoothness & FPS Comparison -->
+    <!-- 3. Live Smoothness & Launch Speed Race -->
     <section class="section section-divider" id="akicilik">
       <div class="container">
         <div class="perf-head-row reveal">
@@ -290,10 +290,254 @@
             </p>
           </div>
         </div>
+
+        <!-- Interactive Launch Speed Race -->
+        <div class="race-card reveal" id="acilis-hizi" style="--delay: 120ms;">
+          <div class="race-head">
+            <div>
+              <h3 class="race-title">Açılış Hızı Yarışı</h3>
+              <p class="race-sub">Oyna düğmesine bastıktan sonra oyunun açılma süresi.</p>
+            </div>
+            <button class="btn-replay" id="race-replay-btn" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span>Tekrar Yarıştır</span>
+            </button>
+          </div>
+
+          <div class="race-tracks">
+            <div>
+              <div class="race-row-head">
+                <span class="race-label">
+                  <span>AAE Launcher</span>
+                  <span class="race-status-pill" id="race-aae-done">Hazır</span>
+                </span>
+                <span class="race-clock" id="race-aae-time">0.0 sn</span>
+              </div>
+              <div class="race-bar-track">
+                <div class="race-bar-fill race-bar-aae" id="race-aae-bar"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="race-row-head">
+                <span class="race-label is-muted">
+                  <span>Normal Başlatıcı</span>
+                  <span class="race-status-pill" id="race-std-done" style="background: rgba(148,163,184,0.14); color: var(--text-secondary); border-color: var(--border);">Açıldı</span>
+                </span>
+                <span class="race-clock is-muted" id="race-std-time">0.0 sn</span>
+              </div>
+              <div class="race-bar-track">
+                <div class="race-bar-fill race-bar-std" id="race-std-bar"></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- 4. Concise Feature Cards -->
+    <!-- 4. Interactive 3D Skin & Cape Previewer -->
+    <section class="section section-divider" id="skin-onizleyici">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">3D Önizleme</span>
+          <h2 class="section-title">Skinini ve pelerinini <span class="text-gradient">canlı dene.</span></h2>
+          <p class="section-lead">Bir kullanıcı adı yaz veya kendi skin dosyanı sürükle, karakterini 360 derece döndürerek gör.</p>
+        </div>
+
+        <div class="skin-studio reveal" style="--delay: 80ms;">
+          <div class="skin-stage-card">
+            <canvas id="skin3d-canvas" width="420" height="360" aria-label="3D Minecraft karakter önizleme"></canvas>
+            <span class="skin-stage-hint">Döndürmek için sürükle</span>
+          </div>
+
+          <div class="skin-controls-card">
+            <div>
+              <label class="control-group-label" for="skin-username">Minecraft Kullanıcı Adı</label>
+              <div class="skin-search-row">
+                <input class="skin-input" id="skin-username" type="text" placeholder="Örn: Notch, Dream, Technoblade..." autocomplete="off" />
+                <button class="btn-skin-fetch" id="skin-fetch-btn" type="button">Skini Getir</button>
+              </div>
+            </div>
+
+            <div>
+              <span class="control-group-label">Kendi Skin Dosyanı Yükle</span>
+              <div class="skin-dropzone" id="skin-dropzone">
+                <input type="file" id="skin-file-input" accept="image/png" aria-label="Skin PNG dosyası seç" />
+                <div class="skin-dropzone-title">PNG dosyasını buraya sürükle veya tıkla</div>
+                <div class="skin-dropzone-sub">Bilgisayarından herhangi bir Minecraft skini seçebilirsin.</div>
+              </div>
+            </div>
+
+            <div>
+              <span class="control-group-label">Görünüm ve Hareket</span>
+              <div class="skin-toggles-row">
+                <div class="pill-switch-group" role="group" aria-label="Karakter hareketi">
+                  <button class="pill-switch-btn is-active" type="button" data-anim="walk">Yürü</button>
+                  <button class="pill-switch-btn" type="button" data-anim="run">Koş</button>
+                  <button class="pill-switch-btn" type="button" data-anim="idle">Dur</button>
+                </div>
+
+                <button class="cape-toggle-btn is-on" id="cape-toggle-btn" type="button" aria-pressed="true">
+                  <span class="cape-dot" aria-hidden="true"></span>
+                  <span>AAE Pelerini</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="skin-status-msg" id="skin-status-msg">Hazır · AAE Pelerini aktif.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Interactive "Bilgisayarına Göre Tahmini FPS" Calculator -->
+    <section class="section section-divider" id="fps-hesapla">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">FPS Hesaplayıcı</span>
+          <h2 class="section-title">Bilgisayarına göre <span class="text-gradient">tahmini FPS.</span></h2>
+          <p class="section-lead">Bilgisayarını seç, AAE Launcher ile ortalama ne kadar akıcılık alacağını ve en uygun ayarı gör.</p>
+        </div>
+
+        <div class="calc-layout reveal" style="--delay: 80ms;">
+          <div class="calc-inputs-card">
+            <div>
+              <span class="control-group-label">Bilgisayar Tipi / Ekran Kartı</span>
+              <div class="calc-pill-grid" id="calc-gpu-group">
+                <button class="calc-choice" type="button" data-gpu="low">
+                  Eski Laptop / Dahili Kart
+                  <small>Intel HD, UHD, Vega</small>
+                </button>
+                <button class="calc-choice is-active" type="button" data-gpu="mid">
+                  Orta Seviye Laptop
+                  <small>GT / MX serisi</small>
+                </button>
+                <button class="calc-choice" type="button" data-gpu="gtx">
+                  Oyuncu PC
+                  <small>GTX 1050 / 1650 / RX 570</small>
+                </button>
+                <button class="calc-choice" type="button" data-gpu="rtx">
+                  Güçlü PC
+                  <small>RTX 3060 ve üzeri</small>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <span class="control-group-label">RAM Miktarı</span>
+              <div class="calc-ram-grid" id="calc-ram-group">
+                <button class="calc-choice" type="button" data-ram="4">4 GB</button>
+                <button class="calc-choice is-active" type="button" data-ram="8">8 GB</button>
+                <button class="calc-choice" type="button" data-ram="16">16 GB+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="calc-result-card">
+            <div class="calc-compare-row">
+              <div class="calc-metric-box">
+                <div class="calc-metric-label">Normal Minecraft</div>
+                <div class="calc-metric-num"><span id="calc-std-fps">55</span><span class="calc-metric-unit" style="color: var(--text-muted);">FPS</span></div>
+              </div>
+              <div class="calc-metric-box is-aae">
+                <div class="calc-metric-label">AAE Launcher</div>
+                <div class="calc-metric-num"><span id="calc-aae-fps">245</span><span class="calc-metric-unit">FPS</span></div>
+              </div>
+            </div>
+
+            <div class="calc-preset-banner">
+              <div>
+                <div class="calc-preset-label">Senin için önerilen ayar</div>
+                <div class="calc-preset-name" id="calc-preset-name">Dengeli</div>
+              </div>
+              <span class="version-chip" id="calc-ram-rec">Önerilen: 3 GB RAM</span>
+            </div>
+
+            <button class="btn-copy-preset" id="calc-copy-btn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span id="calc-copy-label">Önerilen Ayarı Kopyala</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Live Server Status & Player Count Board -->
+    <section class="section section-divider" id="sunucular">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Canlı Sunucular</span>
+          <h2 class="section-title">Popüler sunuculara tek tıkla katıl.</h2>
+          <p class="section-lead">Anlık oyuncu sayılarını gör, sunucu adresini kopyala ve hemen oyuna gir.</p>
+        </div>
+
+        <div class="server-grid reveal" id="server-grid" style="--delay: 80ms;">
+          <article class="spotlight-card" data-server-ip="mc.mineberry.org">
+            <div class="spotlight-inner server-card-inner">
+              <div>
+                <div class="server-top">
+                  <span class="server-name">Mineberry</span>
+                  <span class="server-status-badge"><i class="server-status-dot"></i><b class="srv-status-txt">Açık</b></span>
+                </div>
+                <div class="server-ip-text">mc.mineberry.org</div>
+              </div>
+              <div class="server-players"><b class="srv-players">...</b><span>oyuncu</span></div>
+              <button class="btn-copy-ip" type="button" data-copy-ip="mc.mineberry.org">IP Kopyala</button>
+            </div>
+          </article>
+
+          <article class="spotlight-card" data-server-ip="play.pika-network.net">
+            <div class="spotlight-inner server-card-inner">
+              <div>
+                <div class="server-top">
+                  <span class="server-name">PikaNetwork</span>
+                  <span class="server-status-badge"><i class="server-status-dot"></i><b class="srv-status-txt">Açık</b></span>
+                </div>
+                <div class="server-ip-text">play.pika-network.net</div>
+              </div>
+              <div class="server-players"><b class="srv-players">...</b><span>oyuncu</span></div>
+              <button class="btn-copy-ip" type="button" data-copy-ip="play.pika-network.net">IP Kopyala</button>
+            </div>
+          </article>
+
+          <article class="spotlight-card" data-server-ip="play.jartexnetwork.com">
+            <div class="spotlight-inner server-card-inner">
+              <div>
+                <div class="server-top">
+                  <span class="server-name">JartexNetwork</span>
+                  <span class="server-status-badge"><i class="server-status-dot"></i><b class="srv-status-txt">Açık</b></span>
+                </div>
+                <div class="server-ip-text">play.jartexnetwork.com</div>
+              </div>
+              <div class="server-players"><b class="srv-players">...</b><span>oyuncu</span></div>
+              <button class="btn-copy-ip" type="button" data-copy-ip="play.jartexnetwork.com">IP Kopyala</button>
+            </div>
+          </article>
+
+          <article class="spotlight-card" data-server-ip="play.heramc.net">
+            <div class="spotlight-inner server-card-inner">
+              <div>
+                <div class="server-top">
+                  <span class="server-name">HeraMC</span>
+                  <span class="server-status-badge"><i class="server-status-dot"></i><b class="srv-status-txt">Açık</b></span>
+                </div>
+                <div class="server-ip-text">play.heramc.net</div>
+              </div>
+              <div class="server-players"><b class="srv-players">...</b><span>oyuncu</span></div>
+              <button class="btn-copy-ip" type="button" data-copy-ip="play.heramc.net">IP Kopyala</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Concise Feature Cards -->
     <section class="section section-divider" id="ozellikler">
       <div class="container">
         <div class="section-head reveal">
@@ -339,8 +583,8 @@
                   <polyline points="2 12 12 17 22 12" />
                 </svg>
               </div>
-              <h3>Tüm Sürümler Tek Yerde</h3>
-              <p>1.8.9'dan en yeni sürüme tek tıkla geçiş, Java otomatik kurulur.</p>
+              <h3>Hazır Mod Paketleri</h3>
+              <p>Düşük PC, PvP ve Shader paketlerini tek tıkla otomatik kur.</p>
             </div>
           </article>
 
@@ -351,8 +595,8 @@
                   <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23Z" />
                 </svg>
               </div>
-              <h3>Kendi Skinin ve Pelerinin</h3>
-              <p>Sınırsız ücretsiz hesap, özel skin, pelerin ve tek tıkla mod kurulumu.</p>
+              <h3>3D Skin ve Pelerin</h3>
+              <p>Sınırsız ücretsiz hesap, canlı 3D skin önizleme ve özel AAE pelerini.</p>
             </div>
           </article>
 
@@ -387,35 +631,12 @@
       </div>
     </section>
 
-    <!-- 5. 3-Step Visual "Nasıl Başlarsın?" + Download CTA -->
+    <!-- 8. Download CTA -->
     <section class="section section-divider" id="basla">
       <div class="container">
-        <div class="section-head is-centered reveal">
-          <span class="eyebrow">Nasıl Başlarsın?</span>
-          <h2 class="section-title">Saniyeler içinde oyuna gir.</h2>
-          <p class="section-lead">Kurulum sihirbazı veya karmaşık ayarlarla uğraşma.</p>
-        </div>
-
-        <div class="steps-grid reveal" style="--delay: 70ms;">
-          <div class="step-card">
-            <span class="step-badge">1</span>
-            <h3>Ücretsiz İndir</h3>
-            <p>Tek dosyayı bilgisayarına indir ve çift tıklayarak başlatıcıyı aç.</p>
-          </div>
-          <div class="step-card">
-            <span class="step-badge">2</span>
-            <h3>Kullanıcı Adını Yaz</h3>
-            <p>Microsoft hesabı gerekmez. İstediğin adı yaz, skinini seç.</p>
-          </div>
-          <div class="step-card">
-            <span class="step-badge">3</span>
-            <h3>Oyna</h3>
-            <p>Sürümünü seç ve yeşil Oyna düğmesine bas. Gereken her şey hazır gelir.</p>
-          </div>
-        </div>
-
-        <div class="download-card reveal" style="--delay: 120ms;">
-          <h2 class="section-title">Hazırsan hemen başla.</h2>
+        <div class="download-card reveal">
+          <span class="eyebrow">Başla</span>
+          <h2 class="section-title">Hazırsan hemen oyuna gir.</h2>
           <p class="section-lead">
             Ücretsiz, reklamsız ve her zaman güncel.
           </p>
@@ -431,7 +652,7 @@
       </div>
     </section>
 
-    <!-- 6. Live Changelog -->
+    <!-- 9. Live Changelog -->
     <section class="section section-divider" id="yenilikler">
       <div class="container">
         <div class="section-head reveal">
@@ -444,35 +665,35 @@
           <article class="changelog-card">
             <div>
               <div class="changelog-meta">
-                <span class="changelog-tag">v7.0.0</span>
+                <span class="changelog-tag">v8.0.0</span>
                 <span class="changelog-date">Güncel</span>
+              </div>
+              <h3>3D Skin Önizleme ve Hazır Paketler</h3>
+              <p>Başlatıcı içinde canlı 3D dönen karakter ve pelerin, tek tıkla hazır mod paketleri, özel arka plan ve disk temizleyici.</p>
+            </div>
+            <a class="changelog-more" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Detaylar →</a>
+          </article>
+
+          <article class="changelog-card">
+            <div>
+              <div class="changelog-meta">
+                <span class="changelog-tag">v7.1.0</span>
+                <span class="changelog-date">Önceki</span>
+              </div>
+              <h3>Özel İndirme Sayfası ve Canlı Tur</h3>
+              <p>Başlatıcı sekmelerini canlı inceleme, yenilenen akıcılık karşılaştırması ve kolay kurulum rehberi.</p>
+            </div>
+            <a class="changelog-more" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Detaylar →</a>
+          </article>
+
+          <article class="changelog-card">
+            <div>
+              <div class="changelog-meta">
+                <span class="changelog-tag">v7.0.0</span>
+                <span class="changelog-date">Önceki</span>
               </div>
               <h3>Yeni Animasyonlar ve Sade Arayüz</h3>
               <p>Akıcı sekme geçişleri, parlayan Oyna düğmesi ve herkesin anında anlayacağı sadeleştirilmiş Türkçe menüler.</p>
-            </div>
-            <a class="changelog-more" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Detaylar →</a>
-          </article>
-
-          <article class="changelog-card">
-            <div>
-              <div class="changelog-meta">
-                <span class="changelog-tag">v6.2.0</span>
-                <span class="changelog-date">Önceki</span>
-              </div>
-              <h3>Skin ve Zırh Uyumluluğu</h3>
-              <p>Özel skinlerin zırhlardan taşması giderildi, ince ve klasik kol tipleri otomatik algılanıyor.</p>
-            </div>
-            <a class="changelog-more" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Detaylar →</a>
-          </article>
-
-          <article class="changelog-card">
-            <div>
-              <div class="changelog-meta">
-                <span class="changelog-tag">v6.1.0</span>
-                <span class="changelog-date">Önceki</span>
-              </div>
-              <h3>Otomatik Sürüm ve Doku Onarımı</h3>
-              <p>Tüm eski ve yeni Minecraft sürümleri eksik dosya olmadan tek tıkla kurulur ve açılır.</p>
             </div>
             <a class="changelog-more" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Detaylar →</a>
           </article>
@@ -480,7 +701,7 @@
       </div>
     </section>
 
-    <!-- 7. Expanded Beginner FAQ -->
+    <!-- 10. Expanded Beginner FAQ -->
     <section class="section section-divider" id="sss">
       <div class="container">
         <div class="section-head is-centered reveal">
@@ -580,6 +801,7 @@
     </div>
   </footer>
 
-  <script src="app.js?v=72" defer></script>
+  <script src="https://unpkg.com/skinview3d@3.4.1/bundles/skinview3d.bundle.js" defer></script>
+  <script src="app.js?v=80" defer></script>
 </body>
 </html>

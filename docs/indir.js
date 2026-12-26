@@ -12,6 +12,8 @@
   const navVer = document.getElementById('dl-nav-ver');
   const fileMeta = document.getElementById('dl-file-meta');
   const shaLink = document.getElementById('dl-sha-link');
+  const cardBtn = document.getElementById('card-dl-btn');
+  const cardSize = document.getElementById('card-file-size');
 
   function formatBytes(bytes) {
     if (!bytes || Number.isNaN(bytes)) return '';
@@ -52,9 +54,12 @@
         if (primary) {
           downloadUrl = primary.browser_download_url;
           fileName = primary.name;
+          const sz = formatBytes(primary.size);
           if (directBtn) directBtn.href = downloadUrl;
-          if (directLabel) directLabel.textContent = `Hemen \u0130ndir (${formatBytes(primary.size)})`;
-          if (fileMeta) fileMeta.textContent = `${tag} \u00B7 Windows 10 & 11 \u00B7 ${formatBytes(primary.size)}`;
+          if (directLabel) directLabel.textContent = `Hemen \u0130ndir (${sz})`;
+          if (fileMeta) fileMeta.textContent = `${tag} \u00B7 Windows 10 & 11 \u00B7 ${sz}`;
+          if (cardBtn) cardBtn.href = downloadUrl;
+          if (cardSize) cardSize.textContent = sz;
         }
         if (shaAsset && shaLink) {
           shaLink.href = shaAsset.browser_download_url;

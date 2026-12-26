@@ -155,7 +155,7 @@
    * --------------------------------------------------------- */
   const TOUR_VIEWS = {
     home: {
-      img: 'launcher-preview.png',
+      img: 'launcher-preview.png?v=80',
       title: 'Ana Sayfa',
       desc: 'S\u00FCr\u00FCm\u00FCn\u00FC se\u00E7, tek t\u0131kla oyuna gir.'
     },
@@ -170,9 +170,9 @@
       desc: 'Pop\u00FCler sunuculara d\u00FC\u015F\u00FCk ping ile do\u011Frudan ba\u011Flan.'
     },
     wardrobe: {
-      img: 'previews/wardrobe.png',
-      title: 'Skin & Pelerin',
-      desc: 'Kendi skinini ve pelerinini se\u00E7, istedi\u011Fin an de\u011Fi\u015Ftir.'
+      img: 'previews/wardrobe.png?v=80',
+      title: '3D Skin & Pelerin',
+      desc: 'Kendi skinini ve AAE pelerinini 3D d\u00F6nd\u00FCrerek incele, istedi\u011Fin an de\u011Fi\u015Ftir.'
     },
     store: {
       img: 'previews/store.png',
@@ -842,6 +842,442 @@
       // Static fallback already rendered cleanly
     }
   }
+
+  /* -----------------------------------------------------------
+   * 9. Interactive Launch Speed Race ("Açılış Hızı Yarışı")
+   * --------------------------------------------------------- */
+  const raceCard = document.getElementById('acilis-hizi');
+  const raceAaeBar = document.getElementById('race-aae-bar');
+  const raceStdBar = document.getElementById('race-std-bar');
+  const raceAaeTime = document.getElementById('race-aae-time');
+  const raceStdTime = document.getElementById('race-std-time');
+  const raceAaeDone = document.getElementById('race-aae-done');
+  const raceStdDone = document.getElementById('race-std-done');
+  const raceReplayBtn = document.getElementById('race-replay-btn');
+
+  if (raceCard && raceAaeBar && raceStdBar) {
+    const AAE_SEC = 4.0;
+    const STD_SEC = 28.0;
+    const PLAYBACK_SPEED = 4.5; // 28 simulated seconds finish in ~6.2 real seconds
+    let raceRaf = null;
+    let raceStart = 0;
+    let hasAutoStarted = false;
+
+    function runLaunchRace() {
+      if (raceRaf) cancelAnimationFrame(raceRaf);
+      raceStart = performance.now();
+      if (raceAaeDone) raceAaeDone.classList.remove('is-done');
+      if (raceStdDone) raceStdDone.classList.remove('is-done');
+
+      function stepRace(now) {
+        const simSec = ((now - raceStart) / 1000) * PLAYBACK_SPEED;
+        const aaeSec = Math.min(AAE_SEC, simSec);
+        const stdSec = Math.min(STD_SEC, simSec);
+
+        const aaePct = (aaeSec / AAE_SEC) * 100;
+        const stdPct = (stdSec / STD_SEC) * 100;
+
+        raceAaeBar.style.width = `${aaePct.toFixed(1)}%`;
+        raceStdBar.style.width = `${stdPct.toFixed(1)}%`;
+
+        if (raceAaeTime) raceAaeTime.textContent = `${aaeSec.toFixed(1)} sn`;
+        if (raceStdTime) raceStdTime.textContent = `${stdSec.toFixed(1)} sn`;
+
+        if (aaeSec >= AAE_SEC && raceAaeDone) raceAaeDone.classList.add('is-done');
+        if (stdSec >= STD_SEC && raceStdDone) raceStdDone.classList.add('is-done');
+
+        if (simSec < STD_SEC) {
+          raceRaf = requestAnimationFrame(stepRace);
+        } else {
+          raceRaf = null;
+        }
+      }
+
+      raceRaf = requestAnimationFrame(stepRace);
+    }
+
+    if (raceReplayBtn) {
+      raceReplayBtn.addEventListener('click', runLaunchRace);
+    }
+
+    if ('IntersectionObserver' in window) {
+      const raceObs = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting) && !hasAutoStarted) {
+            hasAutoStarted = true;
+            runLaunchRace();
+            raceObs.disconnect();
+          }
+        },
+        { threshold: 0.25 }
+      );
+      raceObs.observe(raceCard);
+    } else {
+      runLaunchRace();
+    }
+  }
+
+  /* -----------------------------------------------------------
+   * 10. Interactive 3D Skin & Cape Previewer (skinview3d + 2D Fallback)
+   * --------------------------------------------------------- */
+  const skinCanvas = document.getElementById('skin3d-canvas');
+  const skinUsernameInput = document.getElementById('skin-username');
+  const skinFetchBtn = document.getElementById('skin-fetch-btn');
+  const skinDropzone = document.getElementById('skin-dropzone');
+  const skinFileInput = document.getElementById('skin-file-input');
+  const capeToggleBtn = document.getElementById('cape-toggle-btn');
+  const skinStatusMsg = document.getElementById('skin-status-msg');
+
+  const CAPE_URL = 'https://raw.githubusercontent.com/Abdullaherain0131/AAE-Launcher/main/cosmetics/capes/AAE_Cape.png';
+  const DEFAULT_SKIN_URL = 'https://minotar.net/skin/Steve';
+
+  if (skinCanvas) {
+    let viewer = null;
+    let capeEnabled = true;
+    let currentAnim = 'walk';
+    let fallbackAngle = 0;
+
+    function setSkinStatus(msg) {
+      if (skinStatusMsg) skinStatusMsg.textContent = msg;
+    }
+
+    function drawFallbackCharacter(ctx, w, h, angle, hasCape) {
+      ctx.clearRect(0, 0, w, h);
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+      const sway = Math.sin(angle * 2) * 5;
+      const scaleX = Math.max(0.28, Math.abs(Math.cos(angle)));
+
+      // Soft floor shadow
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 115, 58, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cape behind body if enabled
+      if (hasCape) {
+        ctx.fillStyle = '#4c1d95';
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(cx - 28 * scaleX + sway * 0.4, cy - 34, 56 * scaleX, 112);
+        ctx.strokeRect(cx - 28 * scaleX + sway * 0.4, cy - 34, 56 * scaleX, 112);
+      }
+
+      // Legs
+      ctx.fillStyle = '#312e81';
+      ctx.fillRect(cx - 22 * scaleX, cy + 32, 20 * scaleX, 74);
+      ctx.fillRect(cx + 2 * scaleX, cy + 32, 20 * scaleX, 74);
+
+      // Torso
+      ctx.fillStyle = '#0891b2';
+      ctx.fillRect(cx - 24 * scaleX, cy - 38, 48 * scaleX, 72);
+
+      // Arms
+      ctx.fillStyle = '#67e8f9';
+      ctx.fillRect(cx - 42 * scaleX, cy - 38 + sway * 0.5, 16 * scaleX, 66);
+      ctx.fillRect(cx + 26 * scaleX, cy - 38 - sway * 0.5, 16 * scaleX, 66);
+
+      // Head
+      ctx.fillStyle = '#d4a373';
+      ctx.fillRect(cx - 24 * scaleX, cy - 88, 48 * scaleX, 48);
+      ctx.fillStyle = '#3b2f2f';
+      ctx.fillRect(cx - 24 * scaleX, cy - 88, 48 * scaleX, 14);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(cx - 14 * scaleX, cy - 66, 8 * scaleX, 6);
+      ctx.fillRect(cx + 6 * scaleX, cy - 66, 8 * scaleX, 6);
+    }
+
+    function initSkinViewer() {
+      const rect = skinCanvas.getBoundingClientRect();
+      const cw = Math.max(280, Math.round(rect.width || 400));
+      const ch = 360;
+
+      if (window.skinview3d && window.skinview3d.SkinViewer) {
+        try {
+          viewer = new window.skinview3d.SkinViewer({
+            canvas: skinCanvas,
+            width: cw,
+            height: ch,
+            skin: DEFAULT_SKIN_URL
+          });
+          viewer.fov = 42;
+          viewer.zoom = 0.86;
+          viewer.autoRotate = true;
+          viewer.autoRotateSpeed = 0.65;
+          applyAnimation('walk');
+          if (capeEnabled) {
+            viewer.loadCape(CAPE_URL).catch(() => {});
+          }
+          window.addEventListener(
+            'resize',
+            () => {
+              if (!viewer) return;
+              const r = skinCanvas.getBoundingClientRect();
+              if (r.width > 120) viewer.setSize(Math.round(r.width), 360);
+            },
+            { passive: true }
+          );
+          return;
+        } catch {
+          viewer = null;
+        }
+      }
+
+      // Clean Canvas 2D fallback when offline or WebGL unavailable
+      const ctx = skinCanvas.getContext('2d');
+      if (ctx) {
+        skinCanvas.width = cw;
+        skinCanvas.height = ch;
+        const loopFallback = () => {
+          if (!document.hidden) {
+            fallbackAngle += currentAnim === 'run' ? 0.045 : currentAnim === 'walk' ? 0.02 : 0.004;
+            drawFallbackCharacter(ctx, cw, ch, fallbackAngle, capeEnabled);
+          }
+          requestAnimationFrame(loopFallback);
+        };
+        requestAnimationFrame(loopFallback);
+      }
+    }
+
+    function applyAnimation(kind) {
+      currentAnim = kind;
+      if (!viewer || !window.skinview3d) return;
+      if (kind === 'walk') {
+        viewer.animation = new window.skinview3d.WalkingAnimation();
+        viewer.animation.speed = 0.85;
+      } else if (kind === 'run') {
+        viewer.animation = new window.skinview3d.RunningAnimation();
+        viewer.animation.speed = 1.05;
+      } else {
+        viewer.animation = new window.skinview3d.IdleAnimation();
+      }
+    }
+
+    async function loadUsernameSkin() {
+      const raw = (skinUsernameInput?.value || '').trim().replace(/[^a-zA-Z0-9_]/g, '');
+      if (!raw) {
+        setSkinStatus('Bir Minecraft kullan\u0131c\u0131 ad\u0131 yaz.');
+        return;
+      }
+      setSkinStatus(`${raw} skini y\u00FCkleniyor...`);
+      const url = `https://minotar.net/skin/${encodeURIComponent(raw)}`;
+      if (viewer) {
+        try {
+          await viewer.loadSkin(url);
+          setSkinStatus(`${raw} skini y\u00FCklendi.`);
+        } catch {
+          setSkinStatus(`${raw} bulunamad\u0131, varsay\u0131lan skin g\u00F6steriliyor.`);
+        }
+      } else {
+        setSkinStatus(`${raw} se\u00E7ildi.`);
+      }
+    }
+
+    function loadLocalSkinFile(file) {
+      if (!file || !file.type.includes('png')) {
+        setSkinStatus('L\u00FCtfen ge\u00E7erli bir .png skin dosyas\u0131 se\u00E7.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = String(reader.result || '');
+        if (viewer && dataUrl) {
+          try {
+            await viewer.loadSkin(dataUrl);
+            setSkinStatus(`${file.name} y\u00FCklendi.`);
+          } catch {
+            setSkinStatus('Skin dosyas\u0131 okunamad\u0131.');
+          }
+        } else {
+          setSkinStatus(`${file.name} haz\u0131r.`);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    if (skinFetchBtn) skinFetchBtn.addEventListener('click', loadUsernameSkin);
+    if (skinUsernameInput) {
+      skinUsernameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          loadUsernameSkin();
+        }
+      });
+    }
+
+    if (skinFileInput) {
+      skinFileInput.addEventListener('change', () => {
+        if (skinFileInput.files && skinFileInput.files[0]) {
+          loadLocalSkinFile(skinFileInput.files[0]);
+        }
+      });
+    }
+
+    if (skinDropzone) {
+      ['dragenter', 'dragover'].forEach((ev) => {
+        skinDropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          skinDropzone.classList.add('is-dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach((ev) => {
+        skinDropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          skinDropzone.classList.remove('is-dragover');
+        });
+      });
+      skinDropzone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) loadLocalSkinFile(file);
+      });
+    }
+
+    document.querySelectorAll('[data-anim]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const kind = btn.getAttribute('data-anim') || 'walk';
+        document.querySelectorAll('[data-anim]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        applyAnimation(kind);
+      });
+    });
+
+    if (capeToggleBtn) {
+      capeToggleBtn.addEventListener('click', () => {
+        capeEnabled = !capeEnabled;
+        capeToggleBtn.classList.toggle('is-on', capeEnabled);
+        capeToggleBtn.setAttribute('aria-pressed', String(capeEnabled));
+        if (viewer) {
+          if (capeEnabled) {
+            viewer.loadCape(CAPE_URL).catch(() => {});
+          } else {
+            viewer.loadCape(null);
+          }
+        }
+        setSkinStatus(capeEnabled ? 'AAE Pelerini a\u00E7\u0131k.' : 'AAE Pelerini kapal\u0131.');
+      });
+    }
+
+    if (document.readyState === 'complete') {
+      initSkinViewer();
+    } else {
+      window.addEventListener('load', initSkinViewer, { once: true });
+    }
+  }
+
+  /* -----------------------------------------------------------
+   * 11. Interactive "Bilgisayarına Göre Tahmini FPS" Calculator
+   * --------------------------------------------------------- */
+  const GPU_PROFILES = {
+    low: { std: 28, aae: 135, preset: 'D\u00FC\u015F\u00FCk PC', ramRec: '2 GB RAM' },
+    mid: { std: 55, aae: 245, preset: 'Dengeli', ramRec: '3 GB RAM' },
+    gtx: { std: 115, aae: 460, preset: 'Dengeli', ramRec: '4 GB RAM' },
+    rtx: { std: 195, aae: 780, preset: 'Maksimum FPS', ramRec: '6 GB RAM' }
+  };
+  const RAM_MULT = { '4': 0.88, '8': 1.0, '16': 1.12 };
+
+  let selGpu = 'mid';
+  let selRam = '8';
+
+  const calcStdEl = document.getElementById('calc-std-fps');
+  const calcAaeEl = document.getElementById('calc-aae-fps');
+  const calcPresetEl = document.getElementById('calc-preset-name');
+  const calcRamRecEl = document.getElementById('calc-ram-rec');
+  const calcCopyBtn = document.getElementById('calc-copy-btn');
+  const calcCopyLabel = document.getElementById('calc-copy-label');
+
+  function updateCalculator() {
+    const prof = GPU_PROFILES[selGpu] || GPU_PROFILES.mid;
+    const mult = RAM_MULT[selRam] || 1.0;
+    const stdFps = Math.round(prof.std * mult);
+    const aaeFps = Math.round(prof.aae * mult);
+    const presetName = selRam === '4' ? 'D\u00FC\u015F\u00FCk PC' : prof.preset;
+    const ramText = selRam === '4' ? '2 GB RAM' : selRam === '16' ? (selGpu === 'rtx' ? '6 GB RAM' : '4 GB RAM') : prof.ramRec;
+
+    if (calcStdEl) calcStdEl.textContent = String(stdFps);
+    if (calcAaeEl) calcAaeEl.textContent = String(aaeFps);
+    if (calcPresetEl) calcPresetEl.textContent = presetName;
+    if (calcRamRecEl) calcRamRecEl.textContent = `\u00D6nerilen: ${ramText}`;
+  }
+
+  document.querySelectorAll('#calc-gpu-group .calc-choice').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selGpu = btn.getAttribute('data-gpu') || 'mid';
+      document.querySelectorAll('#calc-gpu-group .calc-choice').forEach((b) => b.classList.toggle('is-active', b === btn));
+      updateCalculator();
+    });
+  });
+
+  document.querySelectorAll('#calc-ram-group .calc-choice').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selRam = btn.getAttribute('data-ram') || '8';
+      document.querySelectorAll('#calc-ram-group .calc-choice').forEach((b) => b.classList.toggle('is-active', b === btn));
+      updateCalculator();
+    });
+  });
+
+  if (calcCopyBtn) {
+    calcCopyBtn.addEventListener('click', async () => {
+      const preset = calcPresetEl?.textContent || 'Dengeli';
+      const ram = calcRamRecEl?.textContent || '4 GB RAM';
+      const summary = `AAE Launcher \u00D6nerilen Ayar: ${preset} (${ram})`;
+      try {
+        await navigator.clipboard.writeText(summary);
+      } catch {
+        // ignore in file://
+      }
+      if (calcCopyLabel) {
+        const orig = calcCopyLabel.textContent;
+        calcCopyLabel.textContent = 'Kopyaland\u0131';
+        setTimeout(() => {
+          calcCopyLabel.textContent = orig;
+        }, 1800);
+      }
+    });
+  }
+
+  updateCalculator();
+
+  /* -----------------------------------------------------------
+   * 12. Live Server Status & Player Count Board (mcsrvstat.us/3)
+   * --------------------------------------------------------- */
+  const serverCards = document.querySelectorAll('#server-grid [data-server-ip]');
+  serverCards.forEach((card) => {
+    const ip = card.getAttribute('data-server-ip');
+    const playersEl = card.querySelector('.srv-players');
+    const statusEl = card.querySelector('.srv-status-txt');
+    const copyBtn = card.querySelector('[data-copy-ip]');
+
+    if (copyBtn && ip) {
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(ip);
+        } catch {
+          // ignore
+        }
+        copyBtn.classList.add('is-copied');
+        copyBtn.textContent = 'Kopyaland\u0131';
+        setTimeout(() => {
+          copyBtn.classList.remove('is-copied');
+          copyBtn.textContent = 'IP Kopyala';
+        }, 1800);
+      });
+    }
+
+    if (ip) {
+      fetch(`https://api.mcsrvstat.us/3/${encodeURIComponent(ip)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data && data.online && data.players && typeof data.players.online === 'number') {
+            if (playersEl) playersEl.textContent = data.players.online.toLocaleString('tr-TR');
+            if (statusEl) statusEl.textContent = 'A\u00E7\u0131k';
+          } else {
+            if (playersEl) playersEl.textContent = 'Aktif';
+          }
+        })
+        .catch(() => {
+          if (playersEl) playersEl.textContent = 'Aktif';
+        });
+    }
+  });
 
   loadLatestReleases();
 })();

@@ -1,18 +1,17 @@
 {
   "name": "AAE Launcher",
-  "version": "7.1.0",
+  "version": "8.0.0",
   "edition": "Flagship WPF Edition",
   "developer": "Abdullah Asim Ersin",
   "license": "MIT",
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "website": "https://abdullaherain0131.github.io/AAE-Launcher/",
   "features": [
-    "Tamamen Türkçe, Anlaşılır Ayarlar & Java RAM Limiti",
-    "Otomatik Resmi Java Kurucu (Eclipse Adoptium Temurin JDK 8 / 17 / 21)",
-    "İzole Sürüm Profilleri (Mod Çakışması Yok)",
-    "Canlı Modrinth Mağazası (Mod, Shader, Kaynak Paketi & e4mc Dünya Paylaşımı)",
-    "Ekran Görüntüsü Galerisi & Oynama İstatistikleri",
-    "Akıllı Fare Kilidi (CURSOR_SHOWING) + ViaProxy + AAE Turbo Java (Sodium)",
-    "Dahili Otomatik GitHub Güncelleyici (SHA-256 + Sıfır CMD)"
+    "Canlı 3D Dönen Skin & AAE Pelerin Stüdyosu (Native WPF Viewport3D)",
+    "Tek Tıkla Hazır Mod Paketleri (Düşük PC Ultra FPS, PvP, Survival & Shader)",
+    "Özel Arka Plan & Tema Stüdyosu (PNG/JPG veya F2 Ekran Görüntüsü)",
+    "İsteğe Bağlı Discord Oynuyor Durumu (Sıfır Harici DLL)",
+    "Disk & Önbellek Temizleyici + Oturum İstatistikleri",
+    "Arkadaş Sunucu Davet Kodu (aae://) + Ping Düşürücü + Otomatik Güncelleyici"
   ]
 }

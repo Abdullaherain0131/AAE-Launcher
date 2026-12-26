@@ -16,7 +16,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 
 public partial class AAELauncherWindow : Window {
-    private const string CurrentLauncherVersion = "7.0.0";
+    private const string CurrentLauncherVersion = "8.0.0";
     private static readonly SolidColorBrush AccentRed = BrushFrom("#F43F5E");
     private static readonly SolidColorBrush AccentAmber = BrushFrom("#F59E0B");
     private string githubRepo = "Abdullaherain0131/AAE-Launcher";
@@ -66,12 +66,18 @@ public partial class AAELauncherWindow : Window {
                 Match mRam = Regex.Match(txt, "\"javaRamGb\"\\s*:\\s*(\\d+)");
                 if (mRam.Success) int.TryParse(mRam.Groups[1].Value, out javaRamGb);
                 if (javaRamGb < 2 || javaRamGb > 16) javaRamGb = 4;
+                Match mBg = Regex.Match(txt, "\"customBgPath\"\\s*:\\s*\"([^\"]*)\"");
+                if (mBg.Success) customBgPath = mBg.Groups[1].Value.Replace("\\\\", "\\");
+                Match mRpc = Regex.Match(txt, "\"enableDiscordRpc\"\\s*:\\s*(true|false)", RegexOptions.IgnoreCase);
+                if (mRpc.Success) enableDiscordRpc = mRpc.Groups[1].Value.Equals("true", StringComparison.OrdinalIgnoreCase);
             }
             if (txtGithubRepo != null) txtGithubRepo.Text = githubRepo;
             if (cmbLang != null) SelectCombo(cmbLang, uiLanguage);
             if (cmbThemeAccent != null) SelectCombo(cmbThemeAccent, uiAccent);
             if (tglAutoUpdate != null) tglAutoUpdate.IsChecked = autoUpdate;
             if (tglMouseLock != null) tglMouseLock.IsChecked = enableMouseLock;
+            if (cbDiscordRpc != null) cbDiscordRpc.IsChecked = enableDiscordRpc;
+            ApplyCustomBackground(customBgPath);
             ApplyAccentTheme(uiAccent, false);
             DetectHardwareAsync();
             RefreshWorldsAndPacks();
@@ -89,7 +95,9 @@ public partial class AAELauncherWindow : Window {
                 "  \"accent\": \"" + uiAccent + "\",\n" +
                 "  \"autoUpdate\": " + (autoUpdate ? "true" : "false") + ",\n" +
                 "  \"enableMouseLock\": " + (enableMouseLock ? "true" : "false") + ",\n" +
-                "  \"javaRamGb\": " + javaRamGb + "\n" +
+                "  \"javaRamGb\": " + javaRamGb + ",\n" +
+                "  \"customBgPath\": \"" + (customBgPath ?? "").Replace("\\", "\\\\").Replace("\"", "") + "\",\n" +
+                "  \"enableDiscordRpc\": " + (enableDiscordRpc ? "true" : "false") + "\n" +
                 "}\n";
             File.WriteAllText(V4ConfigPath, json, Encoding.UTF8);
         } catch { }
@@ -323,6 +331,8 @@ public partial class AAELauncherWindow : Window {
         };
         ghStack.Children.Add(lblUpdateStatus);
         root.Children.Add(ghCard);
+        root.Children.Add(BuildCustomBackgroundCard());
+        root.Children.Add(BuildDiskCleanerCard());
 
         lblToolsStatus = new TextBlock {
             Text = "", FontSize = 12, Foreground = AccentGreen, Margin = new Thickness(4, 10, 0, 0)

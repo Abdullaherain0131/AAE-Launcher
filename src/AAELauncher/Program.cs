@@ -27,12 +27,12 @@ using Microsoft.Win32;
 using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("AAE Launcher")]
-[assembly: AssemblyDescription("AAE Minecraft Launcher v7.0 - Hızlı, Sade ve Modern Minecraft Başlatıcısı")]
+[assembly: AssemblyDescription("AAE Minecraft Launcher v8.0 - 3D Skin Stüdyosu, Hazır Mod Paketleri ve Modern Başlatıcı")]
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. MIT License.")]
-[assembly: AssemblyVersion("7.0.0.0")]
-[assembly: AssemblyFileVersion("7.0.0.0")]
+[assembly: AssemblyVersion("8.0.0.0")]
+[assembly: AssemblyFileVersion("8.0.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public static class AAEProgram {
@@ -709,7 +709,7 @@ public partial class AAELauncherWindow : Window {
             Padding = new Thickness(6, 1, 6, 1),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "v7.0", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
+            Child = new TextBlock { Text = "v8.0", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
         };
         titleLine.Children.Add(vBadge);
         brandText.Children.Add(titleLine);
@@ -915,8 +915,13 @@ public partial class AAELauncherWindow : Window {
         Grid.SetRow(footer, 2);
         rootGrid.Children.Add(footer);
 
-        // Wrap rootGrid + modalOverlay inside a top-level Grid inside mainShell
+        // Wrap optional custom background + rootGrid + modalOverlay inside mainShell
         Grid shellLayers = new Grid();
+        shellBgImage = new Image { Stretch = Stretch.UniformToFill, Opacity = 0.28, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+        RenderOptions.SetBitmapScalingMode(shellBgImage, BitmapScalingMode.HighQuality);
+        shellBgScrim = new Border { Background = new SolidColorBrush(Color.FromArgb(150, 9, 12, 22)), Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+        shellLayers.Children.Add(shellBgImage);
+        shellLayers.Children.Add(shellBgScrim);
         shellLayers.Children.Add(rootGrid);
 
         modalOverlay = new Grid {
@@ -1789,6 +1794,7 @@ public partial class AAELauncherWindow : Window {
         viewServers.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         viewServers.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         viewServers.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        viewServers.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         head.Children.Add(new TextBlock { Text = "SUNUCULAR", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary });
@@ -1854,8 +1860,12 @@ public partial class AAELauncherWindow : Window {
 
         RefreshServerListUI();
 
+        UIElement inviteBar = BuildInviteCodeBar();
+        Grid.SetRow(inviteBar, 3);
+        viewServers.Children.Add(inviteBar);
+
         // Action Bar
-        StackPanel actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
+        StackPanel actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
         Button btnPing = MakeIconActionButton("Canlı Ping Ölç", BgCardAlt, AccentCyan, 155, 38);
         btnPing.Click += (s, e) => MeasureAllServerPings();
 
@@ -1873,7 +1883,7 @@ public partial class AAELauncherWindow : Window {
         actions.Children.Add(btnPing);
         actions.Children.Add(btnJoin);
         actions.Children.Add(btnAddSrv);
-        Grid.SetRow(actions, 3);
+        Grid.SetRow(actions, 4);
         viewServers.Children.Add(actions);
 
         contentHost.Children.Add(viewServers);
@@ -2007,32 +2017,31 @@ public partial class AAELauncherWindow : Window {
         viewWardrobe.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
-        head.Children.Add(new TextBlock { Text = "GARDIROP — SKİN & AAE PELERİN STÜDYOSU", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary });
-        head.Children.Add(new TextBlock { Text = "Kendi Minecraft karakter skininizi ve AAE pelerininizi canlı önizleyin, Mojang'dan çekin veya yerel PNG yükleyin.", FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 3, 0, 0) });
+        head.Children.Add(new TextBlock { Text = "SKİN & PELERİN STÜDYOSU", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary });
+        head.Children.Add(new TextBlock { Text = "Karakterini 3D olarak incele, kullanıcı adından skin çek veya kendi PNG dosyanı yükle.", FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 3, 0, 0) });
         Grid.SetRow(head, 0);
         viewWardrobe.Children.Add(head);
 
         Grid cols = new Grid();
-        cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.05, GridUnitType.Star) });
         cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
         cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        // Skin Card
-        Border cardSkin = new Border { Background = BgCard, BorderBrush = BorderSubtle, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(18) };
-        StackPanel skinStack = new StackPanel();
-        skinStack.Children.Add(new TextBlock { Text = "AKTİF SKİN ÖNİZLEME (64x64)", FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = AccentCyan, Margin = new Thickness(0, 0, 0, 12) });
+        // Left Card: Interactive 3D Spinning Skin & Cape Viewer
+        Border card3D = new Border { Background = BgCard, BorderBrush = BorderSubtle, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16) };
+        StackPanel leftStack = new StackPanel();
+        leftStack.Children.Add(new TextBlock { Text = "CANLI 3D KARAKTER & PELERİN ÖNİZLEME", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AccentCyan, Margin = new Thickness(0, 0, 0, 10) });
+        leftStack.Children.Add(Build3DSkinViewerPanel());
+        card3D.Child = leftStack;
+        Grid.SetColumn(card3D, 0);
+        cols.Children.Add(card3D);
 
-        Border skinBox = new Border {
-            Width = 176, Height = 176, CornerRadius = new CornerRadius(12),
-            Background = BrushFrom("#0A0F1D"), BorderBrush = BrushFrom("#28355C"), BorderThickness = new Thickness(1),
-            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 16)
-        };
-        imgSkinPreview = new Image { Stretch = Stretch.Uniform, Margin = new Thickness(12) };
-        RenderOptions.SetBitmapScalingMode(imgSkinPreview, BitmapScalingMode.NearestNeighbor);
-        skinBox.Child = imgSkinPreview;
-        skinStack.Children.Add(skinBox);
+        // Right Card: Skin & Cape Controls
+        Border cardCtrl = new Border { Background = BgCard, BorderBrush = BorderSubtle, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(18) };
+        StackPanel ctrlStack = new StackPanel();
+        ctrlStack.Children.Add(new TextBlock { Text = "SKİN & PELERİN AYARLARI", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AccentGold, Margin = new Thickness(0, 0, 0, 12) });
 
-        skinStack.Children.Add(new TextBlock { Text = "Oyuncu Adından Skin İndir (Mojang)", FontSize = 11.5, Foreground = TextSecondary, Margin = new Thickness(0, 0, 0, 6) });
+        ctrlStack.Children.Add(new TextBlock { Text = "Oyuncu Adından Skin İndir", FontSize = 11.5, Foreground = TextSecondary, Margin = new Thickness(0, 0, 0, 6) });
         Grid fetchRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
         fetchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         fetchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
@@ -2045,15 +2054,15 @@ public partial class AAELauncherWindow : Window {
         Grid.SetColumn(btnFetch, 2);
         fetchRow.Children.Add(txtMojangSkinUser);
         fetchRow.Children.Add(btnFetch);
-        skinStack.Children.Add(fetchRow);
+        ctrlStack.Children.Add(fetchRow);
 
         Button btnPickSkin = MakeIconActionButton("Bilgisayardan Skin Seç (.png)", BgCardAlt, TextPrimary, double.NaN, 36);
-        btnPickSkin.Margin = new Thickness(0, 0, 0, 12);
+        btnPickSkin.Margin = new Thickness(0, 0, 0, 10);
         btnPickSkin.Click += (s, e) => PickImageTo(Path.Combine(gameDir, @"skins\PROAAE.png"), "Skin");
-        skinStack.Children.Add(btnPickSkin);
+        ctrlStack.Children.Add(btnPickSkin);
 
         // Segmented Slim / Wide Toggle
-        Grid segGrid = new Grid();
+        Grid segGrid = new Grid { Margin = new Thickness(0, 0, 0, 14) };
         segGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         segGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
         segGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -2066,45 +2075,39 @@ public partial class AAELauncherWindow : Window {
         Grid.SetColumn(btnModelWide, 2);
         segGrid.Children.Add(btnModelSlim);
         segGrid.Children.Add(btnModelWide);
-        skinStack.Children.Add(segGrid);
+        ctrlStack.Children.Add(segGrid);
 
-        cardSkin.Child = skinStack;
-        Grid.SetColumn(cardSkin, 0);
-        cols.Children.Add(cardSkin);
-
-        // Cape Card
-        Border cardCape = new Border { Background = BgCard, BorderBrush = BorderSubtle, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(18) };
-        StackPanel capeStack = new StackPanel();
-        capeStack.Children.Add(new TextBlock { Text = "AKTİF AAE PELERİNİ (64x32)", FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = AccentGold, Margin = new Thickness(0, 0, 0, 12) });
-
+        // Cape preview + picker row
         Border capeBox = new Border {
-            Height = 176, CornerRadius = new CornerRadius(12),
+            Height = 92, CornerRadius = new CornerRadius(10),
             Background = BrushFrom("#0A0F1D"), BorderBrush = BrushFrom("#28355C"), BorderThickness = new Thickness(1),
-            Margin = new Thickness(0, 0, 0, 16)
+            Margin = new Thickness(0, 0, 0, 10)
         };
-        imgCapePreview = new Image { Stretch = Stretch.Uniform, Margin = new Thickness(16) };
+        imgCapePreview = new Image { Stretch = Stretch.Uniform, Margin = new Thickness(8) };
         RenderOptions.SetBitmapScalingMode(imgCapePreview, BitmapScalingMode.NearestNeighbor);
         capeBox.Child = imgCapePreview;
-        capeStack.Children.Add(capeBox);
+        ctrlStack.Children.Add(capeBox);
+
+        imgSkinPreview = new Image { Visibility = Visibility.Collapsed };
 
         Button btnPickCape = MakeIconActionButton("Bilgisayardan Pelerin Seç (.png)", BgCardAlt, TextPrimary, double.NaN, 36);
-        btnPickCape.Margin = new Thickness(0, 0, 0, 14);
+        btnPickCape.Margin = new Thickness(0, 0, 0, 10);
         btnPickCape.Click += (s, e) => PickImageTo(Path.Combine(gameDir, @"capes\AAE_Cape.png"), "Pelerin");
-        capeStack.Children.Add(btnPickCape);
+        ctrlStack.Children.Add(btnPickCape);
 
         Border noteCard = new Border {
             Background = BrushFrom("#0F1528"), BorderBrush = BrushFrom("#222D4F"), BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10), Padding = new Thickness(12)
+            CornerRadius = new CornerRadius(10), Padding = new Thickness(10)
         };
         noteCard.Child = new TextBlock {
-            Text = "Not: Çevrimdışı sunucularda diğer oyuncular kendi orijinal skinleriyle görünür; bu skin ve AAE pelerini sadece sizin karakterinize süreç bazlı uygulanır.",
-            FontSize = 11.5, Foreground = TextSecondary, TextWrapping = TextWrapping.Wrap, LineHeight = 18
+            Text = "Seçtiğin skin ve AAE pelerini karakterine anında uygulanır; 3D önizlemede döndürerek hem önü hem pelerini kontrol edebilirsin.",
+            FontSize = 11.2, Foreground = TextSecondary, TextWrapping = TextWrapping.Wrap, LineHeight = 17
         };
-        capeStack.Children.Add(noteCard);
+        ctrlStack.Children.Add(noteCard);
 
-        cardCape.Child = capeStack;
-        Grid.SetColumn(cardCape, 2);
-        cols.Children.Add(cardCape);
+        cardCtrl.Child = ctrlStack;
+        Grid.SetColumn(cardCtrl, 2);
+        cols.Children.Add(cardCtrl);
 
         Grid.SetRow(cols, 1);
         viewWardrobe.Children.Add(cols);
@@ -2147,11 +2150,13 @@ public partial class AAELauncherWindow : Window {
         btnModelWide.Background = !isSlim ? BrushFrom("#222C54") : BrushFrom("#101628");
         btnModelWide.BorderBrush = !isSlim ? AccentCyan : BorderSubtle;
         btnModelWide.Foreground = !isSlim ? AccentCyan : TextSecondary;
+        Rebuild3DCharacterMesh();
     }
 
     private void RefreshWardrobePreviews() {
         LoadImageSafe(imgSkinPreview, Path.Combine(gameDir, @"skins\PROAAE.png"));
         LoadImageSafe(imgCapePreview, Path.Combine(gameDir, @"capes\AAE_Cape.png"));
+        Rebuild3DCharacterMesh();
     }
 
     private void LoadImageSafe(Image target, string path) {
@@ -2297,6 +2302,11 @@ public partial class AAELauncherWindow : Window {
         cbLowFire = AddSettingToggle(eStack, "Alçak Ateş Efekti (PvP Görüşü)");
         cbClearWater = AddSettingToggle(eStack, "Berrak Su Altı Görüşü");
         cbMouseTweaks = AddSettingToggle(eStack, "Hızlı Envanter Fare Kontrolleri");
+        cbDiscordRpc = AddSettingToggle(eStack, "Discord'da Oynuyor Durumu Göster");
+        cbDiscordRpc.Click += (s, e) => {
+            enableDiscordRpc = (cbDiscordRpc.IsChecked == true);
+            SaveV4Preferences();
+        };
 
         eScroll.Content = eStack;
         eCard.Child = eScroll;
@@ -2753,6 +2763,7 @@ public partial class AAELauncherWindow : Window {
                     }
                 }
                 UpdateStatus("AAE Rust 26.3 başlatıldı (Oyuncu: " + selectedAccount + ", Öncelik: Yüksek).");
+                TrySendDiscordRpcAsync("AAE Minecraft 26.3");
                 EnforceGameWindowTitleAsync(gameProc);
                 TrackGameSession(gameProc, "AAE Rust 26.3");
                 AttachCrashHelper(gameProc, selectedAccount);
@@ -2947,6 +2958,7 @@ public partial class AAELauncherWindow : Window {
             });
             if (p != null) {
                 TrackGameSession(p, "Java " + verId);
+                TrySendDiscordRpcAsync("Minecraft Java " + verId);
                 AttachJavaCrashHelper(p, verId, profileGameDir);
                 UpdateStatus("Minecraft Java " + verId + " başlatıldı (RAM: " + javaRamGb + " GB, İzole Profil: " + verId + ").");
                 WindowState = WindowState.Minimized;

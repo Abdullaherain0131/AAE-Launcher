@@ -230,6 +230,9 @@ public partial class AAELauncherWindow : Window {
         });
         root.Children.Add(head);
 
+        // 0. One-Click Curated Modpacks ("AAE Hazır Paketler")
+        root.Children.Add(BuildCuratedModpacksCard());
+
         // 1. Live Modrinth Store Card
         Border storeCard = MakeToolsCard("MODRİNTH CANLI MAĞAZA (MOD, SHADER & KAYNAK PAKETİ)");
         StackPanel sStack = (StackPanel)storeCard.Child;

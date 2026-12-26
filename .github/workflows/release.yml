@@ -39,7 +39,8 @@ jobs:
             "src\AAELauncher\Program.cs" `
             "src\AAELauncher\FeaturesV4.cs" `
             "src\AAELauncher\FeaturesV52.cs" `
-            "src\AAELauncher\FeaturesV60.cs"
+            "src\AAELauncher\FeaturesV60.cs" `
+            "src\AAELauncher\FeaturesV80.cs"
 
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

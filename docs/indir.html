@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=72" />
+  <link rel="stylesheet" href="styles.css?v=80" />
 </head>
 <body>
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
@@ -28,7 +28,7 @@
       <a class="brand" href="index.html">
         <img class="brand-mark" src="AAE-Logo.png" alt="AAE Launcher" width="32" height="32" />
         <span class="brand-name">AAE Launcher</span>
-        <span class="version-chip" id="dl-nav-ver">v7.1.0</span>
+        <span class="version-chip" id="dl-nav-ver">v8.0.0</span>
       </a>
 
       <a class="btn-back" href="index.html">
@@ -86,8 +86,49 @@
       </div>
     </section>
 
+    <!-- 2-Option Comparison Cards -->
+    <section class="section section-divider" style="padding: 56px 0 64px;">
+      <div class="container">
+        <div class="dl-options-grid reveal is-visible">
+          <div class="dl-option-card is-primary">
+            <div>
+              <div class="dl-option-head">
+                <h3>Hızlı Başlatıcı — Otomatik Güncellemeli</h3>
+                <span class="dl-option-badge" id="card-file-size">~340 KB</span>
+              </div>
+              <p>
+                Çoğu kullanıcı için önerilen seçenek. Tek dosyayı indirip açtığında oyun motoru, Java ve yeni sürümler otomatik olarak yönetilir.
+              </p>
+            </div>
+            <a class="btn-shine" id="card-dl-btn" style="height: 46px;" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
+              <span>AAE-Launcher.exe İndir</span>
+            </a>
+          </div>
+
+          <div class="dl-option-card">
+            <div>
+              <div class="dl-option-head">
+                <h3>Tüm Sürümler &amp; Sürüm Arşivi</h3>
+                <span class="version-chip">GitHub</span>
+              </div>
+              <p>
+                Önceki sürümlere, sürüm notlarına ve doğrulama dosyalarına GitHub üzerinden doğrudan ulaşabilirsin.
+              </p>
+            </div>
+            <a class="btn-outline" style="height: 46px;" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">
+              <span>Sürüm Arşivini Aç</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17 17 7" />
+                <path d="M7 7h10v10" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 3-Step Beginner Visual Installation Guide -->
-    <section class="section section-divider" style="padding-top: 68px;">
+    <section class="section section-divider" style="padding-top: 64px;">
       <div class="container">
         <div class="section-head is-centered reveal is-visible">
           <span class="eyebrow">Kurulum Rehberi</span>
@@ -147,6 +188,6 @@
     </div>
   </footer>
 
-  <script src="indir.js" defer></script>
+  <script src="indir.js?v=80" defer></script>
 </body>
 </html>
