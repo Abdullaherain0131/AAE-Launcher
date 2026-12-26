@@ -1,0 +1,18 @@
+[package]
+name = "aae-inventorymove"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Abdullah Asim Ersin"]
+description = "Horizon 26.3 Rust mod: keep walking, jumping, and sprinting while inventory/container screens are open."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true

@@ -1,0 +1,14 @@
+[mod]
+id = "aae_inventorymove"
+name = "AAE InventoryMove"
+version = "0.1.0"
+game = "26.3"
+side = "client"
+kind = "mod"
+authors = ["Abdullah Asim Ersin"]
+license = "MIT"
+summary = "Envanter, sandık veya çalışma masası açıkken W/A/S/D, Zıplama ve Koşma ile yürümeye devam et."
+
+[permissions]
+input = true
+screen_state = true
