@@ -2,7 +2,8 @@
   'use strict';
 
   const REPO = 'Abdullaherain0131/AAE-Launcher';
-  const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Keep site animations alive even when Windows "Best Performance" disables OS window animations
+  const REDUCED_MOTION = false;
 
   /* -----------------------------------------------------------
    * 1. Frosted Navbar Scroll State & Mobile Drawer
@@ -310,7 +311,7 @@
   }
 
   function setStdFps(val) {
-    const clamped = Math.max(MIN_FPS, Math.min(TRACK_FPS, Math.round(val / 5) * 5));
+    const clamped = Math.max(MIN_FPS, Math.min(TRACK_FPS, Math.round(val)));
     stdTargetFps = clamped;
     if (fpsSlider && Number(fpsSlider.value) !== clamped) {
       fpsSlider.value = String(clamped);
@@ -334,6 +335,7 @@
     };
 
     fpsTrackHit.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
       scrubbingFps = true;
       fpsTrackHit.classList.add('is-dragging');
       try {
