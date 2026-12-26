@@ -32,6 +32,7 @@ jobs:
             "/r:$wpf\WindowsBase.dll" `
             "/r:System.Xaml.dll" `
             "/r:System.Drawing.dll" `
+            "/r:System.Windows.Forms.dll" `
             "/r:System.Management.dll" `
             "/r:System.IO.Compression.dll" `
             "/r:System.IO.Compression.FileSystem.dll" `
@@ -40,7 +41,10 @@ jobs:
             "src\AAELauncher\FeaturesV4.cs" `
             "src\AAELauncher\FeaturesV52.cs" `
             "src\AAELauncher\FeaturesV60.cs" `
-            "src\AAELauncher\FeaturesV80.cs"
+            "src\AAELauncher\FeaturesV80.cs" `
+            "src\AAELauncher\SkinViewer3D.cs" `
+            "src\AAELauncher\ServersManager.cs" `
+            "src\AAELauncher\FeaturesV90.cs"
 
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

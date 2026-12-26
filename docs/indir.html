@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=80" />
+  <link rel="stylesheet" href="styles.css?v=90" />
 </head>
 <body>
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
@@ -22,13 +22,13 @@
   </div>
   <div class="bg-grid" aria-hidden="true"></div>
 
-  <!-- Header -->
+  <!-- Minimalist Header -->
   <header class="site-header is-scrolled" id="site-header">
     <div class="container nav-inner">
       <a class="brand" href="index.html">
         <img class="brand-mark" src="AAE-Logo.png" alt="AAE Launcher" width="32" height="32" />
         <span class="brand-name">AAE Launcher</span>
-        <span class="version-chip" id="dl-nav-ver">v8.0.0</span>
+        <span class="version-chip" id="dl-nav-ver">v9.0.0</span>
       </a>
 
       <a class="btn-back" href="index.html">
@@ -42,7 +42,7 @@
   </header>
 
   <main>
-    <!-- Animated Download Hero -->
+    <!-- Focused Download Hero -->
     <section class="dl-hero">
       <div class="container">
         <div class="logo-halo-wrap reveal is-visible">
@@ -55,11 +55,11 @@
           <span id="countdown-text">İndirme 3 saniye içinde başlıyor...</span>
         </div>
 
-        <h1 class="hero-title reveal is-visible" style="font-size: clamp(2.2rem, 4.6vw, 3.5rem);">
+        <h1 class="hero-title dl-title reveal is-visible">
           AAE Launcher <span class="text-gradient">hazır.</span>
         </h1>
 
-        <p class="hero-lead reveal is-visible" style="margin-bottom: 30px;">
+        <p class="hero-lead dl-lead reveal is-visible">
           İndirme otomatik başlamazsa aşağıdaki düğmeye tıklaman yeterli.
         </p>
 
@@ -74,7 +74,7 @@
           </a>
 
           <a class="btn-outline" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">
-            <span>Tüm Sürümler (GitHub)</span>
+            <span>Tüm Sürümler</span>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M7 17 17 7" />
               <path d="M7 7h10v10" />
@@ -82,70 +82,29 @@
           </a>
         </div>
 
-        <span class="hero-sub-note" id="dl-file-meta">Windows 10 &amp; 11 · Ücretsiz · Tek dosya</span>
+        <span class="hero-sub-note" id="dl-file-meta">v9.0.0 · Windows 10 &amp; 11 · Ücretsiz · Tek dosya</span>
       </div>
     </section>
 
-    <!-- 2-Option Comparison Cards -->
-    <section class="section section-divider" style="padding: 56px 0 64px;">
-      <div class="container">
-        <div class="dl-options-grid reveal is-visible">
-          <div class="dl-option-card is-primary">
-            <div>
-              <div class="dl-option-head">
-                <h3>Hızlı Başlatıcı — Otomatik Güncellemeli</h3>
-                <span class="dl-option-badge" id="card-file-size">~340 KB</span>
-              </div>
-              <p>
-                Çoğu kullanıcı için önerilen seçenek. Tek dosyayı indirip açtığında oyun motoru, Java ve yeni sürümler otomatik olarak yönetilir.
-              </p>
-            </div>
-            <a class="btn-shine" id="card-dl-btn" style="height: 46px;" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest">
-              <span>AAE-Launcher.exe İndir</span>
-            </a>
-          </div>
-
-          <div class="dl-option-card">
-            <div>
-              <div class="dl-option-head">
-                <h3>Tüm Sürümler &amp; Sürüm Arşivi</h3>
-                <span class="version-chip">GitHub</span>
-              </div>
-              <p>
-                Önceki sürümlere, sürüm notlarına ve doğrulama dosyalarına GitHub üzerinden doğrudan ulaşabilirsin.
-              </p>
-            </div>
-            <a class="btn-outline" style="height: 46px;" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">
-              <span>Sürüm Arşivini Aç</span>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M7 17 17 7" />
-                <path d="M7 7h10v10" />
-              </svg>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3-Step Beginner Visual Installation Guide -->
-    <section class="section section-divider" style="padding-top: 64px;">
+    <!-- Compact First-Run Guide -->
+    <section class="section section-divider dl-guide-section">
       <div class="container">
         <div class="section-head is-centered reveal is-visible">
-          <span class="eyebrow">Kurulum Rehberi</span>
-          <h2 class="section-title">3 kolay adımda aç ve oyna.</h2>
+          <span class="eyebrow">İlk Açılış</span>
+          <h2 class="section-title">Aç ve hemen oyna.</h2>
         </div>
 
         <div class="steps-grid reveal is-visible">
           <div class="step-card">
             <span class="step-badge">1</span>
             <h3>Dosyayı Aç</h3>
-            <p>İnen <strong>AAE-Launcher.exe</strong> dosyasına çift tıkla. Ek bir kurulum adımı gerekmez.</p>
+            <p>İnen <strong>AAE-Launcher.exe</strong> dosyasına çift tıkla. Ek kurulum gerekmez.</p>
           </div>
 
           <div class="step-card">
             <span class="step-badge">2</span>
             <h3>Windows Uyarısı Çıkarsa</h3>
-            <p>İlk açılışta mavi pencere görürsen önce <strong>Ek Bilgi</strong>, ardından <strong>Yine de çalıştır</strong> düğmesine bas.</p>
+            <p>Önce <strong>Ek Bilgi</strong>, ardından <strong>Yine de çalıştır</strong> düğmesine bas.</p>
 
             <div class="smartscreen-mock" aria-label="Windows uyarı penceresi örneği">
               <div class="smartscreen-title">Windows kişisel bilgisayarınızı korudu</div>
@@ -159,8 +118,8 @@
 
           <div class="step-card">
             <span class="step-badge">3</span>
-            <h3>Kullanıcı Adını Yaz ve Oyna</h3>
-            <p>Microsoft hesabı gerekmez. İstediğin kullanıcı adını yaz, sürümünü seç ve oyuna gir. Java gerekirse otomatik kurulur.</p>
+            <h3>Oyuna Gir</h3>
+            <p>Kullanıcı adını yaz, sürümünü seç ve oyna. Java gerekirse otomatik kurulur.</p>
           </div>
         </div>
       </div>
@@ -179,7 +138,7 @@
           <a href="index.html">Ana Sayfa</a>
           <a href="https://github.com/Abdullaherain0131/AAE-Launcher" target="_blank" rel="noopener">GitHub</a>
           <a href="https://github.com/Abdullaherain0131/AAE-Launcher/releases" target="_blank" rel="noopener">Sürümler</a>
-          <a id="dl-sha-link" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest" target="_blank" rel="noopener">SHA-256 Doğrulama</a>
+          <a id="dl-sha-link" href="https://github.com/Abdullaherain0131/AAE-Launcher/releases/latest" target="_blank" rel="noopener">SHA-256</a>
         </div>
       </div>
       <p class="footer-disclaimer">
@@ -188,6 +147,6 @@
     </div>
   </footer>
 
-  <script src="indir.js?v=80" defer></script>
+  <script src="indir.js?v=90" defer></script>
 </body>
 </html>

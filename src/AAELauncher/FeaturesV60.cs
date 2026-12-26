@@ -103,7 +103,7 @@ public partial class AAELauncherWindow : Window {
             );
 
             using (WebClient wc = new WebClient()) {
-                wc.Headers.Add("User-Agent", "AAE-Launcher/6.0");
+                wc.Headers.Add("User-Agent", "AAE-Launcher/9.0");
                 wc.DownloadFile(url, zipPath);
             }
 
@@ -146,7 +146,7 @@ public partial class AAELauncherWindow : Window {
         bool j17 = !string.IsNullOrEmpty(FindJavaForMajor(17));
         bool j21 = !string.IsNullOrEmpty(FindJavaForMajor(21));
         lblJavaStatus.Text = string.Format(
-            "Resmi Java Durumu:  Java 21 (Modern/ViaProxy): {0}  |  Java 17 (1.17–1.20): {1}  |  Java 8 (1.8.9/1.12.2): {2}",
+            "Java 21 (1.20.5+): {0}  •  Java 17 (1.17–1.20): {1}  •  Java 8 (1.8.9 / 1.12.2): {2}",
             j21 ? "Kurulu" : "Otomatik İndirilir",
             j17 ? "Kurulu" : "Otomatik İndirilir",
             j8 ? "Kurulu" : "Otomatik İndirilir"
@@ -221,11 +221,11 @@ public partial class AAELauncherWindow : Window {
 
         StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
         head.Children.Add(new TextBlock {
-            Text = "Modlar & Ekran Görüntüleri",
+            Text = "MODLAR & GALERİ",
             FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary
         });
         head.Children.Add(new TextBlock {
-            Text = "Tek tıkla mod, shader ve doku paketi kur; ekran görüntülerini yönet.",
+            Text = "Tek tıkla mod paketi kur, kurulu modları açıp kapat ve ekran görüntülerini yönet.",
             FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 3, 0, 0)
         });
         root.Children.Add(head);
@@ -234,14 +234,13 @@ public partial class AAELauncherWindow : Window {
         root.Children.Add(BuildCuratedModpacksCard());
 
         // 1. Live Modrinth Store Card
-        Border storeCard = MakeToolsCard("MODRİNTH CANLI MAĞAZA (MOD, SHADER & KAYNAK PAKETİ)");
+        Border storeCard = MakeToolsCard("MODRİNTH MAĞAZA");
         StackPanel sStack = (StackPanel)storeCard.Child;
 
         WrapPanel searchRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
         txtModrinthQuery = new TextBox {
             Width = 225, Height = 32, Text = "sodium",
-            Background = BrushFrom("#0D1324"), Foreground = TextPrimary, BorderBrush = BrushFrom("#2A3960"),
-            Padding = new Thickness(8, 5, 8, 5), VerticalContentAlignment = VerticalAlignment.Center,
+            Style = (Style)themeDict["ModernTextBox"], VerticalContentAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 6)
         };
         cmbStoreCategory = new ComboBox { Width = 155, Height = 32, Margin = new Thickness(0, 0, 8, 6), Style = (Style)themeDict["ModernComboBox"] };
@@ -260,7 +259,7 @@ public partial class AAELauncherWindow : Window {
         btnSearch.Margin = new Thickness(0, 0, 8, 6);
         btnSearch.Click += (s, e) => SearchModrinthAsync();
 
-        Button btnE4mc = MakeIconActionButton("+ Arkadaşla Dünya Paylaş (e4mc)", BrushFrom("#0E7490"), Brushes.White, double.NaN, 32);
+        Button btnE4mc = MakeIconActionButton("+ Dünya Paylaş (e4mc)", BrushFrom("#0E7490"), Brushes.White, double.NaN, 32);
         btnE4mc.Margin = new Thickness(0, 0, 0, 6);
         btnE4mc.Click += (s, e) => InstallModrinthProjectAsync("e4mc", "e4mc (Portsuz Dünya Paylaşımı)", "mod");
 
@@ -272,7 +271,7 @@ public partial class AAELauncherWindow : Window {
         sStack.Children.Add(searchRow);
 
         lblStoreStatus = new TextBlock {
-            Text = "Örnek aramalar: sodium, iris, bsl, complementary, faithful, xaero, appleskin...",
+            Text = "Örnek aramalar: sodium, iris, bsl, faithful, xaero, appleskin...",
             FontSize = 11.5, Foreground = TextSecondary, Margin = new Thickness(0, 0, 0, 8)
         };
         sStack.Children.Add(lblStoreStatus);
@@ -281,8 +280,11 @@ public partial class AAELauncherWindow : Window {
         sStack.Children.Add(pnlStoreResults);
         root.Children.Add(storeCard);
 
+        // 1.5 Installed Mods Toggle Manager (FeaturesV90.cs)
+        root.Children.Add(BuildInstalledModsToggleCard());
+
         // 2. Official Java Manager Card
-        Border javaCard = MakeToolsCard("OTOMATİK RESMİ JAVA YÖNETİCİSİ (ECLIPSE ADOPTIUM TEMURIN)");
+        Border javaCard = MakeToolsCard("OTOMATİK JAVA YÖNETİCİSİ");
         javaCard.Margin = new Thickness(0, 12, 0, 0);
         StackPanel jStack = (StackPanel)javaCard.Child;
         lblJavaStatus = new TextBlock {
@@ -292,15 +294,15 @@ public partial class AAELauncherWindow : Window {
         jStack.Children.Add(lblJavaStatus);
 
         WrapPanel jBtns = new WrapPanel();
-        Button btnJ21 = MakeIconActionButton("Resmi Java 21 Kur (1.20.5+ & ViaProxy)", BrushFrom("#10B981"), Brushes.White, double.NaN, 32);
+        Button btnJ21 = MakeIconActionButton("Java 21 Kur (1.20.5+)", BrushFrom("#10B981"), Brushes.White, double.NaN, 32);
         btnJ21.Margin = new Thickness(0, 0, 8, 6);
         btnJ21.Click += (s, e) => InstallOfficialJavaAsync(21);
 
-        Button btnJ17 = MakeIconActionButton("Resmi Java 17 Kur (1.17–1.20.4)", BrushFrom("#1A233D"), TextPrimary, double.NaN, 32);
+        Button btnJ17 = MakeIconActionButton("Java 17 Kur (1.17–1.20.4)", BrushFrom("#1A233D"), TextPrimary, double.NaN, 32);
         btnJ17.Margin = new Thickness(0, 0, 8, 6);
         btnJ17.Click += (s, e) => InstallOfficialJavaAsync(17);
 
-        Button btnJ8 = MakeIconActionButton("Resmi Java 8 Kur (1.8.9 & 1.12.2)", BrushFrom("#1A233D"), TextPrimary, double.NaN, 32);
+        Button btnJ8 = MakeIconActionButton("Java 8 Kur (1.8.9 / 1.12.2)", BrushFrom("#1A233D"), TextPrimary, double.NaN, 32);
         btnJ8.Margin = new Thickness(0, 0, 0, 6);
         btnJ8.Click += (s, e) => InstallOfficialJavaAsync(8);
 
@@ -311,7 +313,7 @@ public partial class AAELauncherWindow : Window {
         root.Children.Add(javaCard);
 
         // 3. Stats & Screenshot Gallery Card
-        Border galCard = MakeToolsCard("OYNAMA İSTATİSTİKLERİ & EKRAN GÖRÜNTÜSÜ GALERİSİ");
+        Border galCard = MakeToolsCard("OYNAMA SÜRESİ & EKRAN GÖRÜNTÜLERİ");
         galCard.Margin = new Thickness(0, 12, 0, 0);
         StackPanel galStack = (StackPanel)galCard.Child;
 
@@ -353,7 +355,7 @@ public partial class AAELauncherWindow : Window {
                 string facets = Uri.EscapeDataString("[[\"project_type:" + pType + "\"]]");
                 string url = "https://api.modrinth.com/v2/search?limit=8&query=" + Uri.EscapeDataString(q) + "&facets=" + facets;
                 using (WebClient wc = new WebClient()) {
-                    wc.Headers.Add("User-Agent", "AAE-Launcher/6.0 (github.com/Abdullaherain0131/AAE-Launcher)");
+                    wc.Headers.Add("User-Agent", "AAE-Launcher/9.0 (github.com/Abdullaherain0131/AAE-Launcher)");
                     string json = wc.DownloadString(url);
 
                     var hits = new List<Tuple<string, string, string, string>>();
@@ -429,7 +431,7 @@ public partial class AAELauncherWindow : Window {
                 }
 
                 using (WebClient wc = new WebClient()) {
-                    wc.Headers.Add("User-Agent", "AAE-Launcher/6.0 (github.com/Abdullaherain0131/AAE-Launcher)");
+                    wc.Headers.Add("User-Agent", "AAE-Launcher/9.0 (github.com/Abdullaherain0131/AAE-Launcher)");
                     string verJson = wc.DownloadString(apiUrl);
                     if (verJson.Trim() == "[]") {
                         // Fallback without version filter for universal resource packs / shaders
@@ -450,6 +452,7 @@ public partial class AAELauncherWindow : Window {
                         lblStoreStatus.Foreground = AccentGreen;
                         lblStoreStatus.Text = title + " kuruldu -> " + subFolder + "\\" + mFile.Groups[1].Value;
                         UpdateStatus(title + " (" + targetVer + ") başarıyla kuruldu!");
+                        if (pType == "mod") RefreshInstalledModsList();
                     });
                 }
             } catch (Exception ex) {
@@ -472,7 +475,7 @@ public partial class AAELauncherWindow : Window {
 
         if (files.Length == 0) {
             pnlScreenshots.Children.Add(new TextBlock {
-                Text = "Henüz oyun içi ekran görüntüsü yok. Oyunda F2 tuşuna bastığınızda fotoğraflar burada görünür.",
+                Text = "Henüz ekran görüntüsü yok. Oyunda F2 ile çektiklerin burada görünür.",
                 FontSize = 11.5, Foreground = TextMuted
             });
             return;

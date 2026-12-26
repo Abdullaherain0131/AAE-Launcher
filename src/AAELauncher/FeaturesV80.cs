@@ -10,217 +10,20 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Media.Media3D;
-using System.Windows.Threading;
 using Microsoft.Win32;
 
 public partial class AAELauncherWindow : Window {
-    // v8.0 State
+    // v8.0+ Studio & Utilities State
     private string customBgPath = "";
     private bool enableDiscordRpc = true;
 
-    // v8.0 Controls
+    // Studio & Utilities Controls
     private Image shellBgImage;
     private Border shellBgScrim;
     private ToggleButton cbDiscordRpc;
     private TextBlock lblDiskCleanStatus, lblBgStatus, lblPackStatus, lblToolsPlaytime;
-    private TextBox txtInviteCode;
-
-    // 3D Wardrobe Viewer State
-    private Viewport3D skinViewport3D;
-    private Model3DGroup characterModelGroup;
-    private AxisAngleRotation3D charYawRotation;
-    private DispatcherTimer spinTimer3D;
-    private bool isDragging3D = false;
-    private Point lastDragPoint3D;
-    private bool showingBackView3D = false;
-
-    // =========================================================================
-    // 1. INTERACTIVE 3D SPINNING SKIN & CAPE VIEWER (Pure WPF Viewport3D)
-    // =========================================================================
-    private UIElement Build3DSkinViewerPanel() {
-        Border stage = new Border {
-            Height = 365,
-            CornerRadius = new CornerRadius(14),
-            BorderBrush = BrushFrom("#2C3B66"),
-            BorderThickness = new Thickness(1),
-            ClipToBounds = true,
-            Cursor = Cursors.Hand
-        };
-        stage.Background = new RadialGradientBrush(
-            Color.FromRgb(28, 34, 68),
-            Color.FromRgb(9, 13, 24)
-        );
-
-        Grid stageGrid = new Grid();
-
-        skinViewport3D = new Viewport3D { ClipToBounds = true };
-        PerspectiveCamera cam = new PerspectiveCamera {
-            Position = new Point3D(0, 0.05, 6.2),
-            LookDirection = new Vector3D(0, -0.02, -1),
-            UpDirection = new Vector3D(0, 1, 0),
-            FieldOfView = 35
-        };
-        skinViewport3D.Camera = cam;
-
-        Model3DGroup sceneGroup = new Model3DGroup();
-        sceneGroup.Children.Add(new AmbientLight(Color.FromRgb(185, 195, 220)));
-        sceneGroup.Children.Add(new DirectionalLight(Color.FromRgb(255, 255, 255), new Vector3D(-0.4, -0.6, -1.0)));
-        sceneGroup.Children.Add(new DirectionalLight(Color.FromRgb(110, 175, 255), new Vector3D(0.8, 0.2, 0.7)));
-
-        characterModelGroup = new Model3DGroup();
-        charYawRotation = new AxisAngleRotation3D(new Vector3D(0, 1, 0), 26);
-        characterModelGroup.Transform = new RotateTransform3D(charYawRotation);
-        sceneGroup.Children.Add(characterModelGroup);
-
-        skinViewport3D.Children.Add(new ModelVisual3D { Content = sceneGroup });
-        stageGrid.Children.Add(skinViewport3D);
-
-        // Mouse drag rotation
-        stage.MouseLeftButtonDown += (s, e) => {
-            isDragging3D = true;
-            lastDragPoint3D = e.GetPosition(stage);
-            stage.CaptureMouse();
-        };
-        stage.MouseMove += (s, e) => {
-            if (!isDragging3D || charYawRotation == null) return;
-            Point cur = e.GetPosition(stage);
-            double dx = cur.X - lastDragPoint3D.X;
-            lastDragPoint3D = cur;
-            charYawRotation.Angle = (charYawRotation.Angle + dx * 0.85) % 360.0;
-        };
-        stage.MouseLeftButtonUp += (s, e) => {
-            isDragging3D = false;
-            stage.ReleaseMouseCapture();
-        };
-
-        // Overlay Hint & Flip Button
-        TextBlock hint = new TextBlock {
-            Text = "360° döndürmek için sürükle",
-            FontSize = 10.5, Foreground = TextMuted,
-            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(12, 0, 0, 10), IsHitTestVisible = false
-        };
-        stageGrid.Children.Add(hint);
-
-        Button btnFlip = MakeIconActionButton("Pelerini Gör / Önü Gör", BrushFrom("#1B2547"), AccentCyan, 174, 28);
-        btnFlip.HorizontalAlignment = HorizontalAlignment.Right;
-        btnFlip.VerticalAlignment = VerticalAlignment.Bottom;
-        btnFlip.Margin = new Thickness(0, 0, 10, 8);
-        btnFlip.Click += (s, e) => {
-            showingBackView3D = !showingBackView3D;
-            if (charYawRotation != null) charYawRotation.Angle = showingBackView3D ? 196 : 26;
-        };
-        stageGrid.Children.Add(btnFlip);
-
-        stage.Child = stageGrid;
-
-        // Gentle auto-spin timer (only spins when Wardrobe is visible and user is not dragging)
-        spinTimer3D = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
-        spinTimer3D.Tick += (s, e) => {
-            if (viewWardrobe != null && viewWardrobe.Visibility == Visibility.Visible && !isDragging3D && charYawRotation != null) {
-                charYawRotation.Angle = (charYawRotation.Angle + 0.75) % 360.0;
-            }
-        };
-        spinTimer3D.Start();
-
-        Rebuild3DCharacterMesh();
-        return stage;
-    }
-
-    private void Rebuild3DCharacterMesh() {
-        if (characterModelGroup == null) return;
-        characterModelGroup.Children.Clear();
-
-        BitmapSource skinBmp = LoadBitmapSourceSafe(Path.Combine(gameDir, @"skins\PROAAE.png"));
-        BitmapSource capeBmp = LoadBitmapSourceSafe(Path.Combine(gameDir, @"capes\AAE_Cape.png"));
-        bool isSlim = (skinModel == "slim");
-        bool isModern64 = (skinBmp != null && skinBmp.PixelHeight >= 64);
-
-        double u = 0.085; // 1 Minecraft pixel = 0.085 3D units
-        double armW = (isSlim ? 3 : 4) * u;
-        double armPxW = isSlim ? 3 : 4;
-
-        // Head (8x8x8) centered at Y = +1.02
-        AddMinecraftBox(characterModelGroup, skinBmp, 0, 12 * u, 0, 8 * u, 8 * u, 8 * u,
-            8, 8, 8, 8,   // front
-            24, 8, 8, 8,  // back
-            0, 8, 8, 8,   // right
-            16, 8, 8, 8,  // left
-            8, 0, 8, 8,   // top
-            16, 0, 8, 8); // bottom
-
-        // Torso (8x12x4) centered at Y = +2*u
-        AddMinecraftBox(characterModelGroup, skinBmp, 0, 2 * u, 0, 8 * u, 12 * u, 4 * u,
-            20, 20, 8, 12,
-            32, 20, 8, 12,
-            16, 20, 4, 12,
-            28, 20, 4, 12,
-            20, 16, 8, 4,
-            28, 16, 8, 4);
-
-        // Right Arm
-        double armOffset = 4 * u + armW * 0.5;
-        AddMinecraftBox(characterModelGroup, skinBmp, -armOffset, 2 * u, 0, armW, 12 * u, 4 * u,
-            44, 20, (int)armPxW, 12,
-            44 + (int)armPxW + 4, 20, (int)armPxW, 12,
-            40, 20, 4, 12,
-            44 + (int)armPxW, 20, 4, 12,
-            44, 16, (int)armPxW, 4,
-            44 + (int)armPxW, 16, (int)armPxW, 4);
-
-        // Left Arm
-        int laX = isModern64 ? 36 : 44;
-        int laY = isModern64 ? 52 : 20;
-        int laTopY = isModern64 ? 48 : 16;
-        AddMinecraftBox(characterModelGroup, skinBmp, armOffset, 2 * u, 0, armW, 12 * u, 4 * u,
-            laX, laY, (int)armPxW, 12,
-            laX + (int)armPxW + 4, laY, (int)armPxW, 12,
-            laX - 4, laY, 4, 12,
-            laX + (int)armPxW, laY, 4, 12,
-            laX, laTopY, (int)armPxW, 4,
-            laX + (int)armPxW, laTopY, (int)armPxW, 4);
-
-        // Right Leg (4x12x4)
-        AddMinecraftBox(characterModelGroup, skinBmp, -2 * u, -10 * u, 0, 4 * u, 12 * u, 4 * u,
-            4, 20, 4, 12,
-            12, 20, 4, 12,
-            0, 20, 4, 12,
-            8, 20, 4, 12,
-            4, 16, 4, 4,
-            8, 16, 4, 4);
-
-        // Left Leg (4x12x4)
-        int llX = isModern64 ? 20 : 4;
-        int llY = isModern64 ? 52 : 20;
-        int llTopY = isModern64 ? 48 : 16;
-        AddMinecraftBox(characterModelGroup, skinBmp, 2 * u, -10 * u, 0, 4 * u, 12 * u, 4 * u,
-            llX, llY, 4, 12,
-            llX + 8, llY, 4, 12,
-            llX - 4, llY, 4, 12,
-            llX + 4, llY, 4, 12,
-            llX, llTopY, 4, 4,
-            llX + 4, llTopY, 4, 4);
-
-        // Tilted AAE Back Cape (10x16x1)
-        if (capeBmp != null) {
-            Model3DGroup capeGroup = new Model3DGroup();
-            AddMinecraftBox(capeGroup, capeBmp, 0, 0, -2.8 * u, 10 * u, 16 * u, 0.9 * u,
-                12, 1, 10, 16, // inner (front)
-                1, 1, 10, 16,  // outer (back — main cape design!)
-                0, 1, 1, 16,
-                11, 1, 1, 16,
-                1, 0, 10, 1,
-                11, 0, 10, 1);
-            Transform3DGroup ct = new Transform3DGroup();
-            ct.Children.Add(new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(1, 0, 0), 12), new Point3D(0, 8 * u, -2.5 * u)));
-            capeGroup.Transform = ct;
-            characterModelGroup.Children.Add(capeGroup);
-        }
-    }
 
     private static BitmapSource LoadBitmapSourceSafe(string path) {
         try {
@@ -236,83 +39,16 @@ public partial class AAELauncherWindow : Window {
         } catch { return null; }
     }
 
-    private static Material MakeFaceMaterial(BitmapSource tex, int px, int py, int pw, int ph) {
-        if (tex == null) {
-            return new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(100, 116, 155)));
-        }
-        try {
-            int x = Math.Max(0, Math.Min(tex.PixelWidth - 1, px));
-            int y = Math.Max(0, Math.Min(tex.PixelHeight - 1, py));
-            int w = Math.Max(1, Math.Min(pw, tex.PixelWidth - x));
-            int h = Math.Max(1, Math.Min(ph, tex.PixelHeight - y));
-            CroppedBitmap crop = new CroppedBitmap(tex, new Int32Rect(x, y, w, h));
-            crop.Freeze();
-            ImageBrush br = new ImageBrush(crop) {
-                Stretch = Stretch.Fill,
-                TileMode = TileMode.None
-            };
-            RenderOptions.SetBitmapScalingMode(br, BitmapScalingMode.NearestNeighbor);
-            br.Freeze();
-            return new DiffuseMaterial(br);
-        } catch {
-            return new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(100, 116, 155)));
-        }
-    }
-
-    private static void AddQuad(Model3DGroup group, Point3D p0, Point3D p1, Point3D p2, Point3D p3, Material mat) {
-        MeshGeometry3D mesh = new MeshGeometry3D();
-        mesh.Positions.Add(p0);
-        mesh.Positions.Add(p1);
-        mesh.Positions.Add(p2);
-        mesh.Positions.Add(p3);
-        mesh.TextureCoordinates.Add(new Point(0, 1));
-        mesh.TextureCoordinates.Add(new Point(1, 1));
-        mesh.TextureCoordinates.Add(new Point(1, 0));
-        mesh.TextureCoordinates.Add(new Point(0, 0));
-        mesh.TriangleIndices.Add(0); mesh.TriangleIndices.Add(1); mesh.TriangleIndices.Add(2);
-        mesh.TriangleIndices.Add(0); mesh.TriangleIndices.Add(2); mesh.TriangleIndices.Add(3);
-        GeometryModel3D model = new GeometryModel3D(mesh, mat) { BackMaterial = mat };
-        group.Children.Add(model);
-    }
-
-    private static void AddMinecraftBox(
-        Model3DGroup g, BitmapSource tex,
-        double cx, double cy, double cz, double sx, double sy, double sz,
-        int fx, int fy, int fw, int fh,
-        int bx, int by, int bw, int bh,
-        int rx, int ry, int rw, int rh,
-        int lx, int ly, int lw, int lh,
-        int tx, int ty, int tw, int th,
-        int btx, int bty, int btw, int bth) {
-
-        double x0 = cx - sx * 0.5, x1 = cx + sx * 0.5;
-        double y0 = cy - sy * 0.5, y1 = cy + sy * 0.5;
-        double z0 = cz - sz * 0.5, z1 = cz + sz * 0.5;
-
-        // Front (+Z)
-        AddQuad(g, new Point3D(x0, y0, z1), new Point3D(x1, y0, z1), new Point3D(x1, y1, z1), new Point3D(x0, y1, z1), MakeFaceMaterial(tex, fx, fy, fw, fh));
-        // Back (-Z)
-        AddQuad(g, new Point3D(x1, y0, z0), new Point3D(x0, y0, z0), new Point3D(x0, y1, z0), new Point3D(x1, y1, z0), MakeFaceMaterial(tex, bx, by, bw, bh));
-        // Right (-X)
-        AddQuad(g, new Point3D(x0, y0, z0), new Point3D(x0, y0, z1), new Point3D(x0, y1, z1), new Point3D(x0, y1, z0), MakeFaceMaterial(tex, rx, ry, rw, rh));
-        // Left (+X)
-        AddQuad(g, new Point3D(x1, y0, z1), new Point3D(x1, y0, z0), new Point3D(x1, y1, z0), new Point3D(x1, y1, z1), MakeFaceMaterial(tex, lx, ly, lw, lh));
-        // Top (+Y)
-        AddQuad(g, new Point3D(x0, y1, z1), new Point3D(x1, y1, z1), new Point3D(x1, y1, z0), new Point3D(x0, y1, z0), MakeFaceMaterial(tex, tx, ty, tw, th));
-        // Bottom (-Y)
-        AddQuad(g, new Point3D(x0, y0, z0), new Point3D(x1, y0, z0), new Point3D(x1, y0, z1), new Point3D(x0, y0, z1), MakeFaceMaterial(tex, btx, bty, btw, bth));
-    }
-
     // =========================================================================
-    // 2. ONE-CLICK CURATED MODPACKS ("AAE Hazır Paketler")
+    // 1. ONE-CLICK CURATED MODPACKS ("AAE Hazır Paketler")
     // =========================================================================
     private Border BuildCuratedModpacksCard() {
-        Border card = MakeToolsCard("AAE HAZIR MOD PAKETLERİ (TEK TIKLA KURULUM)");
+        Border card = MakeToolsCard("HAZIR MOD PAKETLERİ (TEK TIKLA KURULUM)");
         card.Margin = new Thickness(0, 0, 0, 12);
         StackPanel sp = (StackPanel)card.Child;
 
         sp.Children.Add(new TextBlock {
-            Text = "Aşağıdaki sürüm kutusundan Java sürümünü seç (1.21.4 – 1.20.1), ardından tek tıkla hazır paketi kur:",
+            Text = "Aşağıdaki sürüm kutusundan Java sürümünü seç ve tek tıkla hazır paketi kur:",
             FontSize = 11.8, Foreground = TextSecondary, Margin = new Thickness(0, 0, 0, 10), TextWrapping = TextWrapping.Wrap
         });
 
@@ -335,7 +71,7 @@ public partial class AAELauncherWindow : Window {
         sp.Children.Add(btns);
 
         lblPackStatus = new TextBlock {
-            Text = "Hazır paketler ilgili sürümün izole mod klasörüne (profiles\\fabric-sürüm\\mods) kurulur.",
+            Text = "Paketler seçili sürümün kendi mod klasörüne kurulur.",
             FontSize = 11.2, Foreground = TextMuted, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap
         };
         sp.Children.Add(lblPackStatus);
@@ -360,7 +96,7 @@ public partial class AAELauncherWindow : Window {
 
                 int ok = 0;
                 using (WebClient wc = new WebClient()) {
-                    wc.Headers.Add("User-Agent", "AAE-Launcher/8.0 (github.com/Abdullaherain0131/AAE-Launcher)");
+                    wc.Headers.Add("User-Agent", "AAE-Launcher/9.0 (github.com/Abdullaherain0131/AAE-Launcher)");
                     for (int i = 0; i < slugs.Length; i++) {
                         string slug = slugs[i];
                         Dispatcher.BeginInvoke((Action)(() => {
@@ -387,6 +123,7 @@ public partial class AAELauncherWindow : Window {
                         lblPackStatus.Foreground = AccentGreen;
                         lblPackStatus.Text = string.Format("{0} paketi kuruldu! ({1}/{2} mod -> profiles\\{3}\\mods)", packName, ok, slugs.Length, profileId);
                     }
+                    RefreshInstalledModsList();
                     UpdateStatus(packName + " paketi (" + ver + ") başarıyla kuruldu!");
                 }));
             } catch (Exception ex) {
@@ -622,58 +359,5 @@ public partial class AAELauncherWindow : Window {
         RefreshDiskCleanEstimate();
         string sizeStr = freed >= 1048576 ? string.Format("{0:0.0} MB", freed / 1048576.0) : string.Format("{0:0.0} KB", freed / 1024.0);
         SetToolsStatus(string.Format("Temizlik tamamlandı: {0} dosya silindi ({1} yer açıldı).", removed, sizeStr), AccentGreen);
-    }
-
-    // =========================================================================
-    // 6. FRIEND SERVER INVITE CODE ROW (in Sunucular)
-    // =========================================================================
-    private UIElement BuildInviteCodeBar() {
-        Border bar = new Border {
-            Background = BgCard, BorderBrush = BorderSubtle, BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(11), Padding = new Thickness(12, 8, 12, 8),
-            Margin = new Thickness(0, 10, 0, 0)
-        };
-        Grid g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        TextBlock lbl = new TextBlock {
-            Text = "Davet Kodu:", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = AccentCyan,
-            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0)
-        };
-        txtInviteCode = new TextBox {
-            Height = 32, Text = "aae://mc.mineberry.org", Style = (Style)themeDict["ModernTextBox"],
-            Margin = new Thickness(0, 0, 8, 0)
-        };
-        Button btnJoinCode = MakeIconActionButton("Davetle Katıl", AccentGreen, Brushes.White, 118, 32);
-        btnJoinCode.Margin = new Thickness(0, 0, 6, 0);
-        btnJoinCode.Click += (s, e) => {
-            string raw = (txtInviteCode.Text ?? "").Trim();
-            if (raw.StartsWith("aae://", StringComparison.OrdinalIgnoreCase)) raw = raw.Substring(6).Trim();
-            if (string.IsNullOrWhiteSpace(raw)) { UpdateStatus("Lütfen geçerli bir davet kodu veya IP girin."); return; }
-            LaunchSelectedVersion(raw, tglNetBoost != null && tglNetBoost.IsChecked == true);
-        };
-
-        Button btnCopyCode = MakeIconActionButton("Davet Kopyala", BgCardAlt, TextPrimary, 118, 32);
-        btnCopyCode.Click += (s, e) => {
-            string target = !string.IsNullOrEmpty(selectedServerIp) ? selectedServerIp : "mc.mineberry.org";
-            string code = "aae://" + target;
-            try { Clipboard.SetText(code); } catch { }
-            txtInviteCode.Text = code;
-            UpdateStatus("Arkadaş davet kodu kopyalandı: " + code);
-        };
-
-        Grid.SetColumn(lbl, 0);
-        Grid.SetColumn(txtInviteCode, 1);
-        Grid.SetColumn(btnJoinCode, 2);
-        Grid.SetColumn(btnCopyCode, 3);
-        g.Children.Add(lbl);
-        g.Children.Add(txtInviteCode);
-        g.Children.Add(btnJoinCode);
-        g.Children.Add(btnCopyCode);
-        bar.Child = g;
-        return bar;
     }
 }

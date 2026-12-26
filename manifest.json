@@ -1,17 +1,17 @@
 {
   "name": "AAE Launcher",
-  "version": "8.0.0",
+  "version": "9.0.0",
   "edition": "Flagship WPF Edition",
   "developer": "Abdullah Asim Ersin",
   "license": "MIT",
   "updated": "2026-12-26",
   "website": "https://abdullaherain0131.github.io/AAE-Launcher/",
   "features": [
-    "Canlı 3D Dönen Skin & AAE Pelerin Stüdyosu (Native WPF Viewport3D)",
-    "Tek Tıkla Hazır Mod Paketleri (Düşük PC Ultra FPS, PvP, Survival & Shader)",
-    "Özel Arka Plan & Tema Stüdyosu (PNG/JPG veya F2 Ekran Görüntüsü)",
-    "İsteğe Bağlı Discord Oynuyor Durumu (Sıfır Harici DLL)",
-    "Disk & Önbellek Temizleyici + Oturum İstatistikleri",
-    "Arkadaş Sunucu Davet Kodu (aae://) + Ping Düşürücü + Otomatik Güncelleyici"
+    "Piksel Netliğinde HD 3D Skin & AAE Pelerin Stüdyosu (2. Katman, Yürü/Dur, Ön/Arka Çevir)",
+    "Tamamen Reklamsız Sunucularım Sekmesi (NBT servers.dat + Ping Düşürücü + Davet Kodu)",
+    "Kurulu Modlar İçin Tek Tıkla Aç / Kapat Yöneticisi (.jar ↔ .jar.disabled)",
+    "Tek Tıkla Oyunu Onar & Sistem Tepsisi (Tray) Desteği",
+    "Klavye Kısayolları (Ctrl+1..7, F5) + Özel Arka Plan + Hazır Mod Paketleri",
+    "Dahili Otomatik GitHub Güncelleyici (SHA-256 Doğrulamalı)"
   ]
 }

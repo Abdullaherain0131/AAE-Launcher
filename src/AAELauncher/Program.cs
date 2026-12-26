@@ -27,12 +27,12 @@ using Microsoft.Win32;
 using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("AAE Launcher")]
-[assembly: AssemblyDescription("AAE Minecraft Launcher v8.0 - 3D Skin Stüdyosu, Hazır Mod Paketleri ve Modern Başlatıcı")]
+[assembly: AssemblyDescription("AAE Minecraft Launcher v9.0 - HD 3D Skin Stüdyosu, Mod Yöneticisi ve Modern Başlatıcı")]
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. MIT License.")]
-[assembly: AssemblyVersion("8.0.0.0")]
-[assembly: AssemblyFileVersion("8.0.0.0")]
+[assembly: AssemblyVersion("9.0.0.0")]
+[assembly: AssemblyFileVersion("9.0.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public static class AAEProgram {
@@ -161,18 +161,6 @@ public class NetBoostTunnel : IDisposable {
     }
 }
 
-public class ServerRowModel {
-    public string Name;
-    public string Ip;
-    public string PingText = "Ölçülmedi";
-    public string StatusText = "Hazır";
-    public Color PingColor = Color.FromRgb(148, 163, 184);
-    public Border RowBorder;
-    public TextBlock PingLabel;
-    public TextBlock StatusLabel;
-    public Border StatusBadge;
-}
-
 public class VersionRowModel {
     public string Id;
     public string Engine;
@@ -222,8 +210,8 @@ public partial class AAELauncherWindow : Window {
     private List<string> offlineAccounts = new List<string>();
     private string selectedAccount = "PROAAE";
     private string selectedVersionId = "AAE-Rust-26.3";
-    private string selectedServerIp = null;
     private string selectedListVersionId = "AAE-Rust-26.3";
+    private string currentViewKey = "home";
     private string skinModel = "slim";
     private NetBoostTunnel activeTunnel = null;
     private BitmapImage logoBitmap = null;
@@ -255,17 +243,8 @@ public partial class AAELauncherWindow : Window {
     private ProgressBar prgVersion;
     private TextBlock lblVersionStatus;
 
-    // Servers Controls
+    // Servers Controls (populated by ServersManager.cs)
     private ToggleButton tglNetBoost;
-    private StackPanel pnlServersList;
-    private List<ServerRowModel> serverRows = new List<ServerRowModel>();
-    private List<Tuple<string, string>> serverEntries = new List<Tuple<string, string>> {
-        Tuple.Create("Mineberry Network [PvP & BedWars]", "mc.mineberry.org"),
-        Tuple.Create("PikaNetwork [BedWars & SkyWars]", "play.pika-network.net"),
-        Tuple.Create("JartexNetwork [Practice & PvP]", "play.jartexnetwork.com"),
-        Tuple.Create("BlockDrop Network [Offline PvP]", "mc.blockdrop.org"),
-        Tuple.Create("HeraMC [BedWars & Duels]", "play.heramc.net")
-    };
 
     // Wardrobe Controls
     private Image imgSkinPreview, imgCapePreview;
@@ -319,7 +298,7 @@ public partial class AAELauncherWindow : Window {
         BuildRootShell();
         BuildHomeView();
         BuildVersionsView();
-        BuildServersView();
+        BuildCleanServersView();
         BuildWardrobeView();
         BuildSettingsView();
         BuildStoreAndGalleryView();
@@ -327,6 +306,8 @@ public partial class AAELauncherWindow : Window {
         BuildModalOverlay();
         LoadRealSettingsIntoUI();
         LoadV4Preferences();
+        InitSystemTraySupport();
+        PreviewKeyDown += OnMainWindowPreviewKeyDown;
         SwitchView(string.IsNullOrEmpty(initialTab) ? "home" : initialTab);
 
         // Smooth window entrance animation
@@ -339,6 +320,8 @@ public partial class AAELauncherWindow : Window {
         };
 
         Closing += (s, e) => {
+            Stop3DSkinTimer();
+            CleanupSystemTray();
             if (activeTunnel != null) { activeTunnel.Dispose(); activeTunnel = null; }
             StopActiveViaProxy();
         };
@@ -709,7 +692,7 @@ public partial class AAELauncherWindow : Window {
             Padding = new Thickness(6, 1, 6, 1),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "v8.0", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
+            Child = new TextBlock { Text = "v9.0", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
         };
         titleLine.Children.Add(vBadge);
         brandText.Children.Add(titleLine);
@@ -821,13 +804,13 @@ public partial class AAELauncherWindow : Window {
         sideDock.Children.Add(navHeader);
 
         StackPanel navStack = new StackPanel();
-        navStack.Children.Add(MakeNavItem("home", "Ana Sayfa", "M 2,8 L 8,2 L 14,8 M 4,7 V 14 H 12 V 7"));
-        navStack.Children.Add(MakeNavItem("versions", "Sürümler", "M 8,2 L 14,5.5 L 8,9 L 2,5.5 Z M 2,9 L 8,12.5 L 14,9"));
-        navStack.Children.Add(MakeNavItem("servers", "Sunucular", "M 2,4 H 14 V 7 H 2 Z M 2,9.5 H 14 V 12.5 H 2 Z"));
-        navStack.Children.Add(MakeNavItem("wardrobe", "Skin & Pelerin", "M 5,2 L 8,4 L 11,2 L 14,5 L 12,7.5 L 11,6.5 V 14 H 5 V 6.5 L 4,7.5 L 2,5 Z"));
-        navStack.Children.Add(MakeNavItem("store", "Modlar & Galeri", "M 3,4 H 13 L 12,13 H 4 Z M 6,4 V 2.5 H 10 V 4"));
-        navStack.Children.Add(MakeNavItem("settings", "Ayarlar", "M 2,4 H 14 M 2,8 H 14 M 2,12 H 14 M 5,2.5 V 5.5 M 11,6.5 V 9.5 M 7,10.5 V 13.5"));
-        navStack.Children.Add(MakeNavItem("tools", "Araçlar", "M 3,3 H 13 V 13 H 3 Z M 6,6 H 10 V 10 H 6 Z"));
+        navStack.Children.Add(MakeNavItem("home", "Ana Sayfa", "M 2,8 L 8,2 L 14,8 M 4,7 V 14 H 12 V 7", "Ctrl+1"));
+        navStack.Children.Add(MakeNavItem("versions", "Sürümler", "M 8,2 L 14,5.5 L 8,9 L 2,5.5 Z M 2,9 L 8,12.5 L 14,9", "Ctrl+2"));
+        navStack.Children.Add(MakeNavItem("servers", "Sunucular", "M 2,4 H 14 V 7 H 2 Z M 2,9.5 H 14 V 12.5 H 2 Z", "Ctrl+3"));
+        navStack.Children.Add(MakeNavItem("wardrobe", "Skin & Pelerin", "M 5,2 L 8,4 L 11,2 L 14,5 L 12,7.5 L 11,6.5 V 14 H 5 V 6.5 L 4,7.5 L 2,5 Z", "Ctrl+4"));
+        navStack.Children.Add(MakeNavItem("store", "Modlar & Galeri", "M 3,4 H 13 L 12,13 H 4 Z M 6,4 V 2.5 H 10 V 4", "Ctrl+5"));
+        navStack.Children.Add(MakeNavItem("settings", "Ayarlar", "M 2,4 H 14 M 2,8 H 14 M 2,12 H 14 M 5,2.5 V 5.5 M 11,6.5 V 9.5 M 7,10.5 V 13.5", "Ctrl+6"));
+        navStack.Children.Add(MakeNavItem("tools", "Araçlar", "M 3,3 H 13 V 13 H 3 Z M 6,6 H 10 V 10 H 6 Z", "Ctrl+7"));
         DockPanel.SetDock(navStack, Dock.Top);
         sideDock.Children.Add(navStack);
 
@@ -935,7 +918,7 @@ public partial class AAELauncherWindow : Window {
         Content = outerWrapper;
     }
 
-    private UIElement MakeNavItem(string key, string label, string iconPath) {
+    private UIElement MakeNavItem(string key, string label, string iconPath, string shortcutHint) {
         Grid row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
         Border indicator = new Border {
             Width = 3, Height = 20, CornerRadius = new CornerRadius(2),
@@ -953,7 +936,8 @@ public partial class AAELauncherWindow : Window {
             Foreground = TextSecondary,
             HorizontalContentAlignment = HorizontalAlignment.Left,
             Padding = new Thickness(12, 0, 10, 0),
-            Cursor = Cursors.Hand
+            Cursor = Cursors.Hand,
+            ToolTip = label + " (" + shortcutHint + ")"
         };
 
         StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -1015,6 +999,9 @@ public partial class AAELauncherWindow : Window {
             { "tools", viewTools }
         };
 
+        if (!views.ContainsKey(key)) key = "home";
+        currentViewKey = key;
+
         foreach (var kv in views) {
             bool active = kv.Key == key;
             kv.Value.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
@@ -1048,6 +1035,83 @@ public partial class AAELauncherWindow : Window {
         }
 
         if (key == "wardrobe") RefreshWardrobePreviews();
+        else if (key == "store") RefreshInstalledModsList();
+        else if (key == "tools") RefreshDiskCleanEstimate();
+    }
+
+    private void OnMainWindowPreviewKeyDown(object sender, KeyEventArgs e) {
+        if (modalOverlay != null && modalOverlay.Visibility == Visibility.Visible) {
+            if (e.Key == Key.Escape) {
+                modalOverlay.Visibility = Visibility.Collapsed;
+                e.Handled = true;
+            } else if (e.Key == Key.Enter) {
+                modalOverlay.Visibility = Visibility.Collapsed;
+                if (modalCallback != null) modalCallback(modalInput1.Text, modalInput2.Text);
+                e.Handled = true;
+            }
+            return;
+        }
+
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control) {
+            string targetTab = null;
+            switch (e.Key) {
+                case Key.D1: case Key.NumPad1: targetTab = "home"; break;
+                case Key.D2: case Key.NumPad2: targetTab = "versions"; break;
+                case Key.D3: case Key.NumPad3: targetTab = "servers"; break;
+                case Key.D4: case Key.NumPad4: targetTab = "wardrobe"; break;
+                case Key.D5: case Key.NumPad5: targetTab = "store"; break;
+                case Key.D6: case Key.NumPad6: targetTab = "settings"; break;
+                case Key.D7: case Key.NumPad7: targetTab = "tools"; break;
+            }
+            if (targetTab != null) {
+                SwitchView(targetTab);
+                e.Handled = true;
+                return;
+            }
+        }
+
+        if (e.Key == Key.F5 && Keyboard.Modifiers == ModifierKeys.None) {
+            RefreshCurrentView();
+            e.Handled = true;
+        }
+    }
+
+    private void RefreshCurrentView() {
+        switch (currentViewKey) {
+            case "home":
+                RefreshInstalledVersionsDropdown();
+                UpdateAccountBadges();
+                UpdateStatus("Ana sayfa yenilendi.");
+                break;
+            case "versions":
+                PopulateVersionsList();
+                RefreshInstalledVersionsDropdown();
+                UpdateStatus("Sürüm listesi yenilendi.");
+                break;
+            case "servers":
+                RefreshCleanServersView();
+                UpdateStatus("Sunucular ve pingler yenilendi.");
+                break;
+            case "wardrobe":
+                RefreshWardrobePreviews();
+                UpdateStatus("3D skin ve pelerin yenilendi.");
+                break;
+            case "store":
+                RefreshInstalledModsList();
+                RefreshJavaStatusLabel();
+                RefreshScreenshotsGallery();
+                UpdateStatus("Modlar ve galeri yenilendi.");
+                break;
+            case "settings":
+                LoadRealSettingsIntoUI();
+                UpdateStatus("Ayarlar yenilendi.");
+                break;
+            case "tools":
+                RefreshWorldsAndPacks();
+                RefreshDiskCleanEstimate();
+                UpdateStatus("Araçlar ve yedekler yenilendi.");
+                break;
+        }
     }
 
     // =========================================================================
@@ -1455,7 +1519,7 @@ public partial class AAELauncherWindow : Window {
         bottom.Children.Add(prgVersion);
 
         lblVersionStatus = new TextBlock {
-            Text = "Hazır. İndirmek istediğiniz Java sürümünü seçip 'İndir / Hazırla' düğmesine tıklayın.",
+            Text = "Oynamak istediğin sürümü seçip indir veya hemen başlat.",
             FontSize = 11.5, Foreground = TextSecondary, Margin = new Thickness(2, 7, 0, 0)
         };
         bottom.Children.Add(lblVersionStatus);
@@ -1471,17 +1535,17 @@ public partial class AAELauncherWindow : Window {
 
         string rustVer = ResolveSelectedRustVersion();
         bool rustReady = !string.IsNullOrEmpty(rustVer);
-        AddVersionRow("AAE-Rust-26.3", "Rust + Vulkan/DX12", rustReady, "Ultra Akıcı Motor (26.3) • 4.962 Ses Hazır");
+        AddVersionRow("AAE-Rust-26.3", "AAE Hızlı Motor", rustReady, "Yüksek FPS varsayılan motor • Kurulum gerektirmez");
 
         string[][] catalog = new string[][] {
-            new[] { "1.21.4", "Java Edition (Release)", "En güncel kararlı Minecraft Java sürümü" },
-            new[] { "1.21.1", "Java Edition (Release)", "Popüler sunucu ve modern mod sürümü" },
-            new[] { "1.20.4", "Java Edition (Release)", "Yaygın çok oyunculu sürümü" },
-            new[] { "1.20.1", "Java Edition (Release)", "Klasik modern sürüm" },
-            new[] { "1.19.4", "Java Edition (Release)", "Hızlı PvP / SMP sürümü" },
-            new[] { "1.16.5", "Java Edition (Release)", "Nether Update / PvP sunucuları" },
-            new[] { "1.12.2", "Java Edition (Release)", "Klasik hafif Java sürümü" },
-            new[] { "1.8.9",  "Java Edition (PvP)",     "Efsanevi 1.8.9 BedWars & PvP sürümü" }
+            new[] { "1.21.4", "Minecraft Java", "En güncel kararlı sürüm" },
+            new[] { "1.21.1", "Minecraft Java", "Popüler sunucu ve modern mod sürümü" },
+            new[] { "1.20.4", "Minecraft Java", "Yaygın çok oyunculu sürümü" },
+            new[] { "1.20.1", "Minecraft Java", "Klasik modern sürüm" },
+            new[] { "1.19.4", "Minecraft Java", "Hızlı PvP ve SMP sürümü" },
+            new[] { "1.16.5", "Minecraft Java", "Nether Update ve PvP sunucuları" },
+            new[] { "1.12.2", "Minecraft Java", "Klasik hafif Java sürümü" },
+            new[] { "1.8.9",  "Minecraft Java (PvP)", "Efsanevi BedWars ve PvP sürümü" }
         };
 
         string mcVersionsDir = Path.Combine(launcherDataDir, @"minecraft\versions");
@@ -1492,7 +1556,7 @@ public partial class AAELauncherWindow : Window {
                 if (fid.StartsWith("fabric-", StringComparison.OrdinalIgnoreCase) &&
                     File.Exists(Path.Combine(d, fid + ".jar")) &&
                     File.Exists(Path.Combine(d, fid + ".json"))) {
-                    AddVersionRow(fid, "Fabric + Turbo Modlar", true, "Sodium, Lithium, FerriteCore performans paketi");
+                    AddVersionRow(fid, "Hızlı Modlu Java", true, "Performans modları hazır (Sodium & Lithium)");
                 }
             }
         }
@@ -1646,7 +1710,7 @@ public partial class AAELauncherWindow : Window {
                 if (!File.Exists(dst) || new FileInfo(dst).Length == 0) {
                     Directory.CreateDirectory(Path.GetDirectoryName(dst));
                     using (WebClient wc = new WebClient()) {
-                        wc.Headers.Add("User-Agent", "AAE-Launcher/6.1");
+                        wc.Headers.Add("User-Agent", "AAE-Launcher/9.0");
                         wc.DownloadFile(kv.Value, dst);
                     }
                 }
@@ -1699,7 +1763,7 @@ public partial class AAELauncherWindow : Window {
                 Directory.CreateDirectory(dir);
                 string url = "https://resources.download.minecraft.net/" + sub + "/" + hash;
                 using (WebClient wc = new WebClient()) {
-                    wc.Headers.Add("User-Agent", "AAE-Launcher/6.1");
+                    wc.Headers.Add("User-Agent", "AAE-Launcher/9.0");
                     wc.DownloadFile(url, dst);
                 }
             } catch { }
@@ -1741,7 +1805,7 @@ public partial class AAELauncherWindow : Window {
                 string verJson;
                 string assetIdxId = null;
                 using (WebClient wc = new WebClient()) {
-                    wc.Headers.Add("User-Agent", "AAE-Launcher/6.1");
+                    wc.Headers.Add("User-Agent", "AAE-Launcher/9.0");
                     string manifest = wc.DownloadString("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json");
                     Match m = Regex.Match(manifest, "\"id\"\\s*:\\s*\"" + Regex.Escape(verId) + "\"[^\\}]*\"url\"\\s*:\\s*\"([^\"]+)\"");
                     if (!m.Success) throw new Exception("Sürüm manifest içinde bulunamadı: " + verId);
@@ -1786,229 +1850,7 @@ public partial class AAELauncherWindow : Window {
     }
 
     // =========================================================================
-    // VIEW 3: SERVERS & AAE NETBOOST
-    // =========================================================================
-    private void BuildServersView() {
-        viewServers = new Grid { Visibility = Visibility.Collapsed };
-        viewServers.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        viewServers.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        viewServers.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        viewServers.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        viewServers.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-        StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        head.Children.Add(new TextBlock { Text = "SUNUCULAR", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary });
-        head.Children.Add(new TextBlock { Text = "Sunucu pinglerini ölç ve tek tıkla oyuna katıl.", FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 3, 0, 0) });
-        Grid.SetRow(head, 0);
-        viewServers.Children.Add(head);
-
-        // NetBoost Toggle Banner Card
-        Border nbBanner = new Border {
-            Background = BrushFrom("#161D38"),
-            BorderBrush = BrushFrom("#384B82"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
-            Padding = new Thickness(16, 12, 16, 12),
-            Margin = new Thickness(0, 0, 0, 12)
-        };
-        Grid nbGrid = new Grid();
-        nbGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        nbGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        StackPanel nbText = new StackPanel();
-        nbText.Children.Add(new TextBlock { Text = "Ping Düşürücü", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = AccentGold });
-        nbText.Children.Add(new TextBlock { Text = "Sunucularda gecikmeyi ve ani takılmaları azaltır.", FontSize = 11.5, Foreground = TextSecondary, Margin = new Thickness(0, 2, 0, 0) });
-        Grid.SetColumn(nbText, 0);
-        nbGrid.Children.Add(nbText);
-
-        tglNetBoost = new ToggleButton { IsChecked = true, Style = (Style)themeDict["ToggleSwitchStyle"], VerticalAlignment = VerticalAlignment.Center };
-        Grid.SetColumn(tglNetBoost, 1);
-        nbGrid.Children.Add(tglNetBoost);
-
-        StackPanel nbWrapper = new StackPanel();
-        nbWrapper.Children.Add(nbGrid);
-
-        StackPanel vpRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-        vpRow.Children.Add(new TextBlock {
-            Text = "Eski Sunucu Uyumluluğu:",
-            FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = AccentCyan,
-            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0)
-        });
-        cmbViaProxyVer = new ComboBox { Width = 175, Height = 30, Style = (Style)themeDict["ModernComboBox"] };
-        foreach (string v in new[] { "Doğrudan (Rust 26.3)", "1.21.4", "1.21.1", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5", "1.12.2", "1.8.9" }) {
-            cmbViaProxyVer.Items.Add(v);
-        }
-        cmbViaProxyVer.SelectedIndex = 0;
-        vpRow.Children.Add(cmbViaProxyVer);
-        nbWrapper.Children.Add(vpRow);
-
-        nbBanner.Child = nbWrapper;
-        Grid.SetRow(nbBanner, 1);
-        viewServers.Children.Add(nbBanner);
-
-        // Servers Glass List
-        Border listCard = new Border {
-            Background = BgCard, BorderBrush = BorderSubtle, BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(14), Padding = new Thickness(10)
-        };
-        ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        pnlServersList = new StackPanel();
-        sv.Content = pnlServersList;
-        listCard.Child = sv;
-        Grid.SetRow(listCard, 2);
-        viewServers.Children.Add(listCard);
-
-        RefreshServerListUI();
-
-        UIElement inviteBar = BuildInviteCodeBar();
-        Grid.SetRow(inviteBar, 3);
-        viewServers.Children.Add(inviteBar);
-
-        // Action Bar
-        StackPanel actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
-        Button btnPing = MakeIconActionButton("Canlı Ping Ölç", BgCardAlt, AccentCyan, 155, 38);
-        btnPing.Click += (s, e) => MeasureAllServerPings();
-
-        Button btnJoin = MakeIconActionButton("Seçili Sunucuya Katıl", AccentGreen, Brushes.White, 195, 38);
-        btnJoin.Margin = new Thickness(10, 0, 0, 0);
-        btnJoin.Click += (s, e) => {
-            if (string.IsNullOrEmpty(selectedServerIp)) { UpdateStatus("Lütfen listeden bir sunucu seçin."); return; }
-            LaunchSelectedVersion(selectedServerIp, tglNetBoost.IsChecked == true);
-        };
-
-        Button btnAddSrv = MakeIconActionButton("+ Sunucu Ekle", BrushFrom("#7C3AED"), Brushes.White, 140, 38);
-        btnAddSrv.Margin = new Thickness(10, 0, 0, 0);
-        btnAddSrv.Click += (s, e) => PromptAddServer();
-
-        actions.Children.Add(btnPing);
-        actions.Children.Add(btnJoin);
-        actions.Children.Add(btnAddSrv);
-        Grid.SetRow(actions, 4);
-        viewServers.Children.Add(actions);
-
-        contentHost.Children.Add(viewServers);
-    }
-
-    private void RefreshServerListUI() {
-        pnlServersList.Children.Clear();
-        serverRows.Clear();
-        foreach (var s in serverEntries) {
-            ServerRowModel m = new ServerRowModel { Name = s.Item1, Ip = s.Item2 };
-            Border row = new Border {
-                Background = BrushFrom("#0F1526"),
-                BorderBrush = BrushFrom("#1F2A46"),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(14, 11, 14, 11),
-                Margin = new Thickness(0, 3, 0, 3),
-                Cursor = Cursors.Hand
-            };
-            Grid g = new Grid();
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(105) });
-
-            TextBlock tName = new TextBlock { Text = s.Item1, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = TextPrimary, VerticalAlignment = VerticalAlignment.Center };
-            TextBlock tIp = new TextBlock { Text = s.Item2, FontSize = 12, Foreground = TextSecondary, VerticalAlignment = VerticalAlignment.Center };
-            TextBlock tPing = new TextBlock { Text = "Ölçülmedi", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = TextMuted, VerticalAlignment = VerticalAlignment.Center };
-
-            TextBlock tStatus = new TextBlock { Text = "Hazır", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = TextSecondary };
-            Border badge = new Border {
-                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
-                CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 3, 10, 3),
-                Background = BrushFrom("#1B243E"), BorderBrush = BrushFrom("#2F3D66"), BorderThickness = new Thickness(1),
-                Child = tStatus
-            };
-
-            Grid.SetColumn(tName, 0);
-            Grid.SetColumn(tIp, 1);
-            Grid.SetColumn(tPing, 2);
-            Grid.SetColumn(badge, 3);
-            g.Children.Add(tName);
-            g.Children.Add(tIp);
-            g.Children.Add(tPing);
-            g.Children.Add(badge);
-
-            row.Child = g;
-            row.MouseLeftButtonDown += (snd, ev) => SelectServerRow(m.Ip);
-            row.MouseEnter += (snd, ev) => { if (selectedServerIp != m.Ip) { row.Background = BrushFrom("#141D35"); row.BorderBrush = BrushFrom("#2F3F6B"); } };
-            row.MouseLeave += (snd, ev) => { if (selectedServerIp != m.Ip) { row.Background = BrushFrom("#0F1526"); row.BorderBrush = BrushFrom("#1F2A46"); } };
-            m.RowBorder = row;
-            m.PingLabel = tPing;
-            m.StatusLabel = tStatus;
-            m.StatusBadge = badge;
-            serverRows.Add(m);
-            pnlServersList.Children.Add(row);
-        }
-        if (serverRows.Count > 0) SelectServerRow(selectedServerIp ?? serverRows[0].Ip);
-    }
-
-    private void SelectServerRow(string ip) {
-        selectedServerIp = ip;
-        foreach (var r in serverRows) {
-            bool sel = r.Ip == ip;
-            r.RowBorder.Background = sel ? BrushFrom("#1A2342") : BrushFrom("#0F1526");
-            r.RowBorder.BorderBrush = sel ? AccentCyan : BrushFrom("#1F2A46");
-        }
-    }
-
-    private void MeasureAllServerPings() {
-        UpdateStatus("Sunucu TCP ping değerleri ölçülüyor...");
-        for (int i = 0; i < serverRows.Count; i++) {
-            ServerRowModel row = serverRows[i];
-            string host = row.Ip;
-            int port = 25565;
-            if (host.Contains(":")) {
-                string[] parts = host.Split(':');
-                host = parts[0];
-                int.TryParse(parts[1], out port);
-            }
-            Thread t = new Thread(() => {
-                string pingTxt = "Zaman Aşımı";
-                string statusTxt = "Kapalı";
-                Brush col = AccentRose;
-                try {
-                    Stopwatch sw = Stopwatch.StartNew();
-                    using (TcpClient c = new TcpClient()) {
-                        c.NoDelay = true;
-                        IAsyncResult ar = c.BeginConnect(host, port, null, null);
-                        if (ar.AsyncWaitHandle.WaitOne(2500)) {
-                            c.EndConnect(ar);
-                            sw.Stop();
-                            long ms = sw.ElapsedMilliseconds;
-                            pingTxt = ms + " ms";
-                            if (ms < 140) { statusTxt = "Mükemmel"; col = AccentGreen; }
-                            else if (ms < 220) { statusTxt = "İyi"; col = AccentGold; }
-                            else { statusTxt = "Yüksek"; col = AccentRose; }
-                        }
-                    }
-                } catch { }
-                Dispatcher.BeginInvoke((Action)(() => {
-                    row.PingLabel.Text = pingTxt;
-                    row.PingLabel.Foreground = col;
-                    row.StatusLabel.Text = statusTxt;
-                    row.StatusLabel.Foreground = col;
-                    row.StatusBadge.BorderBrush = col;
-                }));
-            });
-            t.IsBackground = true;
-            t.Start();
-        }
-    }
-
-    private void PromptAddServer() {
-        ShowModal("Yeni Sunucu Ekle", "Sunucu Adı", "Özel PvP Sunucusu", "Sunucu IP Adresi", "play.ornek.com", (name, ip) => {
-            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(ip)) return;
-            serverEntries.Add(Tuple.Create(name.Trim(), ip.Trim()));
-            SaveServersDat();
-            RefreshServerListUI();
-            UpdateStatus("Sunucu eklendi ve servers.dat güncellendi: " + ip.Trim());
-        });
-    }
-
-    // =========================================================================
-    // VIEW 4: WARDROBE (SKIN & CAPE STUDIO)
+    // VIEW 4: WARDROBE (HD 3D SKIN & CAPE STUDIO — SkinViewer3D.cs)
     // =========================================================================
     private void BuildWardrobeView() {
         viewWardrobe = new Grid { Visibility = Visibility.Collapsed };
@@ -2017,8 +1859,8 @@ public partial class AAELauncherWindow : Window {
         viewWardrobe.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
-        head.Children.Add(new TextBlock { Text = "SKİN & PELERİN STÜDYOSU", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary });
-        head.Children.Add(new TextBlock { Text = "Karakterini 3D olarak incele, kullanıcı adından skin çek veya kendi PNG dosyanı yükle.", FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 3, 0, 0) });
+        head.Children.Add(new TextBlock { Text = "SKİN & PELERİN", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary });
+        head.Children.Add(new TextBlock { Text = "Karakterini HD 3D incele, oyuncu adından skin çek veya PNG yükle.", FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 3, 0, 0) });
         Grid.SetRow(head, 0);
         viewWardrobe.Children.Add(head);
 
@@ -2027,11 +1869,11 @@ public partial class AAELauncherWindow : Window {
         cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
         cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        // Left Card: Interactive 3D Spinning Skin & Cape Viewer
+        // Left Card: Razor-Sharp Interactive 3D Skin & Cape Viewer
         Border card3D = new Border { Background = BgCard, BorderBrush = BorderSubtle, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16) };
         StackPanel leftStack = new StackPanel();
-        leftStack.Children.Add(new TextBlock { Text = "CANLI 3D KARAKTER & PELERİN ÖNİZLEME", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AccentCyan, Margin = new Thickness(0, 0, 0, 10) });
-        leftStack.Children.Add(Build3DSkinViewerPanel());
+        leftStack.Children.Add(new TextBlock { Text = "HD 3D KARAKTER & PELERİN", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AccentCyan, Margin = new Thickness(0, 0, 0, 10) });
+        leftStack.Children.Add(CreateCrisp3DSkinViewer());
         card3D.Child = leftStack;
         Grid.SetColumn(card3D, 0);
         cols.Children.Add(card3D);
@@ -2100,7 +1942,7 @@ public partial class AAELauncherWindow : Window {
             CornerRadius = new CornerRadius(10), Padding = new Thickness(10)
         };
         noteCard.Child = new TextBlock {
-            Text = "Seçtiğin skin ve AAE pelerini karakterine anında uygulanır; 3D önizlemede döndürerek hem önü hem pelerini kontrol edebilirsin.",
+            Text = "Seçtiğin skin ve pelerin anında uygulanır; 3D görünümde çevirerek önü ve arkayı kontrol edebilirsin.",
             FontSize = 11.2, Foreground = TextSecondary, TextWrapping = TextWrapping.Wrap, LineHeight = 17
         };
         ctrlStack.Children.Add(noteCard);
@@ -2150,13 +1992,13 @@ public partial class AAELauncherWindow : Window {
         btnModelWide.Background = !isSlim ? BrushFrom("#222C54") : BrushFrom("#101628");
         btnModelWide.BorderBrush = !isSlim ? AccentCyan : BorderSubtle;
         btnModelWide.Foreground = !isSlim ? AccentCyan : TextSecondary;
-        Rebuild3DCharacterMesh();
+        RefreshCrisp3DSkinTextures();
     }
 
     private void RefreshWardrobePreviews() {
         LoadImageSafe(imgSkinPreview, Path.Combine(gameDir, @"skins\PROAAE.png"));
         LoadImageSafe(imgCapePreview, Path.Combine(gameDir, @"capes\AAE_Cape.png"));
-        Rebuild3DCharacterMesh();
+        RefreshCrisp3DSkinTextures();
     }
 
     private void LoadImageSafe(Image target, string path) {
@@ -2191,7 +2033,7 @@ public partial class AAELauncherWindow : Window {
         Thread t = new Thread(() => {
             try {
                 using (WebClient wc = new WebClient()) {
-                    wc.Headers.Add("User-Agent", "AAE-Launcher/6.2");
+                    wc.Headers.Add("User-Agent", "AAE-Launcher/9.0");
                     string prof1 = wc.DownloadString("https://api.mojang.com/users/profiles/minecraft/" + Uri.EscapeDataString(username));
                     Match mId = Regex.Match(prof1, "\"id\"\\s*:\\s*\"([a-fA-F0-9]+)\"");
                     if (!mId.Success) throw new Exception("Oyuncu bulunamadı.");
@@ -2266,19 +2108,19 @@ public partial class AAELauncherWindow : Window {
         Border gCard = new Border { Background = BgCard, BorderBrush = BorderSubtle, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16) };
         ScrollViewer gScroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         StackPanel gStack = new StackPanel();
-        gStack.Children.Add(new TextBlock { Text = "GRAFİK, FPS KİLİDİ, RAM & DÜNYA KAYDI", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AccentGold, Margin = new Thickness(0, 0, 0, 12) });
+        gStack.Children.Add(new TextBlock { Text = "GRAFİK, FPS & RAM", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AccentGold, Margin = new Thickness(0, 0, 0, 12) });
 
         cmbPresentMode = AddSettingCombo(gStack, "FPS / Ekran Hz Kilidi", new[] { "Sınırsız FPS (Hz Kilidi Yok)", "Dengeli (Yırtılmasız)", "Otomatik", "VSync (Ekran Hz Sabit)" });
         cmbRenderDist = AddSettingCombo(gStack, "Görüş Mesafesi (Chunk)", new[] { "4", "6", "8", "10", "12", "16" });
-        cmbSimDist = AddSettingCombo(gStack, "Canlılık / Simülasyon Mesafesi", new[] { "4", "5", "6", "8", "10" });
-        cmbWorkers = AddSettingCombo(gStack, "İşlemci Chunk İşçi Sayısı", new[] { "1", "2", "3", "4" });
-        cmbJavaRam = AddSettingCombo(gStack, "Java Sürümleri RAM Limiti", new[] { "2 GB", "3 GB", "4 GB", "6 GB", "8 GB" });
+        cmbSimDist = AddSettingCombo(gStack, "Simülasyon Mesafesi", new[] { "4", "5", "6", "8", "10" });
+        cmbWorkers = AddSettingCombo(gStack, "Chunk İşçi Sayısı", new[] { "1", "2", "3", "4" });
+        cmbJavaRam = AddSettingCombo(gStack, "Java RAM Limiti", new[] { "2 GB", "3 GB", "4 GB", "6 GB", "8 GB" });
 
-        cbGpuCull = AddSettingToggle(gStack, "Görünmeyen Yüzeyleri Eleme (Ekstra FPS)");
-        cbShadowCache = AddSettingToggle(gStack, "Gölge Önbelleği (Ani Takılmaları Azaltır)");
-        cbFastSave = AddSettingToggle(gStack, "Hızlı Dünya Kaydetme (Bekletmeden Kayıt)");
-        cbPregen = AddSettingToggle(gStack, "Dünya Ön Hazırlama (Hızlı Açılış)");
-        cb3dLayers = AddSettingToggle(gStack, "3 Boyutlu Skin Katmanları (Zırhlardan taşma yapmaması için kapalı önerilir)");
+        cbGpuCull = AddSettingToggle(gStack, "Görünmeyen Yüzeyleri Eleme (FPS Artışı)");
+        cbShadowCache = AddSettingToggle(gStack, "Gölge Önbelleği (Takılma Azaltır)");
+        cbFastSave = AddSettingToggle(gStack, "Hızlı Dünya Kaydetme");
+        cbPregen = AddSettingToggle(gStack, "Dünya Ön Hazırlama");
+        cb3dLayers = AddSettingToggle(gStack, "3D Skin Katmanları (Zırh uyumu için kapalı önerilir)");
         cb3dLayers.IsChecked = false;
 
         gScroll.Content = gStack;
@@ -2290,19 +2132,19 @@ public partial class AAELauncherWindow : Window {
         Border eCard = new Border { Background = BgCard, BorderBrush = BorderSubtle, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16) };
         ScrollViewer eScroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         StackPanel eStack = new StackPanel();
-        eStack.Children.Add(new TextBlock { Text = "OYUN İÇİ GÖSTERGELER & PVP EKSTRALARI", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AccentCyan, Margin = new Thickness(0, 0, 0, 12) });
+        eStack.Children.Add(new TextBlock { Text = "OYUN İÇİ GÖSTERGELER & PVP", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AccentCyan, Margin = new Thickness(0, 0, 0, 12) });
 
-        cbFullbright = AddSettingToggle(eStack, "Karanlıkta Net Görüş (Mağaralar Aydınlık)");
-        cbZoom = AddSettingToggle(eStack, "Uzağı Yakınlaştırma (C Tuşu ile Zoom)");
-        cbFps = AddSettingToggle(eStack, "FPS Göstergesi (Ekran Sol Üst)");
-        cbPing = AddSettingToggle(eStack, "Canlı Sunucu Ping Göstergesi");
-        cbKeys = AddSettingToggle(eStack, "Basılan Tuş Göstergesi (WASD)");
-        cbCps = AddSettingToggle(eStack, "Saniyedeki Tıklama Sayacı (CPS)");
-        cbArmour = AddSettingToggle(eStack, "Zırh Dayanıklılık Yüzdesi");
-        cbLowFire = AddSettingToggle(eStack, "Alçak Ateş Efekti (PvP Görüşü)");
-        cbClearWater = AddSettingToggle(eStack, "Berrak Su Altı Görüşü");
-        cbMouseTweaks = AddSettingToggle(eStack, "Hızlı Envanter Fare Kontrolleri");
-        cbDiscordRpc = AddSettingToggle(eStack, "Discord'da Oynuyor Durumu Göster");
+        cbFullbright = AddSettingToggle(eStack, "Karanlıkta Net Görüş (Fullbright)");
+        cbZoom = AddSettingToggle(eStack, "Yakınlaştırma (C Tuşu)");
+        cbFps = AddSettingToggle(eStack, "FPS Göstergesi");
+        cbPing = AddSettingToggle(eStack, "Ping Göstergesi");
+        cbKeys = AddSettingToggle(eStack, "Tuş Göstergesi (WASD)");
+        cbCps = AddSettingToggle(eStack, "Tıklama Sayacı (CPS)");
+        cbArmour = AddSettingToggle(eStack, "Zırh Dayanıklılığı");
+        cbLowFire = AddSettingToggle(eStack, "Alçak Ateş (PvP)");
+        cbClearWater = AddSettingToggle(eStack, "Berrak Su Altı");
+        cbMouseTweaks = AddSettingToggle(eStack, "Hızlı Envanter Kontrolleri");
+        cbDiscordRpc = AddSettingToggle(eStack, "Discord Durumu Göster");
         cbDiscordRpc.Click += (s, e) => {
             enableDiscordRpc = (cbDiscordRpc.IsChecked == true);
             SaveV4Preferences();
@@ -2316,7 +2158,7 @@ public partial class AAELauncherWindow : Window {
         Grid.SetRow(cols, 2);
         viewSettings.Children.Add(cols);
 
-        lblSettingsStatus = new TextBlock { Text = "Tüm değişiklikler doğrudan oyun yapılandırma dosyalarına yazılır.", FontSize = 11.5, Foreground = TextMuted, Margin = new Thickness(2, 10, 0, 0) };
+        lblSettingsStatus = new TextBlock { Text = "Değişiklikler doğrudan oyun ayarlarına kaydedilir.", FontSize = 11.5, Foreground = TextMuted, Margin = new Thickness(2, 10, 0, 0) };
         Grid.SetRow(lblSettingsStatus, 3);
         viewSettings.Children.Add(lblSettingsStatus);
 
@@ -2989,8 +2831,7 @@ public partial class AAELauncherWindow : Window {
                         tail = stderr.Length > 1200 ? stderr.Substring(stderr.Length - 1200) : stderr;
                     }
                     Dispatcher.Invoke(() => {
-                        WindowState = WindowState.Normal;
-                        Activate();
+                        RestoreFromSystemTray();
                         MessageBox.Show(
                             "Minecraft Java " + verId + " beklenmedik şekilde kapandı (Çıkış Kodu: " + code + ").\n\nSon Hata Özeti:\n" + tail,
                             "AAE Java Çökme Raporu", MessageBoxButton.OK, MessageBoxImage.Warning
@@ -2998,7 +2839,7 @@ public partial class AAELauncherWindow : Window {
                     });
                 } else {
                     Dispatcher.Invoke(() => {
-                        WindowState = WindowState.Normal;
+                        RestoreFromSystemTray();
                         UpdateStatus("Minecraft Java " + verId + " temiz kapatıldı.");
                     });
                 }
@@ -3009,31 +2850,6 @@ public partial class AAELauncherWindow : Window {
     // =========================================================================
     // HELPERS
     // =========================================================================
-    private void SaveServersDat() {
-        try {
-            using (MemoryStream ms = new MemoryStream())
-            using (BinaryWriter bw = new BinaryWriter(ms)) {
-                bw.Write((byte)10); bw.Write((ushort)0);
-                bw.Write((byte)9); WriteBE16(bw, 7); bw.Write(Encoding.UTF8.GetBytes("servers"));
-                bw.Write((byte)10); WriteBE32(bw, serverEntries.Count);
-                foreach (var s in serverEntries) {
-                    WriteNbtString(bw, "name", s.Item1);
-                    WriteNbtString(bw, "ip", s.Item2);
-                    bw.Write((byte)0);
-                }
-                bw.Write((byte)0);
-                File.WriteAllBytes(Path.Combine(gameDir, "servers.dat"), ms.ToArray());
-            }
-        } catch { }
-    }
-
-    private static void WriteBE16(BinaryWriter bw, int v) { bw.Write((byte)((v >> 8) & 0xFF)); bw.Write((byte)(v & 0xFF)); }
-    private static void WriteBE32(BinaryWriter bw, int v) { bw.Write((byte)((v >> 24) & 0xFF)); bw.Write((byte)((v >> 16) & 0xFF)); bw.Write((byte)((v >> 8) & 0xFF)); bw.Write((byte)(v & 0xFF)); }
-    private static void WriteNbtString(BinaryWriter bw, string k, string v) {
-        byte[] kb = Encoding.UTF8.GetBytes(k), vb = Encoding.UTF8.GetBytes(v);
-        bw.Write((byte)8); WriteBE16(bw, kb.Length); bw.Write(kb); WriteBE16(bw, vb.Length); bw.Write(vb);
-    }
-
     private void UpdateStatus(string msg) {
         if (lblStatus != null) lblStatus.Text = msg;
     }

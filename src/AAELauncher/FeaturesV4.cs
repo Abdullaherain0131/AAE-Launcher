@@ -16,7 +16,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 
 public partial class AAELauncherWindow : Window {
-    private const string CurrentLauncherVersion = "8.0.0";
+    private const string CurrentLauncherVersion = "9.0.0";
     private static readonly SolidColorBrush AccentRed = BrushFrom("#F43F5E");
     private static readonly SolidColorBrush AccentAmber = BrushFrom("#F59E0B");
     private string githubRepo = "Abdullaherain0131/AAE-Launcher";
@@ -111,12 +111,12 @@ public partial class AAELauncherWindow : Window {
         // Header
         StackPanel head = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
         head.Children.Add(new TextBlock {
-            Text = "Araçlar, Yedekleme & GitHub Ekosistemi (v6.0)",
-            FontSize = 21, FontWeight = FontWeights.Bold, Foreground = TextPrimary
+            Text = "ARAÇLAR & BAKIM",
+            FontSize = 20, FontWeight = FontWeights.Bold, Foreground = TextPrimary
         });
         head.Children.Add(new TextBlock {
-            Text = "Donanım tabanlı otomatik FPS profili, dünya yedekleme, kaynak paketleri, GitHub güncelleme ve ortak kozmetik senkronizasyonu.",
-            FontSize = 12.5, Foreground = TextSecondary, Margin = new Thickness(0, 4, 0, 0)
+            Text = "Otomatik performans profili, tek tıkla onarım, dünya yedekleme, güncelleme ve temizlik.",
+            FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 3, 0, 0)
         });
         root.Children.Add(head);
 
@@ -153,11 +153,14 @@ public partial class AAELauncherWindow : Window {
         tglMouseLock.Unchecked += (s, e) => { enableMouseLock = false; SaveV4Preferences(); SetToolsStatus("Akıllı fare kilidi kapatıldı.", AccentAmber); };
         lockRow.Children.Add(tglMouseLock);
         lockRow.Children.Add(new TextBlock {
-            Text = "Akıllı Fare Kilidi (Sadece oyun içi nişangah açıkken kilitler — Menü ve Tam Ekran serbest)",
+            Text = "Akıllı Fare Kilidi (Yalnızca oyun içi nişangah açıkken)",
             FontSize = 11.5, Foreground = TextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0)
         });
         hwStack.Children.Add(lockRow);
         root.Children.Add(hwCard);
+
+        // 1.5 Quick Repair Card (FeaturesV90.cs)
+        root.Children.Add(BuildQuickRepairCard());
 
         // 2. World Backup & Resource Pack Grid (2 columns)
         Grid twoCol = new Grid { Margin = new Thickness(0, 12, 0, 0) };
@@ -256,19 +259,18 @@ public partial class AAELauncherWindow : Window {
         root.Children.Add(twoCol);
 
         // 3. GitHub Auto-Updater & Shared Cosmetics Card
-        Border ghCard = MakeToolsCard("GITHUB OTOMATİK GÜNCELLEYİCİ & ORTAK SKIN/PELERİN SUNUCUSU");
+        Border ghCard = MakeToolsCard("GÜNCELLEME & KOZMETİK SENKRONİZASYONU");
         ghCard.Margin = new Thickness(0, 12, 0, 0);
         StackPanel ghStack = (StackPanel)ghCard.Child;
 
         StackPanel repoRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
         repoRow.Children.Add(new TextBlock {
-            Text = "GitHub Repo (kullanıcı/repo):", FontSize = 12, Foreground = TextSecondary,
+            Text = "GitHub Deposu:", FontSize = 12, Foreground = TextSecondary,
             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0)
         });
         txtGithubRepo = new TextBox {
             Width = 290, Height = 32, Text = githubRepo,
-            Background = BrushFrom("#0D1324"), Foreground = TextPrimary, BorderBrush = BrushFrom("#2A3960"),
-            Padding = new Thickness(8, 5, 8, 5), VerticalContentAlignment = VerticalAlignment.Center
+            Style = (Style)themeDict["ModernTextBox"], VerticalContentAlignment = VerticalAlignment.Center
         };
         Button btnSaveRepo = MakeIconActionButton("Kaydet", BrushFrom("#1A233D"), TextPrimary, double.NaN, 32);
         btnSaveRepo.Margin = new Thickness(8, 0, 0, 0);
@@ -326,7 +328,7 @@ public partial class AAELauncherWindow : Window {
         ghStack.Children.Add(prgToolsUpdate);
 
         lblUpdateStatus = new TextBlock {
-            Text = "Mevcut sürüm: v" + CurrentLauncherVersion + "  •  Dahili otomatik güncelleyici ve ortak kozmetik hazır.",
+            Text = "Mevcut sürüm: v" + CurrentLauncherVersion + "  •  Otomatik güncelleyici hazır.",
             FontSize = 12, Foreground = TextSecondary, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap
         };
         ghStack.Children.Add(lblUpdateStatus);
@@ -825,8 +827,7 @@ public partial class AAELauncherWindow : Window {
                     else if (tail.IndexOf("OutOfMemory", StringComparison.OrdinalIgnoreCase) >= 0) hint += "\nÖneri: Araçlar sekmesinden 'Düşük Sistem' profilini seçin.";
 
                     Dispatcher.Invoke(() => {
-                        WindowState = WindowState.Normal;
-                        Activate();
+                        RestoreFromSystemTray();
                         MessageBoxResult res = MessageBox.Show(
                             hint + "\n\nSon Log Özeti:\n" + tail + "\n\nLog panoya kopyalansın mı?",
                             "AAE Çökme Raporlayıcı (Crash Helper)",
@@ -838,7 +839,7 @@ public partial class AAELauncherWindow : Window {
                     });
                 } else {
                     Dispatcher.Invoke(() => {
-                        WindowState = WindowState.Normal;
+                        RestoreFromSystemTray();
                         UpdateStatus("Oyun temiz kapatıldı (Oyuncu: " + player + ").");
                     });
                 }
