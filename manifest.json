@@ -1,17 +1,18 @@
 {
   "name": "AAE Launcher",
-  "version": "9.1.0",
+  "version": "10.0.0",
   "edition": "Flagship WPF Edition",
   "developer": "Abdullah Asim Ersin",
   "license": "MIT",
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "website": "https://abdullaherain0131.github.io/AAE-Launcher/",
+  "cosmeticsApi": "https://aae-cosmetics.abdullahasimersin.workers.dev",
   "features": [
+    "Dahili Otomatik Rust 26.4.1 Motor Kurucusu (Yeni PC'de Tek Tıkla İndirir, Hazırlar ve Açar)",
+    "Canlı Cloudflare Kozmetik Ağı (Skin ve AAE Pelerinini Buluta Yükle & Arkadaşlarınla Eşitle)",
+    "301+ Rust (.hmod) ve Java (.jar) Mod Aç / Kapat Yöneticisi (Canlı Arama & Toplu Kontrol)",
     "Piksel Netliğinde HD 3D Skin & AAE Pelerin Stüdyosu (2. Katman, Yürü/Dur, Ön/Arka Çevir)",
     "Tamamen Reklamsız Sunucularım Sekmesi (NBT servers.dat + Ping Düşürücü + Davet Kodu)",
-    "Kurulu Modlar İçin Tek Tıkla Aç / Kapat Yöneticisi (.jar ↔ .jar.disabled)",
-    "Tek Tıkla Oyunu Onar & Sistem Tepsisi (Tray) Desteği",
-    "Klavye Kısayolları (Ctrl+1..7, F5) + Özel Arka Plan + Hazır Mod Paketleri",
-    "Dahili Otomatik GitHub Güncelleyici (SHA-256 Doğrulamalı)"
+    "Tek Tıkla Oyunu Onar, Sistem Tepsisi (Tray) ve SHA-256 Doğrulamalı Otomatik Güncelleyici"
   ]
 }

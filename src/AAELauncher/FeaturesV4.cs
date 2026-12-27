@@ -16,7 +16,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 
 public partial class AAELauncherWindow : Window {
-    private const string CurrentLauncherVersion = "9.1.0";
+    private const string CurrentLauncherVersion = "10.0.0";
     private static readonly SolidColorBrush AccentRed = BrushFrom("#F43F5E");
     private static readonly SolidColorBrush AccentAmber = BrushFrom("#F59E0B");
     private string githubRepo = "Abdullaherain0131/AAE-Launcher";
@@ -70,7 +70,12 @@ public partial class AAELauncherWindow : Window {
                 if (mBg.Success) customBgPath = mBg.Groups[1].Value.Replace("\\\\", "\\");
                 Match mRpc = Regex.Match(txt, "\"enableDiscordRpc\"\\s*:\\s*(true|false)", RegexOptions.IgnoreCase);
                 if (mRpc.Success) enableDiscordRpc = mRpc.Groups[1].Value.Equals("true", StringComparison.OrdinalIgnoreCase);
+                Match mCos = Regex.Match(txt, "\"cosmeticsWorkerUrl\"\\s*:\\s*\"([^\"]+)\"");
+                if (mCos.Success && mCos.Groups[1].Value.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) {
+                    cosmeticsWorkerUrl = mCos.Groups[1].Value;
+                }
             }
+            Task.Run(() => EnsureDefaultCapeFromCloudQuiet());
             if (txtGithubRepo != null) txtGithubRepo.Text = githubRepo;
             if (cmbLang != null) SelectCombo(cmbLang, uiLanguage);
             if (cmbThemeAccent != null) SelectCombo(cmbThemeAccent, uiAccent);
@@ -97,7 +102,8 @@ public partial class AAELauncherWindow : Window {
                 "  \"enableMouseLock\": " + (enableMouseLock ? "true" : "false") + ",\n" +
                 "  \"javaRamGb\": " + javaRamGb + ",\n" +
                 "  \"customBgPath\": \"" + (customBgPath ?? "").Replace("\\", "\\\\").Replace("\"", "") + "\",\n" +
-                "  \"enableDiscordRpc\": " + (enableDiscordRpc ? "true" : "false") + "\n" +
+                "  \"enableDiscordRpc\": " + (enableDiscordRpc ? "true" : "false") + ",\n" +
+                "  \"cosmeticsWorkerUrl\": \"" + GetActiveCosmeticsWorkerBase().Replace("\"", "") + "\"\n" +
                 "}\n";
             File.WriteAllText(V4ConfigPath, json, Encoding.UTF8);
         } catch { }
@@ -775,11 +781,28 @@ public partial class AAELauncherWindow : Window {
     }
 
     private void SyncSharedCosmeticsAsync() {
+        lblUpdateStatus.Text = "AAE Cloudflare kozmetik ağı senkronize ediliyor...";
+        SyncPlayerCosmeticsFromCloudAsync();
         string repo = (txtGithubRepo != null ? txtGithubRepo.Text.Trim() : githubRepo);
-        lblUpdateStatus.Text = "Ortak AAE pelerin/skin kataloğu senkronize ediliyor...";
         Task.Run(() => {
             try {
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
+                using (WebClient wc = new WebClient()) {
+                    wc.Headers.Add("User-Agent", "AAE-Launcher/" + CurrentLauncherVersion);
+                    string reg = wc.DownloadString(GetActiveCosmeticsWorkerBase() + "/registry.json");
+                    Match mCnt = Regex.Match(reg, "\"playerCount\"\\s*:\\s*(\\d+)");
+                    string cntText = mCnt.Success ? mCnt.Groups[1].Value : "0";
+                    EnsureDefaultCapeFromCloudQuiet();
+                    Dispatcher.Invoke(() => {
+                        lblUpdateStatus.Foreground = AccentGreen;
+                        lblUpdateStatus.Text = "AAE Cloudflare kozmetik ağı eşitlendi (Ağdaki oyuncu sayısı: " + cntText + ").";
+                        RefreshWardrobePreviews();
+                    });
+                    return;
+                }
+            } catch { }
+            try {
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
                 string rawBase = "https://raw.githubusercontent.com/" + repo + "/main/cosmetics/";
                 using (WebClient wc = new WebClient()) {
                     wc.Headers.Add("User-Agent", "AAE-Launcher/" + CurrentLauncherVersion);
@@ -794,13 +817,13 @@ public partial class AAELauncherWindow : Window {
                     }
                     Dispatcher.Invoke(() => {
                         lblUpdateStatus.Foreground = AccentGreen;
-                        lblUpdateStatus.Text = "Ortak AAE kozmetikleri senkronize edildi (" + count + " dosya).";
+                        lblUpdateStatus.Text = "Ortak AAE kozmetikleri eşitlendi (" + count + " dosya).";
                     });
                 }
             } catch (Exception ex) {
                 Dispatcher.Invoke(new Action(() => {
                     lblUpdateStatus.Foreground = AccentAmber;
-                    lblUpdateStatus.Text = "Kozmetik senkronizasyonu (repo push sonrası aktif olur): " + ex.Message;
+                    lblUpdateStatus.Text = "Kozmetik senkronizasyonu başarısız: " + ex.Message;
                 }));
             }
         });

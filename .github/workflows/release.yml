@@ -44,7 +44,8 @@ jobs:
             "src\AAELauncher\FeaturesV80.cs" `
             "src\AAELauncher\SkinViewer3D.cs" `
             "src\AAELauncher\ServersManager.cs" `
-            "src\AAELauncher\FeaturesV90.cs"
+            "src\AAELauncher\FeaturesV90.cs" `
+            "src\AAELauncher\FeaturesV100.cs"
 
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

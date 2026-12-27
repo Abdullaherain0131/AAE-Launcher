@@ -66,7 +66,12 @@ public partial class AAELauncherWindow : Window {
         }
         string anyRt = Path.Combine(launcherDataDir, @"minecraft\runtime");
         if (Directory.Exists(anyRt)) {
-            if (major == 21) {
+            if (major == 25) {
+                foreach (string f in Directory.GetFiles(anyRt, "javaw.exe", SearchOption.AllDirectories)) {
+                    if (f.IndexOf("jdk-25", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        f.IndexOf("java-runtime-epsilon", StringComparison.OrdinalIgnoreCase) >= 0) return f;
+                }
+            } else if (major == 21) {
                 foreach (string f in Directory.GetFiles(anyRt, "javaw.exe", SearchOption.AllDirectories)) {
                     if (f.IndexOf("jdk-21", StringComparison.OrdinalIgnoreCase) >= 0 ||
                         f.IndexOf("java-runtime-delta", StringComparison.OrdinalIgnoreCase) >= 0 ||

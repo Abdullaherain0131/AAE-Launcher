@@ -27,12 +27,12 @@ using Microsoft.Win32;
 using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("AAE Launcher")]
-[assembly: AssemblyDescription("AAE Minecraft Launcher v9.0 - HD 3D Skin Stüdyosu, Mod Yöneticisi ve Modern Başlatıcı")]
+[assembly: AssemblyDescription("AAE Minecraft Launcher v10.0 - Otomatik Rust 26.4.1 Motor Kurucusu, Cloudflare Kozmetik Ağı ve Modern Başlatıcı")]
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. MIT License.")]
-[assembly: AssemblyVersion("9.1.0.0")]
-[assembly: AssemblyFileVersion("9.1.0.0")]
+[assembly: AssemblyVersion("10.0.0.0")]
+[assembly: AssemblyFileVersion("10.0.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public static class AAEProgram {
@@ -692,7 +692,7 @@ public partial class AAELauncherWindow : Window {
             Padding = new Thickness(6, 1, 6, 1),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "v9.1", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
+            Child = new TextBlock { Text = "v10.0", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
         };
         titleLine.Children.Add(vBadge);
         brandText.Children.Add(titleLine);
@@ -1166,8 +1166,11 @@ public partial class AAELauncherWindow : Window {
         updGrid.Children.Add(btnHomeUpdateNow);
 
         updateBannerBorder.Child = updGrid;
-        Grid.SetRow(updateBannerBorder, 0);
-        viewHome.Children.Add(updateBannerBorder);
+        StackPanel topBanners = new StackPanel();
+        topBanners.Children.Add(updateBannerBorder);
+        topBanners.Children.Add(BuildRustAutoInstallBanner());
+        Grid.SetRow(topBanners, 0);
+        viewHome.Children.Add(topBanners);
 
         // --- HERO BANNER CARD ---
         Border heroCard = new Border {
@@ -1534,8 +1537,8 @@ public partial class AAELauncherWindow : Window {
         versionRows.Clear();
 
         string rustVer = ResolveSelectedRustVersion();
-        bool rustReady = !string.IsNullOrEmpty(rustVer);
-        AddVersionRow("AAE-Rust-26.3", "AAE Hızlı Motor", rustReady, "Yüksek FPS varsayılan motor • Kurulum gerektirmez");
+        bool rustReady = !string.IsNullOrEmpty(rustVer) && !string.IsNullOrEmpty(ResolveResourcesDir(Path.Combine(launcherDataDir, "versions", rustVer)));
+        AddVersionRow("AAE-Rust-26.3", "AAE Hızlı Motor (26.4.1)", rustReady, rustReady ? "Yüksek FPS varsayılan motor • Güncellemek için İndir'e tıkla" : "Otomatik indirilir • OYNA veya İndir ile tek tıkla kurulur");
 
         string[][] catalog = new string[][] {
             new[] { "1.21.4", "Minecraft Java", "En güncel kararlı sürüm" },
@@ -1779,7 +1782,7 @@ public partial class AAELauncherWindow : Window {
         string verId = selectedListVersionId;
         if (string.IsNullOrEmpty(verId)) return;
         if (verId.StartsWith("AAE-Rust")) {
-            SetVerStatus("AAE-Rust-26.3 zaten kurulu ve kullanıma hazır!", 100);
+            EnsureAndInstallRustEngineAsync(true, false, null, false);
             return;
         }
         if (verId.StartsWith("fabric-", StringComparison.OrdinalIgnoreCase)) {
@@ -1936,6 +1939,22 @@ public partial class AAELauncherWindow : Window {
         btnPickCape.Margin = new Thickness(0, 0, 0, 10);
         btnPickCape.Click += (s, e) => PickImageTo(Path.Combine(gameDir, @"capes\AAE_Cape.png"), "Pelerin");
         ctrlStack.Children.Add(btnPickCape);
+
+        // Cloudflare Live Cosmetics Network Controls (v10.0)
+        Grid cloudRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+        cloudRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) });
+        cloudRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+        cloudRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        Button btnCloudUp = MakeIconActionButton("AAE Ağına Yükle", BrushFrom("#0F766E"), Brushes.White, double.NaN, 34);
+        btnCloudUp.Click += (s, e) => UploadPlayerCosmeticsToCloudAsync();
+        Button btnCloudSync = MakeIconActionButton("Ağdan Eşitle", BrushFrom("#1E284D"), AccentCyan, double.NaN, 34);
+        btnCloudSync.Click += (s, e) => SyncPlayerCosmeticsFromCloudAsync();
+        Grid.SetColumn(btnCloudUp, 0);
+        Grid.SetColumn(btnCloudSync, 2);
+        cloudRow.Children.Add(btnCloudUp);
+        cloudRow.Children.Add(btnCloudSync);
+        ctrlStack.Children.Add(cloudRow);
 
         Border noteCard = new Border {
             Background = BrushFrom("#0F1528"), BorderBrush = BrushFrom("#222D4F"), BorderThickness = new Thickness(1),
@@ -2536,14 +2555,16 @@ public partial class AAELauncherWindow : Window {
         try {
             string rustVer = ResolveSelectedRustVersion();
             if (string.IsNullOrEmpty(rustVer)) {
-                MessageBox.Show("AAE Rust 26.3 motoru bulunamadı! Lütfen kurulumu kontrol edin.", "AAE Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
+                SwitchView("home");
+                EnsureAndInstallRustEngineAsync(true, true, serverAddress, useNetBoost);
                 return;
             }
             string verDir = Path.Combine(launcherDataDir, "versions", rustVer);
             string exePath = Path.Combine(verDir, "horizon-client.exe");
             string resDir = ResolveResourcesDir(verDir);
             if (string.IsNullOrEmpty(resDir)) {
-                MessageBox.Show("Oyun kaynakları eksik!", "AAE Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
+                SwitchView("home");
+                EnsureAndInstallRustEngineAsync(false, true, serverAddress, useNetBoost);
                 return;
             }
 
