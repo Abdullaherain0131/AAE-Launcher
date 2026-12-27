@@ -17,6 +17,7 @@ public partial class AAELauncherWindow : Window {
     // v9.0 POWER FEATURES STATE
     // =========================================================================
     private ComboBox cmbModsProfile;
+    private TextBox txtModsSearch;
     private StackPanel pnlInstalledModsList;
     private TextBlock lblModsToggleSummary;
     private bool suppressModsProfileEvent = false;
@@ -36,32 +37,33 @@ public partial class AAELauncherWindow : Window {
         public string CurrentPath;
         public string DisplayName;
         public string ProfileLabel;
+        public string KindBadge;
         public long FileBytes;
         public bool IsEnabled;
     }
 
     // =========================================================================
-    // 1. MOD AÇ / KAPAT YÖNETİCİSİ (1-Click .jar <-> .jar.disabled Toggle)
+    // 1. MOD AÇ / KAPAT YÖNETİCİSİ (.hmod & .jar <-> .disabled + Arama + Toplu Kontrol)
     // =========================================================================
     private Border BuildInstalledModsToggleCard() {
-        Border card = MakeToolsCard("KURULU MODLAR (AÇ / KAPAT YÖNETİCİSİ)");
+        Border card = MakeToolsCard("KURULU MODLAR — RUST (.hmod) & JAVA (.jar) AÇ / KAPAT");
         card.Margin = new Thickness(0, 12, 0, 0);
         StackPanel sp = (StackPanel)card.Child;
 
         sp.Children.Add(new TextBlock {
-            Text = "Sorun çıkaran bir modu silmeden tek tıkla kapatabilir veya istediğin zaman yeniden açabilirsin.",
+            Text = "Rust 26.3 (.hmod) ve Java (.jar) modlarını silmeden tek tıkla açıp kapatabilir, arama kutusuyla yüzlerce mod arasında anında bulabilirsin.",
             FontSize = 11.8, Foreground = TextSecondary, Margin = new Thickness(0, 0, 0, 10), TextWrapping = TextWrapping.Wrap
         });
 
-        // Toolbar: Profile filter + Summary + Open Folder + Refresh
-        DockPanel toolbar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        // Toolbar Row 1: Profile filter + Search box + Open Folder + Refresh
+        DockPanel toolbar = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
 
         StackPanel rightBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        Button btnOpenModsDir = MakeIconActionButton("Klasörü Aç", BrushFrom("#1A233D"), TextSecondary, 96, 30);
+        Button btnOpenModsDir = MakeIconActionButton("Klasörü Aç", BrushFrom("#1A233D"), TextSecondary, 90, 30);
         btnOpenModsDir.Margin = new Thickness(0, 0, 6, 0);
         btnOpenModsDir.Click += (s, e) => OpenSelectedModsFolder();
 
-        Button btnRefreshMods = MakeIconActionButton("Yenile", BrushFrom("#5B21B6"), Brushes.White, 78, 30);
+        Button btnRefreshMods = MakeIconActionButton("Yenile", BrushFrom("#5B21B6"), Brushes.White, 72, 30);
         btnRefreshMods.Click += (s, e) => RefreshInstalledModsList();
 
         rightBtns.Children.Add(btnOpenModsDir);
@@ -71,7 +73,7 @@ public partial class AAELauncherWindow : Window {
 
         StackPanel leftControls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         cmbModsProfile = new ComboBox {
-            Width = 220, Height = 30, Margin = new Thickness(0, 0, 10, 0),
+            Width = 195, Height = 30, Margin = new Thickness(0, 0, 8, 0),
             Style = (Style)themeDict["ModernComboBox"]
         };
         cmbModsProfile.SelectionChanged += (s, e) => {
@@ -79,18 +81,44 @@ public partial class AAELauncherWindow : Window {
         };
         leftControls.Children.Add(cmbModsProfile);
 
+        txtModsSearch = new TextBox {
+            Width = 175, Height = 30,
+            Background = BrushFrom("#0D1324"), Foreground = TextPrimary, BorderBrush = BrushFrom("#2A3960"),
+            Padding = new Thickness(8, 4, 8, 4), VerticalContentAlignment = VerticalAlignment.Center,
+            ToolTip = "Mod adı ara (örn: appleskin, inventory, sodium)"
+        };
+        txtModsSearch.TextChanged += (s, e) => RefreshInstalledModsList(false);
+        leftControls.Children.Add(txtModsSearch);
+
+        toolbar.Children.Add(leftControls);
+        sp.Children.Add(toolbar);
+
+        // Toolbar Row 2: Summary counter + Bulk Enable / Disable All buttons
+        DockPanel subBar = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+        StackPanel bulkBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        Button btnEnableAll = MakeIconActionButton("Tümünü Aç", BrushFrom("#102F26"), AccentGreen, 90, 26);
+        btnEnableAll.Margin = new Thickness(0, 0, 6, 0);
+        btnEnableAll.Click += (s, e) => BulkToggleFilteredMods(true);
+
+        Button btnDisableAll = MakeIconActionButton("Tümünü Kapat", BrushFrom("#3B1A24"), AccentRed, 102, 26);
+        btnDisableAll.Click += (s, e) => BulkToggleFilteredMods(false);
+
+        bulkBtns.Children.Add(btnEnableAll);
+        bulkBtns.Children.Add(btnDisableAll);
+        DockPanel.SetDock(bulkBtns, Dock.Right);
+        subBar.Children.Add(bulkBtns);
+
         lblModsToggleSummary = new TextBlock {
             Text = "Modlar taranıyor...",
             FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = AccentCyan,
             VerticalAlignment = VerticalAlignment.Center
         };
-        leftControls.Children.Add(lblModsToggleSummary);
-        toolbar.Children.Add(leftControls);
-        sp.Children.Add(toolbar);
+        subBar.Children.Add(lblModsToggleSummary);
+        sp.Children.Add(subBar);
 
         // Scrollable list of installed mods (capped height so tab remains neat)
         ScrollViewer listScroll = new ScrollViewer {
-            MaxHeight = 236,
+            MaxHeight = 250,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
         pnlInstalledModsList = new StackPanel();
@@ -99,6 +127,79 @@ public partial class AAELauncherWindow : Window {
 
         RefreshInstalledModsList();
         return card;
+    }
+
+    private void BulkToggleFilteredMods(bool wantEnable) {
+        string filter = (cmbModsProfile != null && cmbModsProfile.SelectedItem != null)
+            ? cmbModsProfile.SelectedItem.ToString()
+            : "Tümü (Aktif & Kurulu Profiller)";
+        string query = (txtModsSearch != null ? txtModsSearch.Text.Trim() : "");
+        var mods = ScanInstalledMods(filter, query);
+        int changed = 0;
+        foreach (var m in mods) {
+            if (m.IsEnabled == wantEnable) continue;
+            try {
+                string src = m.CurrentPath;
+                string dst = wantEnable
+                    ? src.Substring(0, src.Length - ".disabled".Length)
+                    : src + ".disabled";
+                if (!File.Exists(dst)) {
+                    File.Move(src, dst);
+                    changed++;
+                }
+            } catch { }
+        }
+        RefreshInstalledModsList(false);
+        UpdateStatus(changed + " mod " + (wantEnable ? "açıldı." : "kapatıldı."));
+    }
+
+    private List<InstalledModRowState> ScanInstalledMods(string filter, string query) {
+        var folders = GetTargetModsFolders(filter);
+        var mods = new List<InstalledModRowState>();
+        var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        Action<string, string, string, bool, string> scanPattern = (modsDir, profileLabel, pattern, enabled, kindBadge) => {
+            try {
+                foreach (string f in Directory.GetFiles(modsDir, pattern)) {
+                    string full = Path.GetFullPath(f);
+                    if (!seenFiles.Add(full)) continue;
+                    string name = Path.GetFileName(f);
+                    string display = name;
+                    if (display.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)) display = display.Substring(0, display.Length - 9);
+                    if (display.EndsWith(".hmod", StringComparison.OrdinalIgnoreCase)) display = display.Substring(0, display.Length - 5);
+                    else if (display.EndsWith(".jar", StringComparison.OrdinalIgnoreCase)) display = display.Substring(0, display.Length - 4);
+
+                    if (!string.IsNullOrEmpty(query) && display.IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0) continue;
+
+                    long sz = 0;
+                    try { sz = new FileInfo(f).Length; } catch { }
+                    mods.Add(new InstalledModRowState {
+                        CurrentPath = f,
+                        DisplayName = display,
+                        ProfileLabel = profileLabel,
+                        KindBadge = kindBadge,
+                        FileBytes = sz,
+                        IsEnabled = enabled
+                    });
+                }
+            } catch { }
+        };
+
+        foreach (var pair in folders) {
+            string modsDir = pair.Item1;
+            string profileLabel = pair.Item2;
+            if (!Directory.Exists(modsDir)) continue;
+            scanPattern(modsDir, profileLabel, "*.hmod", true, "Rust .hmod");
+            scanPattern(modsDir, profileLabel, "*.hmod.disabled", false, "Rust .hmod");
+            scanPattern(modsDir, profileLabel, "*.jar", true, "Java .jar");
+            scanPattern(modsDir, profileLabel, "*.jar.disabled", false, "Java .jar");
+        }
+
+        mods.Sort((a, b) => {
+            int cmp = StringComparer.OrdinalIgnoreCase.Compare(a.DisplayName, b.DisplayName);
+            return cmp != 0 ? cmp : StringComparer.OrdinalIgnoreCase.Compare(a.ProfileLabel, b.ProfileLabel);
+        });
+        return mods;
     }
 
     private void RefreshInstalledModsList() {
@@ -112,59 +213,8 @@ public partial class AAELauncherWindow : Window {
         string filter = (cmbModsProfile != null && cmbModsProfile.SelectedItem != null)
             ? cmbModsProfile.SelectedItem.ToString()
             : "Tümü (Aktif & Kurulu Profiller)";
-
-        var folders = GetTargetModsFolders(filter);
-        var mods = new List<InstalledModRowState>();
-        var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var pair in folders) {
-            string modsDir = pair.Item1;
-            string profileLabel = pair.Item2;
-            if (!Directory.Exists(modsDir)) continue;
-
-            try {
-                foreach (string f in Directory.GetFiles(modsDir, "*.jar")) {
-                    if (!f.EndsWith(".jar", StringComparison.OrdinalIgnoreCase)) continue;
-                    string full = Path.GetFullPath(f);
-                    if (!seenFiles.Add(full)) continue;
-                    string name = Path.GetFileName(f);
-                    string display = name.Length > 4 ? name.Substring(0, name.Length - 4) : name;
-                    long sz = 0;
-                    try { sz = new FileInfo(f).Length; } catch { }
-                    mods.Add(new InstalledModRowState {
-                        CurrentPath = f,
-                        DisplayName = display,
-                        ProfileLabel = profileLabel,
-                        FileBytes = sz,
-                        IsEnabled = true
-                    });
-                }
-            } catch { }
-
-            try {
-                foreach (string f in Directory.GetFiles(modsDir, "*.jar.disabled")) {
-                    if (!f.EndsWith(".jar.disabled", StringComparison.OrdinalIgnoreCase)) continue;
-                    string full = Path.GetFullPath(f);
-                    if (!seenFiles.Add(full)) continue;
-                    string name = Path.GetFileName(f);
-                    string display = name.Length > 13 ? name.Substring(0, name.Length - 13) : name;
-                    long sz = 0;
-                    try { sz = new FileInfo(f).Length; } catch { }
-                    mods.Add(new InstalledModRowState {
-                        CurrentPath = f,
-                        DisplayName = display,
-                        ProfileLabel = profileLabel,
-                        FileBytes = sz,
-                        IsEnabled = false
-                    });
-                }
-            } catch { }
-        }
-
-        mods.Sort((a, b) => {
-            int cmp = StringComparer.OrdinalIgnoreCase.Compare(a.DisplayName, b.DisplayName);
-            return cmp != 0 ? cmp : StringComparer.OrdinalIgnoreCase.Compare(a.ProfileLabel, b.ProfileLabel);
-        });
+        string query = (txtModsSearch != null ? txtModsSearch.Text.Trim() : "");
+        var mods = ScanInstalledMods(filter, query);
 
         pnlInstalledModsList.Children.Clear();
 
@@ -177,7 +227,9 @@ public partial class AAELauncherWindow : Window {
                 Padding = new Thickness(14, 12, 14, 12)
             };
             emptyBox.Child = new TextBlock {
-                Text = "Bu profilde henüz kurulu mod bulunamadı. Yukarıdan hazır mod paketi kurabilir veya Modrinth'ten mod indirebilirsin.",
+                Text = string.IsNullOrEmpty(query)
+                    ? "Bu profilde henüz kurulu mod bulunamadı. Yukarıdan hazır mod paketi kurabilir veya Modrinth'ten mod indirebilirsin."
+                    : "'" + query + "' aramasıyla eşleşen mod bulunamadı.",
                 FontSize = 11.8, Foreground = TextMuted, TextWrapping = TextWrapping.Wrap
             };
             pnlInstalledModsList.Children.Add(emptyBox);
@@ -193,12 +245,14 @@ public partial class AAELauncherWindow : Window {
                 else disabledCount++;
             }
             if (lblModsToggleSummary != null) {
-                lblModsToggleSummary.Text = string.Format("{0} Aktif  •  {1} Kapalı", activeCount, disabledCount);
+                string suffix = mods.Count > 80 ? " (ilk 80 gösteriliyor — arama yap)" : "";
+                lblModsToggleSummary.Text = string.Format("{0} Aktif  •  {1} Kapalı{2}", activeCount, disabledCount, suffix);
             }
         };
 
-        foreach (var mod in mods) {
-            pnlInstalledModsList.Children.Add(CreateInstalledModRow(mod, updateCounter));
+        int maxRender = Math.Min(mods.Count, 80);
+        for (int i = 0; i < maxRender; i++) {
+            pnlInstalledModsList.Children.Add(CreateInstalledModRow(mods[i], updateCounter));
         }
         updateCounter();
     }
@@ -313,7 +367,7 @@ public partial class AAELauncherWindow : Window {
             TextTrimming = TextTrimming.CharacterEllipsis
         };
         TextBlock lblMeta = new TextBlock {
-            Text = state.ProfileLabel + "  •  " + FormatByteSizeV90(state.FileBytes),
+            Text = state.KindBadge + "  •  " + state.ProfileLabel + "  •  " + FormatByteSizeV90(state.FileBytes),
             FontSize = 10.6,
             Foreground = TextMuted,
             Margin = new Thickness(0, 2, 0, 0)
