@@ -85,8 +85,8 @@ public partial class AAELauncherWindow : Window {
                 }
             }
         }
-        // Fallback to system PATH only for Java 17+
-        if (major >= 17) return FindJavaExecutable();
+        // Fallback to system PATH only for Java 17..21 (never return Java 8/17/21 for Java 25!)
+        if (major >= 17 && major <= 21) return FindJavaExecutable();
         return null;
     }
 

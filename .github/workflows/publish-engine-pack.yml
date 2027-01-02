@@ -1,0 +1,138 @@
+name: Build & Publish AAE Rust Engine Pack (GitHub CDN)
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine_tag:
+        description: "Release tag name (e.g. engine-26.4.1)"
+        required: true
+        default: "engine-26.4.1"
+
+permissions:
+  contents: write
+
+jobs:
+  build-engine-pack:
+    runs-on: windows-latest
+    steps:
+      - name: Download latest Horizon Windows x64 nightly
+        shell: pwsh
+        run: |
+          $work = "$env:RUNNER_TEMP\aae_engine"
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+          curl.exe -sSL -o "$work\horizon-windows-x64.zip" "https://github.com/horizon-rust/horizon/releases/download/nightly/horizon-windows-x64.zip"
+          Expand-Archive -Path "$work\horizon-windows-x64.zip" -DestinationPath "$work\raw" -Force
+          $src = "$work\raw\horizon-windows-x64"
+          if (-not (Test-Path "$src\horizon-client.exe")) { $src = "$work\raw" }
+
+          # Read pinned Minecraft version & Java major from research-lock.json
+          $lock = Get-Content "$src\research-lock.json" -Raw | ConvertFrom-Json
+          $mcVer = $lock.minecraft.version
+          $javaMajor = $lock.minecraft.java_major
+          "MC_VER=$mcVer" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "JAVA_MAJOR=$javaMajor" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "ENGINE_SRC=$src" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "Detected Minecraft $mcVer (Java $javaMajor)"
+
+      - name: Setup Java for one-time server-side pack-facts generation
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ env.JAVA_MAJOR }}
+
+      - name: Prepare facts archive (zero Mojang copyright files) & patch GUI subsystem
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $src = $env:ENGINE_SRC
+          $mcVer = $env:MC_VER
+          $mcRoot = "$env:RUNNER_TEMP\mc"
+          $mcVerDir = "$mcRoot\versions\$mcVer"
+          $outDir = "$env:RUNNER_TEMP\out"
+          New-Item -ItemType Directory -Force -Path $mcVerDir, "$mcRoot\libraries", "$mcRoot\assets\indexes", "$mcRoot\assets\objects", $outDir | Out-Null
+
+          $manifest = Invoke-RestMethod "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+          $entry = $manifest.versions | Where-Object { $_.id -eq $mcVer } | Select-Object -First 1
+          curl.exe -sSL -o "$mcVerDir\$mcVer.json" $entry.url
+          $vj = Get-Content "$mcVerDir\$mcVer.json" -Raw | ConvertFrom-Json
+
+          curl.exe -sSL -o "$mcVerDir\$mcVer.jar" $vj.downloads.client.url
+          curl.exe -sSL -o "$mcVerDir\server.jar" $vj.downloads.server.url
+          $idxId = $vj.assetIndex.id
+          curl.exe -sSL -o "$mcRoot\assets\indexes\$idxId.json" $vj.assetIndex.url
+
+          foreach ($lib in $vj.libraries) {
+            if ($lib.downloads -and $lib.downloads.artifact) {
+              $dst = Join-Path "$mcRoot\libraries" ($lib.downloads.artifact.path -replace '/', '\')
+              if (-not (Test-Path $dst)) {
+                New-Item -ItemType Directory -Force -Path (Split-Path $dst -Parent) | Out-Null
+                curl.exe -sSL -o $dst $lib.downloads.artifact.url
+              }
+            }
+          }
+
+          & "$src\horizon-prepare.exe" --prepare --server-jar "$mcVerDir\server.jar" --minecraft-dir $mcRoot --java-home $env:JAVA_HOME --root $src
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $factsFile = "$outDir\aae-facts-$mcVer.hfacts"
+          & "$src\horizon-prepare.exe" pack-facts --resources "$src\.local\horizon-client\$mcVer" --out $factsFile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # Patch horizon-client.exe PE subsystem Console(3) -> GUI(2)
+          python -c "
+          import struct, ctypes
+          p = r'$src\horizon-client.exe'
+          data = bytearray(open(p, 'rb').read())
+          pe_off = struct.unpack_from('<I', data, 0x3C)[0]
+          opt_off = pe_off + 24
+          struct.pack_into('<H', data, opt_off + 68, 2)
+          open(p, 'wb').write(data)
+          ih = ctypes.windll.imagehlp
+          h1, h2 = ctypes.c_uint32(), ctypes.c_uint32()
+          if ih.MapFileAndCheckSumW(p, ctypes.byref(h1), ctypes.byref(h2)) == 0:
+              struct.pack_into('<I', data, opt_off + 64, h2.value)
+              open(p, 'wb').write(data)
+          "
+
+          $stage = "$env:RUNNER_TEMP\pack_stage"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          foreach ($f in @("horizon-client.exe", "horizon-prepare.exe", "dxcompiler.dll", "research-lock.json", "LICENSE", "DXC-LICENSE-LLVM.txt", "DXC-LICENSE-MS.txt", "DXC-NOTICE.txt")) {
+            if (Test-Path "$src\$f") { Copy-Item "$src\$f" "$stage\" -Force }
+          }
+
+          $zipPath = "$outDir\AAE-Engine-$mcVer-win-x64.zip"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zipPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+
+          $tag = "${{ inputs.engine_tag }}"
+          $zipSha = (Get-FileHash $zipPath -Algorithm SHA256).Hash
+          $factsSha = (Get-FileHash $factsFile -Algorithm SHA256).Hash
+          $repo = "${{ github.repository }}"
+
+          @{
+            engineId = "aae-rust-$mcVer"
+            minecraftVersion = $mcVer
+            updatedAt = (Get-Date -Format "yyyy-MM-dd")
+            engineZipUrl = "https://github.com/$repo/releases/download/$tag/AAE-Engine-$mcVer-win-x64.zip"
+            engineZipSha256 = $zipSha
+            engineZipBytes = (Get-Item $zipPath).Length
+            factsUrl = "https://github.com/$repo/releases/download/$tag/aae-facts-$mcVer.hfacts"
+            factsSha256 = $factsSha
+            factsBytes = (Get-Item $factsFile).Length
+            assetIndexId = $idxId
+            assetIndexUrl = $vj.assetIndex.url
+            clientJarUrl = $vj.downloads.client.url
+            clientJarSha1 = $vj.downloads.client.sha1
+          } | ConvertTo-Json -Depth 4 | Set-Content "$outDir\engine-manifest.json" -Encoding UTF8
+
+      - name: Publish Engine Pack GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.engine_tag }}
+          make_latest: "false"
+          name: "AAE Rust Engine Pack (${{ env.MC_VER }})"
+          body: "Otomatik Java'sız hızlı kurulum için optimize edilmiş AAE Rust oyun motoru ve önceden hesaplanmış tablolar."
+          files: |
+            ${{ runner.temp }}/out/AAE-Engine-*.zip
+            ${{ runner.temp }}/out/aae-facts-*.hfacts
+            ${{ runner.temp }}/out/engine-manifest.json

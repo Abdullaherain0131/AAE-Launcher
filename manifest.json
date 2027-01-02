@@ -1,18 +1,19 @@
 {
   "name": "AAE Launcher",
-  "version": "10.0.0",
+  "version": "10.1.0",
   "edition": "Flagship WPF Edition",
   "developer": "Abdullah Asim Ersin",
   "license": "MIT",
-  "updated": "2026-12-27",
+  "updated": "2027-01-02",
   "website": "https://abdullaherain0131.github.io/AAE-Launcher/",
   "cosmeticsApi": "https://aae-cosmetics.abdullahasimersin.workers.dev",
+  "engineManifest": "https://github.com/Abdullaherain0131/AAE-Launcher/releases/download/engine-26.4.1/engine-manifest.json",
   "features": [
-    "Dahili Otomatik Rust 26.4.1 Motor Kurucusu (Yeni PC'de Tek Tıkla İndirir, Hazırlar ve Açar)",
+    "GitHub Hızlı & Java'sız Rust 26.4.1 Motor Kurucusu (4.25 MB Ön Hazır Tablo + SHA-256 Doğrulama)",
+    "Arka Planda Otomatik Ses İndirici — Kurulum Bitince Beklemeden Anında Oyuna Gir",
     "Canlı Cloudflare Kozmetik Ağı (Skin ve AAE Pelerinini Buluta Yükle & Arkadaşlarınla Eşitle)",
     "301+ Rust (.hmod) ve Java (.jar) Mod Aç / Kapat Yöneticisi (Canlı Arama & Toplu Kontrol)",
-    "Piksel Netliğinde HD 3D Skin & AAE Pelerin Stüdyosu (2. Katman, Yürü/Dur, Ön/Arka Çevir)",
-    "Tamamen Reklamsız Sunucularım Sekmesi (NBT servers.dat + Ping Düşürücü + Davet Kodu)",
-    "Tek Tıkla Oyunu Onar, Sistem Tepsisi (Tray) ve SHA-256 Doğrulamalı Otomatik Güncelleyici"
+    "Piksel Netliğinde HD 3D Skin & AAE Pelerin Stüdyosu + Gömülü AAE Logosu",
+    "Tamamen Reklamsız Sunucularım Sekmesi (NBT servers.dat + Ping Düşürücü + Davet Kodu)"
   ]
 }

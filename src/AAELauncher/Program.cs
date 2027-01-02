@@ -27,12 +27,12 @@ using Microsoft.Win32;
 using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("AAE Launcher")]
-[assembly: AssemblyDescription("AAE Minecraft Launcher v10.0 - Otomatik Rust 26.4.1 Motor Kurucusu, Cloudflare Kozmetik Ağı ve Modern Başlatıcı")]
+[assembly: AssemblyDescription("AAE Minecraft Launcher v10.1 - GitHub Hızlı Java'sız Rust 26.4.1 Motor Kurucusu, Cloudflare Kozmetik Ağı ve Modern Başlatıcı")]
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. MIT License.")]
-[assembly: AssemblyVersion("10.0.0.0")]
-[assembly: AssemblyFileVersion("10.0.0.0")]
+[assembly: AssemblyVersion("10.1.0.0")]
+[assembly: AssemblyFileVersion("10.1.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public static class AAEProgram {
@@ -209,8 +209,8 @@ public partial class AAELauncherWindow : Window {
     // State
     private List<string> offlineAccounts = new List<string>();
     private string selectedAccount = "PROAAE";
-    private string selectedVersionId = "AAE-Rust-26.3";
-    private string selectedListVersionId = "AAE-Rust-26.3";
+    private string selectedVersionId = "AAE-Rust-26.4.1";
+    private string selectedListVersionId = "AAE-Rust-26.4.1";
     private string currentViewKey = "home";
     private string skinModel = "slim";
     private NetBoostTunnel activeTunnel = null;
@@ -336,8 +336,20 @@ public partial class AAELauncherWindow : Window {
         } catch { }
         try {
             string logoPath = Path.Combine(baseDir, "AAE-Logo.png");
+            byte[] bytes = null;
             if (File.Exists(logoPath)) {
-                byte[] bytes = File.ReadAllBytes(logoPath);
+                bytes = File.ReadAllBytes(logoPath);
+            } else {
+                using (Stream resStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("AAE-Logo.png")) {
+                    if (resStream != null) {
+                        using (MemoryStream ms = new MemoryStream()) {
+                            resStream.CopyTo(ms);
+                            bytes = ms.ToArray();
+                        }
+                    }
+                }
+            }
+            if (bytes != null && bytes.Length > 0) {
                 BitmapImage bmp = new BitmapImage();
                 bmp.BeginInit();
                 bmp.StreamSource = new MemoryStream(bytes);
@@ -692,7 +704,7 @@ public partial class AAELauncherWindow : Window {
             Padding = new Thickness(6, 1, 6, 1),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "v10.0", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
+            Child = new TextBlock { Text = "v10.1", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
         };
         titleLine.Children.Add(vBadge);
         brandText.Children.Add(titleLine);
@@ -1253,7 +1265,7 @@ public partial class AAELauncherWindow : Window {
         heroContent.Children.Add(enginePill);
 
         lblHeroTitle = new TextBlock {
-            Text = "AAE Minecraft 26.3",
+            Text = "AAE Minecraft 26.4.1",
             FontSize = 32, FontWeight = FontWeights.Bold, Foreground = Brushes.White
         };
         heroContent.Children.Add(lblHeroTitle);
@@ -1275,9 +1287,9 @@ public partial class AAELauncherWindow : Window {
             if (cmbHomeVersion.SelectedItem != null) {
                 selectedVersionId = cmbHomeVersion.SelectedItem.ToString();
                 bool isRust = selectedVersionId.StartsWith("AAE-Rust");
-                lblHeroTitle.Text = isRust ? "AAE Minecraft 26.3" : "Minecraft " + selectedVersionId;
-                lblHeroEngineBadge.Text = isRust ? "AAE HIZLI MOTOR" : "MINECRAFT JAVA";
-                if (lblStatEngine != null) lblStatEngine.Text = isRust ? "AAE 26.3" : selectedVersionId;
+                lblHeroTitle.Text = isRust ? "AAE Minecraft 26.4.1" : "Minecraft " + selectedVersionId;
+                lblHeroEngineBadge.Text = isRust ? "AAE HIZLI MOTOR (RUST)" : "MINECRAFT JAVA";
+                if (lblStatEngine != null) lblStatEngine.Text = isRust ? "AAE 26.4.1" : selectedVersionId;
             }
         };
         verBox.Children.Add(cmbHomeVersion);
@@ -1319,7 +1331,7 @@ public partial class AAELauncherWindow : Window {
         for (int i = 0; i < 4; i++) statsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         lblStatAccount = AddStatChip(statsGrid, 0, "OYUNCU", selectedAccount, AccentCyan);
-        lblStatEngine = AddStatChip(statsGrid, 1, "SÜRÜM", "AAE 26.3", AccentViolet);
+        lblStatEngine = AddStatChip(statsGrid, 1, "SÜRÜM", "AAE 26.4.1", AccentViolet);
         AddStatChip(statsGrid, 2, "BAĞLANTI", "Düşük Ping Hazır", AccentGreen);
         AddStatChip(statsGrid, 3, "AKICILIK", "Sınırsız FPS", AccentGold);
 
@@ -1538,7 +1550,7 @@ public partial class AAELauncherWindow : Window {
 
         string rustVer = ResolveSelectedRustVersion();
         bool rustReady = !string.IsNullOrEmpty(rustVer) && !string.IsNullOrEmpty(ResolveResourcesDir(Path.Combine(launcherDataDir, "versions", rustVer)));
-        AddVersionRow("AAE-Rust-26.3", "AAE Hızlı Motor (26.4.1)", rustReady, rustReady ? "Yüksek FPS varsayılan motor • Güncellemek için İndir'e tıkla" : "Otomatik indirilir • OYNA veya İndir ile tek tıkla kurulur");
+        AddVersionRow("AAE-Rust-26.4.1", "AAE Hızlı Motor (Rust)", rustReady, rustReady ? "Yüksek FPS varsayılan motor • Güncellemek için İndir'e tıkla" : "Java gerektirmez • OYNA veya İndir ile GitHub'dan hızlı kurulur");
 
         string[][] catalog = new string[][] {
             new[] { "1.21.4", "Minecraft Java", "En güncel kararlı sürüm" },
@@ -1639,12 +1651,12 @@ public partial class AAELauncherWindow : Window {
         if (cmbHomeVersion == null) return;
         string prev = cmbHomeVersion.SelectedItem != null ? cmbHomeVersion.SelectedItem.ToString() : selectedVersionId;
         cmbHomeVersion.Items.Clear();
-        cmbHomeVersion.Items.Add("AAE-Rust-26.3");
+        cmbHomeVersion.Items.Add("AAE-Rust-26.4.1");
         string mcVersionsDir = Path.Combine(launcherDataDir, @"minecraft\versions");
         if (Directory.Exists(mcVersionsDir)) {
             foreach (string d in Directory.GetDirectories(mcVersionsDir)) {
                 string id = Path.GetFileName(d);
-                if (id != "26.3" && File.Exists(Path.Combine(d, id + ".jar"))) {
+                if (id != "26.3" && id != "26.4.1" && File.Exists(Path.Combine(d, id + ".jar"))) {
                     cmbHomeVersion.Items.Add(id);
                 }
             }
@@ -2515,20 +2527,34 @@ public partial class AAELauncherWindow : Window {
     // LAUNCH ENGINE (RUST ENGINE OR JAVA EDITION — ZERO CMD/POWERSHELL)
     // =========================================================================
     private string ResolveSelectedRustVersion() {
+        string vDir = Path.Combine(launcherDataDir, "versions");
         if (File.Exists(settingsPath)) {
             try {
                 Match m = Regex.Match(File.ReadAllText(settingsPath), "\"selected\"\\s*:\\s*\"([^\"]+)\"");
                 if (m.Success) {
                     string ver = m.Groups[1].Value;
-                    if (File.Exists(Path.Combine(launcherDataDir, "versions", ver, "horizon-client.exe"))) return ver;
+                    string cand = Path.Combine(vDir, ver);
+                    if (File.Exists(Path.Combine(cand, "horizon-client.exe")) && !string.IsNullOrEmpty(ResolveResourcesDir(cand))) {
+                        return ver;
+                    }
                 }
             } catch { }
         }
-        string vDir = Path.Combine(launcherDataDir, "versions");
+        // Prefer any complete version with both horizon-client.exe AND prepared resources (26.4.1 first!)
         if (Directory.Exists(vDir)) {
-            foreach (string d in Directory.GetDirectories(vDir)) {
-                if (File.Exists(Path.Combine(d, "horizon-client.exe"))) return Path.GetFileName(d);
+            string[] preferred = new[] { "aae-rust-26.4.1", "nightly-2026-12-25-aae" };
+            foreach (string pv in preferred) {
+                string cand = Path.Combine(vDir, pv);
+                if (File.Exists(Path.Combine(cand, "horizon-client.exe")) && !string.IsNullOrEmpty(ResolveResourcesDir(cand))) return pv;
             }
+            string fallbackExeOnly = null;
+            foreach (string d in Directory.GetDirectories(vDir)) {
+                if (File.Exists(Path.Combine(d, "horizon-client.exe"))) {
+                    if (!string.IsNullOrEmpty(ResolveResourcesDir(d))) return Path.GetFileName(d);
+                    if (fallbackExeOnly == null) fallbackExeOnly = Path.GetFileName(d);
+                }
+            }
+            if (fallbackExeOnly != null) return fallbackExeOnly;
         }
         return null;
     }
@@ -2537,7 +2563,10 @@ public partial class AAELauncherWindow : Window {
         string localClientDir = Path.Combine(versionDir, @".local\horizon-client");
         if (Directory.Exists(localClientDir)) {
             foreach (string d in Directory.GetDirectories(localClientDir)) {
-                if (File.Exists(Path.Combine(d, "horizon-data.bin")) || Directory.Exists(Path.Combine(d, "assets"))) return d;
+                bool hasTables = File.Exists(Path.Combine(d, "horizon-resources.json")) ||
+                                 File.Exists(Path.Combine(d, "facts.json")) ||
+                                 File.Exists(Path.Combine(d, "horizon-data.bin"));
+                if (hasTables && Directory.Exists(Path.Combine(d, "assets"))) return d;
             }
         }
         return null;
@@ -2625,10 +2654,10 @@ public partial class AAELauncherWindow : Window {
                         });
                     }
                 }
-                UpdateStatus("AAE Rust 26.3 başlatıldı (Oyuncu: " + selectedAccount + ", Öncelik: Yüksek).");
-                TrySendDiscordRpcAsync("AAE Minecraft 26.3");
+                UpdateStatus("AAE Rust 26.4.1 başlatıldı (Oyuncu: " + selectedAccount + ", Öncelik: Yüksek).");
+                TrySendDiscordRpcAsync("AAE Minecraft 26.4.1");
                 EnforceGameWindowTitleAsync(gameProc);
-                TrackGameSession(gameProc, "AAE Rust 26.3");
+                TrackGameSession(gameProc, "AAE Rust 26.4.1");
                 AttachCrashHelper(gameProc, selectedAccount);
                 WindowState = WindowState.Minimized;
             }

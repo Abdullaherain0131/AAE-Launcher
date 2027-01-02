@@ -27,6 +27,7 @@ jobs:
           & $csc /nologo /optimize+ /platform:anycpu /target:winexe `
             "/win32icon:assets\AAE.ico" `
             "/win32manifest:assets\aae_app.manifest" `
+            "/resource:assets\AAE-Logo.png,AAE-Logo.png" `
             "/r:$wpf\PresentationCore.dll" `
             "/r:$wpf\PresentationFramework.dll" `
             "/r:$wpf\WindowsBase.dll" `

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -14,13 +15,24 @@ using System.Windows.Media;
 
 public partial class AAELauncherWindow : Window {
     // =========================================================================
-    // v10.0.0 — AUTOMATIC RUST 26.4.1 ENGINE INSTALLER + CLOUDFLARE COSMETICS
+    // v10.1.0 — GITHUB-OPTIMIZED ZERO-JAVA RUST 26.4.1 ENGINE INSTALLER + CLOUDFLARE COSMETICS
     // =========================================================================
     private const string DefaultCosmeticsWorkerUrl = "https://aae-cosmetics.abdullahasimersin.workers.dev";
-    private const string RustNightlyZipUrl = "https://github.com/horizon-rust/horizon/releases/download/nightly/horizon-windows-x64.zip";
+    private const string EngineReleaseTag = "engine-26.4.1";
+    private const string FallbackEngineId = "aae-rust-26.4.1";
+    private const string FallbackMcVersion = "26.4.1";
+    private const string FallbackEngineZipUrl = "https://github.com/Abdullaherain0131/AAE-Launcher/releases/download/engine-26.4.1/AAE-Engine-26.4.1-win-x64.zip";
+    private const string FallbackEngineZipSha256 = "ADA74DD5B20D6D6D1DE68610AD371A69C01D97A5204CDAB6B7396F9BA6BAE59E";
+    private const string FallbackFactsUrl = "https://github.com/Abdullaherain0131/AAE-Launcher/releases/download/engine-26.4.1/aae-facts-26.4.1.hfacts";
+    private const string FallbackFactsSha256 = "9086A7A3BBF1572DE53A44F31562C24DCC02308250FE413DE79724E978EF5B83";
+    private const string FallbackClientJarUrl = "https://piston-data.mojang.com/v1/objects/c51ee711a01fe08367403248f57ab6be85b372ac/client.jar";
+    private const string FallbackClientJarSha1 = "c51ee711a01fe08367403248f57ab6be85b372ac";
+    private const string FallbackAssetIndexId = "36";
+    private const string FallbackAssetIndexUrl = "https://piston-meta.mojang.com/v1/packages/0ce67b61b37acccf33b9851b92095c2b8343f9a9/36.json";
 
     private string cosmeticsWorkerUrl = DefaultCosmeticsWorkerUrl;
     private volatile bool isRustEngineInstalling = false;
+    private volatile bool isRustSoundsInstalling = false;
 
     private Border rustInstallBanner;
     private TextBlock lblRustInstallStatus;
@@ -61,7 +73,7 @@ public partial class AAELauncherWindow : Window {
 
         StackPanel sp = new StackPanel();
         lblRustInstallStatus = new TextBlock {
-            Text = "AAE Rust Oyun Motoru hazırlanıyor...",
+            Text = "AAE Rust 26.4.1 Oyun Motoru hazırlanıyor...",
             FontSize = 12.2,
             FontWeight = FontWeights.SemiBold,
             Foreground = AccentCyan,
@@ -80,207 +92,339 @@ public partial class AAELauncherWindow : Window {
         return rustInstallBanner;
     }
 
+    private static string ComputeFileSha1(string filePath) {
+        using (SHA1 sha = SHA1.Create())
+        using (FileStream fs = File.OpenRead(filePath)) {
+            byte[] hash = sha.ComputeHash(fs);
+            StringBuilder sb = new StringBuilder(hash.Length * 2);
+            foreach (byte b in hash) sb.Append(b.ToString("x2"));
+            return sb.ToString();
+        }
+    }
+
+    private void StreamDownloadWithRetry(string url, string dstPath, string label, int pctStart, int pctEnd, string expectedSha256, string expectedSha1) {
+        Directory.CreateDirectory(Path.GetDirectoryName(dstPath));
+
+        // Reuse already-verified file on disk if hash matches!
+        if (File.Exists(dstPath) && new FileInfo(dstPath).Length > 0) {
+            if (!string.IsNullOrEmpty(expectedSha256) &&
+                string.Equals(ComputeFileSha256(dstPath), expectedSha256, StringComparison.OrdinalIgnoreCase)) {
+                ReportRustInstallProgress(label + " (önbellekten doğrulandı)", pctEnd, AccentCyan);
+                return;
+            }
+            if (!string.IsNullOrEmpty(expectedSha1) &&
+                string.Equals(ComputeFileSha1(dstPath), expectedSha1, StringComparison.OrdinalIgnoreCase)) {
+                ReportRustInstallProgress(label + " (önbellekten doğrulandı)", pctEnd, AccentCyan);
+                return;
+            }
+        }
+
+        string partPath = dstPath + ".part";
+        Exception lastEx = null;
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            try {
+                if (File.Exists(partPath)) { try { File.Delete(partPath); } catch { } }
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
+                req.UserAgent = "AAE-Launcher/" + CurrentLauncherVersion;
+                req.AllowAutoRedirect = true;
+                req.Timeout = 30000;
+                req.ReadWriteTimeout = 30000;
+
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                using (Stream src = resp.GetResponseStream())
+                using (FileStream dst = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None)) {
+                    long totalBytes = resp.ContentLength;
+                    byte[] buf = new byte[65536];
+                    long downloaded = 0;
+                    int lastReportedPct = -1;
+                    int read;
+                    while ((read = src.Read(buf, 0, buf.Length)) > 0) {
+                        dst.Write(buf, 0, read);
+                        downloaded += read;
+                        if (totalBytes > 0) {
+                            int rawPct = (int)((downloaded * 100L) / totalBytes);
+                            if (rawPct != lastReportedPct && (rawPct % 2 == 0 || rawPct == 100)) {
+                                lastReportedPct = rawPct;
+                                int mapped = pctStart + (int)((pctEnd - pctStart) * (rawPct / 100.0));
+                                ReportRustInstallProgress(
+                                    string.Format("{0} ({1:0.0} / {2:0.0} MB - %{3})", label, downloaded / 1048576.0, totalBytes / 1048576.0, rawPct),
+                                    mapped, AccentCyan
+                                );
+                            }
+                        }
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(expectedSha256)) {
+                    string actual = ComputeFileSha256(partPath);
+                    if (!string.Equals(actual, expectedSha256, StringComparison.OrdinalIgnoreCase)) {
+                        throw new Exception("SHA-256 doğrulaması uyuşmadı (dosya bozuk inmiş olabilir).");
+                    }
+                }
+                if (!string.IsNullOrEmpty(expectedSha1)) {
+                    string actual = ComputeFileSha1(partPath);
+                    if (!string.Equals(actual, expectedSha1, StringComparison.OrdinalIgnoreCase)) {
+                        throw new Exception("SHA-1 doğrulaması uyuşmadı (dosya eksik inmiş olabilir).");
+                    }
+                }
+
+                if (File.Exists(dstPath)) { try { File.Delete(dstPath); } catch { } }
+                File.Move(partPath, dstPath);
+                return;
+            } catch (Exception ex) {
+                lastEx = ex;
+                try { if (File.Exists(partPath)) File.Delete(partPath); } catch { }
+                if (attempt < 3) {
+                    ReportRustInstallProgress(label + " — yeniden deneniyor (" + (attempt + 1) + "/3)...", pctStart, AccentAmber);
+                    Thread.Sleep(1500);
+                }
+            }
+        }
+        throw new Exception(label + " indirilemedi: " + (lastEx != null ? lastEx.Message : "Bilinmeyen ağ hatası"));
+    }
+
+    private static void ExtractZipSafeFlat(string zipPath, string destDir) {
+        Directory.CreateDirectory(destDir);
+        using (ZipArchive za = ZipFile.OpenRead(zipPath)) {
+            foreach (ZipArchiveEntry entry in za.Entries) {
+                if (string.IsNullOrEmpty(entry.Name)) continue;
+                string rel = entry.FullName.Replace('/', '\\').TrimStart('\\');
+                if (rel.StartsWith("horizon-windows-x64\\", StringComparison.OrdinalIgnoreCase)) {
+                    rel = rel.Substring("horizon-windows-x64\\".Length);
+                }
+                if (string.IsNullOrEmpty(rel)) continue;
+                string dst = Path.Combine(destDir, rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                entry.ExtractToFile(dst, true);
+            }
+        }
+    }
+
+    private void DownloadAssetObjectsFiltered(string assetsRoot, string assetIndexId, bool soundsOnly, Action<string, int> progressCb, int pctStart, int pctEnd) {
+        string idxPath = Path.Combine(assetsRoot, "indexes", assetIndexId + ".json");
+        if (!File.Exists(idxPath)) return;
+        string idxJson = File.ReadAllText(idxPath, Encoding.UTF8);
+
+        var missing = new List<Tuple<string, long>>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Match each object entry: "key": { "hash": "...", "size": 1234 }
+        foreach (Match m in Regex.Matches(idxJson, "\"([^\"]+)\"\\s*:\\s*\\{\\s*\"hash\"\\s*:\\s*\"([a-fA-F0-9]{40})\"\\s*,\\s*\"size\"\\s*:\\s*(\\d+)")) {
+            string assetKey = m.Groups[1].Value;
+            bool isSound = assetKey.StartsWith("minecraft/sounds/", StringComparison.OrdinalIgnoreCase);
+            if (soundsOnly && !isSound) continue;
+            if (!soundsOnly && isSound) continue;
+
+            string h = m.Groups[2].Value.ToLowerInvariant();
+            long expectedSize = 0;
+            long.TryParse(m.Groups[3].Value, out expectedSize);
+            if (!seen.Add(h)) continue;
+
+            string objPath = Path.Combine(assetsRoot, "objects", h.Substring(0, 2), h);
+            if (!File.Exists(objPath) || (expectedSize > 0 && new FileInfo(objPath).Length != expectedSize)) {
+                missing.Add(Tuple.Create(h, expectedSize));
+            }
+        }
+
+        if (missing.Count == 0) return;
+
+        ServicePointManager.DefaultConnectionLimit = 16;
+        string objectsRoot = Path.Combine(assetsRoot, "objects");
+        Directory.CreateDirectory(objectsRoot);
+
+        int total = missing.Count;
+        int done = 0;
+        int parallelism = soundsOnly ? 6 : 12;
+        Parallel.ForEach(missing, new ParallelOptions { MaxDegreeOfParallelism = parallelism }, item => {
+            string hash = item.Item1;
+            long expectedSize = item.Item2;
+            string sub = hash.Substring(0, 2);
+            string dir = Path.Combine(objectsRoot, sub);
+            string dst = Path.Combine(dir, hash);
+            Directory.CreateDirectory(dir);
+            string url = "https://resources.download.minecraft.net/" + sub + "/" + hash;
+
+            for (int attempt = 1; attempt <= 3; attempt++) {
+                try {
+                    string tmp = dst + ".tmp";
+                    using (WebClient wc = new WebClient()) {
+                        wc.Headers.Add("User-Agent", "AAE-Launcher/" + CurrentLauncherVersion);
+                        wc.DownloadFile(url, tmp);
+                    }
+                    if (expectedSize <= 0 || new FileInfo(tmp).Length == expectedSize) {
+                        if (File.Exists(dst)) { try { File.Delete(dst); } catch { } }
+                        File.Move(tmp, dst);
+                        break;
+                    }
+                    try { File.Delete(tmp); } catch { }
+                } catch {
+                    if (attempt < 3) Thread.Sleep(400);
+                }
+            }
+
+            int cur = Interlocked.Increment(ref done);
+            if (progressCb != null && (cur % (soundsOnly ? 80 : 10) == 0 || cur == total)) {
+                int pct = pctStart + (int)((pctEnd - pctStart) * (double)cur / total);
+                progressCb(
+                    string.Format(soundsOnly ? "Oyun sesleri arka planda indiriliyor ({0}/{1})..." : "Temel dil/doku varlıkları indiriliyor ({0}/{1})...", cur, total),
+                    pct
+                );
+            }
+        });
+    }
+
     /// <summary>
-    /// Automatically downloads & prepares the latest Horizon Rust game engine (26.4.1+)
-    /// on ANY Windows PC without requiring Microsoft login or any CMD windows.
+    /// Ultra-fast GitHub-optimized, ZERO-JAVA Rust 26.4.1 engine installer!
+    /// Uses pre-patched AAE-Engine-26.4.1-win-x64.zip + 4.25 MB aae-facts-26.4.1.hfacts from GitHub Releases
+    /// and `horizon-prepare.exe assemble` so any Windows PC installs and plays without Java 25 or 5-minute builds.
     /// </summary>
     private void EnsureAndInstallRustEngineAsync(bool forceUpgrade, bool autoLaunchAfter, string pendingServerAddress, bool pendingNetBoost) {
         if (isRustEngineInstalling) {
-            UpdateStatus("AAE Rust oyun motoru zaten indiriliyor, lütfen bitmesini bekleyin...");
+            UpdateStatus("AAE Rust 26.4.1 motoru zaten indiriliyor, lütfen bitmesini bekleyin...");
             return;
         }
         isRustEngineInstalling = true;
 
         Task.Run(() => {
-            string tempZip = Path.Combine(Path.GetTempPath(), "aae_rust_nightly_" + Guid.NewGuid().ToString("N") + ".zip");
+            string logPath = Path.Combine(Path.GetTempPath(), "aae_rust_install.log");
+            StringBuilder installLog = new StringBuilder();
+            installLog.AppendLine("=== AAE Launcher v" + CurrentLauncherVersion + " Rust Engine Setup (" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + ") ===");
             try {
                 ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
                 ServicePointManager.DefaultConnectionLimit = 16;
 
-                string verFolderName = "nightly-latest-aae";
-                string verDir = Path.Combine(launcherDataDir, "versions", verFolderName);
+                // 0. Fetch live engine-manifest.json from GitHub Release (with built-in verified fallback!)
+                string engineId = FallbackEngineId;
+                string mcVer = FallbackMcVersion;
+                string engineZipUrl = FallbackEngineZipUrl;
+                string engineZipSha256 = FallbackEngineZipSha256;
+                string factsUrl = FallbackFactsUrl;
+                string factsSha256 = FallbackFactsSha256;
+                string clientJarUrl = FallbackClientJarUrl;
+                string clientJarSha1 = FallbackClientJarSha1;
+                string assetIdxId = FallbackAssetIndexId;
+                string assetIdxUrl = FallbackAssetIndexUrl;
+
+                ReportRustInstallProgress("1/4: GitHub'dan en güncel AAE Rust motor bilgisi alınıyor...", 2, AccentCyan);
+                try {
+                    string repo = string.IsNullOrWhiteSpace(githubRepo) ? "Abdullaherain0131/AAE-Launcher" : githubRepo.Trim();
+                    string manifestUrl = "https://github.com/" + repo + "/releases/download/" + EngineReleaseTag + "/engine-manifest.json";
+                    using (WebClient wc = new WebClient()) {
+                        wc.Encoding = Encoding.UTF8;
+                        wc.Headers.Add("User-Agent", "AAE-Launcher/" + CurrentLauncherVersion);
+                        string mj = wc.DownloadString(manifestUrl);
+                        Match m;
+                        if ((m = Regex.Match(mj, "\"engineId\"\\s*:\\s*\"([^\"]+)\"")).Success) engineId = m.Groups[1].Value;
+                        if ((m = Regex.Match(mj, "\"minecraftVersion\"\\s*:\\s*\"([^\"]+)\"")).Success) mcVer = m.Groups[1].Value;
+                        if ((m = Regex.Match(mj, "\"engineZipUrl\"\\s*:\\s*\"([^\"]+)\"")).Success) engineZipUrl = m.Groups[1].Value;
+                        if ((m = Regex.Match(mj, "\"engineZipSha256\"\\s*:\\s*\"([^\"]+)\"")).Success) engineZipSha256 = m.Groups[1].Value;
+                        if ((m = Regex.Match(mj, "\"factsUrl\"\\s*:\\s*\"([^\"]+)\"")).Success) factsUrl = m.Groups[1].Value;
+                        if ((m = Regex.Match(mj, "\"factsSha256\"\\s*:\\s*\"([^\"]+)\"")).Success) factsSha256 = m.Groups[1].Value;
+                        if ((m = Regex.Match(mj, "\"clientJarUrl\"\\s*:\\s*\"([^\"]+)\"")).Success) clientJarUrl = m.Groups[1].Value;
+                        if ((m = Regex.Match(mj, "\"clientJarSha1\"\\s*:\\s*\"([^\"]+)\"")).Success) clientJarSha1 = m.Groups[1].Value;
+                        if ((m = Regex.Match(mj, "\"assetIndexId\"\\s*:\\s*\"([^\"]+)\"")).Success) assetIdxId = m.Groups[1].Value;
+                        if ((m = Regex.Match(mj, "\"assetIndexUrl\"\\s*:\\s*\"([^\"]+)\"")).Success) assetIdxUrl = m.Groups[1].Value;
+                        installLog.AppendLine("Loaded engine-manifest.json from GitHub: " + engineId + " (MC " + mcVer + ")");
+                    }
+                } catch (Exception mfEx) {
+                    installLog.AppendLine("Manifest fetch fallback used: " + mfEx.Message);
+                }
+
+                string verDir = Path.Combine(launcherDataDir, "versions", engineId);
                 string exePath = Path.Combine(verDir, "horizon-client.exe");
                 string prepExe = Path.Combine(verDir, "horizon-prepare.exe");
+                string cacheDir = Path.Combine(launcherDataDir, "cache");
+                Directory.CreateDirectory(cacheDir);
 
-                // STEP 1: Download & extract latest Horizon Rust engine zip (if missing or forceUpgrade)
+                // STEP 1: Download & extract stripped, GUI-patched AAE-Engine-26.4.1-win-x64.zip (only 8 files!)
                 if (forceUpgrade || !File.Exists(exePath) || !File.Exists(prepExe)) {
-                    ReportRustInstallProgress("1/5: AAE Rust Oyun Motoru indiriliyor (%0)...", 2, AccentCyan);
-
-                    HttpWebRequest req = (HttpWebRequest)WebRequest.Create(RustNightlyZipUrl);
-                    req.UserAgent = "AAE-Launcher/" + CurrentLauncherVersion;
-                    req.AllowAutoRedirect = true;
-                    using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
-                    using (Stream src = resp.GetResponseStream())
-                    using (FileStream dst = new FileStream(tempZip, FileMode.Create, FileAccess.Write, FileShare.None)) {
-                        long totalBytes = resp.ContentLength;
-                        byte[] buf = new byte[65536];
-                        long downloaded = 0;
-                        int lastPct = -1;
-                        int read;
-                        while ((read = src.Read(buf, 0, buf.Length)) > 0) {
-                            dst.Write(buf, 0, read);
-                            downloaded += read;
-                            if (totalBytes > 0) {
-                                int pct = (int)((downloaded * 100L) / totalBytes);
-                                if (pct != lastPct && (pct % 2 == 0 || pct == 100)) {
-                                    lastPct = pct;
-                                    int mapped = 2 + (int)(pct * 0.22); // 2% -> 24%
-                                    double dlMb = downloaded / 1048576.0;
-                                    double totMb = totalBytes / 1048576.0;
-                                    ReportRustInstallProgress(
-                                        string.Format("1/5: AAE Rust Oyun Motoru indiriliyor ({0:0.0} / {1:0.0} MB - %{2})...", dlMb, totMb, pct),
-                                        mapped, AccentCyan
-                                    );
-                                }
-                            }
-                        }
-                    }
-
-                    ReportRustInstallProgress("1/5: Oyun motoru dosyaları çıkarılıyor...", 25, AccentCyan);
-                    string stagingDir = Path.Combine(launcherDataDir, "versions", "_staging_" + Guid.NewGuid().ToString("N"));
-                    Directory.CreateDirectory(stagingDir);
-                    ZipFile.ExtractToDirectory(tempZip, stagingDir);
-                    try { File.Delete(tempZip); } catch { }
-
-                    // Handle nested horizon-windows-x64/ folder cleanly
-                    string sourceRoot = stagingDir;
-                    string nested = Path.Combine(stagingDir, "horizon-windows-x64");
-                    if (Directory.Exists(nested) && File.Exists(Path.Combine(nested, "horizon-client.exe"))) {
-                        sourceRoot = nested;
-                    }
-
-                    // Preserve existing .local resources if upgrading in place
-                    string preservedLocal = null;
-                    string existingLocal = Path.Combine(verDir, ".local");
-                    if (Directory.Exists(existingLocal)) {
-                        preservedLocal = Path.Combine(launcherDataDir, "versions", "_local_keep_" + Guid.NewGuid().ToString("N"));
-                        Directory.Move(existingLocal, preservedLocal);
-                    }
-                    if (Directory.Exists(verDir)) {
-                        try { Directory.Delete(verDir, true); } catch { }
-                    }
-                    Directory.CreateDirectory(Path.GetDirectoryName(verDir));
-                    Directory.Move(sourceRoot, verDir);
-                    if (Directory.Exists(stagingDir)) {
-                        try { Directory.Delete(stagingDir, true); } catch { }
-                    }
-                    if (preservedLocal != null && Directory.Exists(preservedLocal)) {
-                        try { Directory.Move(preservedLocal, Path.Combine(verDir, ".local")); } catch { }
-                    }
-                }
-
-                // STEP 2: Dynamically inspect pinned Minecraft version & required Java major from research-lock.json
-                string pinnedMcVer = "26.4.1";
-                int requiredJavaMajor = 25;
-                string lockPath = Path.Combine(verDir, "research-lock.json");
-                if (File.Exists(lockPath)) {
+                    // Close any locked running horizon-client before overwriting binaries
                     try {
-                        string lockTxt = File.ReadAllText(lockPath, Encoding.UTF8);
-                        Match mMc = Regex.Match(lockTxt, "\"minecraft\"\\s*:\\s*\\{[^\\}]*\"version\"\\s*:\\s*\"([^\"]+)\"");
-                        if (mMc.Success) pinnedMcVer = mMc.Groups[1].Value;
-                        Match mJava = Regex.Match(lockTxt, "\"java_major\"\\s*:\\s*(\\d+)");
-                        if (mJava.Success) int.TryParse(mJava.Groups[1].Value, out requiredJavaMajor);
+                        foreach (Process hp in Process.GetProcessesByName("horizon-client")) {
+                            try { hp.Kill(); hp.WaitForExit(1500); } catch { }
+                        }
                     } catch { }
+
+                    string zipCache = Path.Combine(cacheDir, "AAE-Engine-" + mcVer + "-win-x64.zip");
+                    StreamDownloadWithRetry(engineZipUrl, zipCache, "1/4: AAE Rust " + mcVer + " Motoru indiriliyor", 4, 34, engineZipSha256, null);
+
+                    ReportRustInstallProgress("1/4: Oyun motoru dosyaları kuruluyor...", 36, AccentCyan);
+                    ExtractZipSafeFlat(zipCache, verDir);
+                    installLog.AppendLine("Extracted engine zip cleanly to " + verDir);
                 }
 
-                // If resources for this pinned version are already prepared, skip heavy steps!
-                string existingRes = ResolveResourcesDir(verDir);
-                bool hasExactRes = !string.IsNullOrEmpty(existingRes) &&
-                                   existingRes.EndsWith(Path.DirectorySeparatorChar + pinnedMcVer, StringComparison.OrdinalIgnoreCase);
+                // Check if resources are already assembled for this version
+                string assembledOut = Path.Combine(verDir, ".local", "horizon-client", mcVer);
+                bool resourcesReady = File.Exists(Path.Combine(assembledOut, "horizon-resources.json")) &&
+                                      File.Exists(Path.Combine(assembledOut, "facts.json")) &&
+                                      Directory.Exists(Path.Combine(assembledOut, "assets"));
 
-                if (!hasExactRes) {
-                    ReportRustInstallProgress("2/5: Java " + requiredJavaMajor + " çalışma zamanı kontrol ediliyor...", 28, AccentCyan);
-                    string javaExe = EnsureOfficialJavaBlocking(requiredJavaMajor, m => ReportRustInstallProgress("2/5: " + m, 30, AccentCyan));
-                    if (string.IsNullOrEmpty(javaExe) || !File.Exists(javaExe)) {
-                        throw new Exception("Java " + requiredJavaMajor + " indirilemedi. İnternet bağlantınızı kontrol edin.");
-                    }
-                    string javaHome = Path.GetDirectoryName(Path.GetDirectoryName(javaExe));
+                if (!resourcesReady) {
+                    // STEP 2: Download tiny 4.25 MB pre-computed facts archive from GitHub (eliminates Java 25 & 5-min data generator!)
+                    string factsCache = Path.Combine(cacheDir, "aae-facts-" + mcVer + ".hfacts");
+                    StreamDownloadWithRetry(factsUrl, factsCache, "2/4: Hızlı kurulum tabloları indiriliyor (4.25 MB)", 38, 45, factsSha256, null);
 
-                    // STEP 3: Download Mojang pinned version json, client jar, server jar, libraries, and assets
+                    // STEP 3: Download Mojang client.jar + asset index + ONLY 173 non-sound assets (~96 MB instead of 463 MB!)
                     string mcRoot = Path.Combine(launcherDataDir, "minecraft");
-                    string mcVerDir = Path.Combine(mcRoot, "versions", pinnedMcVer);
-                    string libRoot = Path.Combine(mcRoot, "libraries");
+                    string mcVerDir = Path.Combine(mcRoot, "versions", mcVer);
                     string assetsRoot = Path.Combine(mcRoot, "assets");
-                    string nativesDir = Path.Combine(mcVerDir, "natives");
+                    string indexesDir = Path.Combine(assetsRoot, "indexes");
                     Directory.CreateDirectory(mcVerDir);
-                    Directory.CreateDirectory(libRoot);
-                    Directory.CreateDirectory(nativesDir);
-                    Directory.CreateDirectory(Path.Combine(assetsRoot, "indexes"));
+                    Directory.CreateDirectory(indexesDir);
                     Directory.CreateDirectory(Path.Combine(assetsRoot, "objects"));
 
-                    string verJsonPath = Path.Combine(mcVerDir, pinnedMcVer + ".json");
-                    string clientJarPath = Path.Combine(mcVerDir, pinnedMcVer + ".jar");
-                    string serverJarPath = Path.Combine(mcVerDir, "server.jar");
-                    string verJson = null;
-                    string assetIdxId = null;
+                    string clientJarPath = Path.Combine(mcVerDir, mcVer + ".jar");
+                    StreamDownloadWithRetry(clientJarUrl, clientJarPath, "3/4: Minecraft " + mcVer + " istemcisi indiriliyor", 46, 58, null, clientJarSha1);
 
-                    using (WebClient wc = new WebClient()) {
-                        wc.Headers.Add("User-Agent", "AAE-Launcher/" + CurrentLauncherVersion);
-                        ReportRustInstallProgress("3/5: Minecraft " + pinnedMcVer + " sürüm bilgileri alınıyor...", 33, AccentCyan);
-                        string manifest = wc.DownloadString("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json");
-                        Match mVer = Regex.Match(manifest, "\"id\"\\s*:\\s*\"" + Regex.Escape(pinnedMcVer) + "\"[^\\}]*\"url\"\\s*:\\s*\"([^\"]+)\"");
-                        if (!mVer.Success) throw new Exception("Minecraft " + pinnedMcVer + " Mojang listesinde bulunamadı.");
-
-                        verJson = wc.DownloadString(mVer.Groups[1].Value);
-                        File.WriteAllText(verJsonPath, verJson, Encoding.UTF8);
-
-                        if (!File.Exists(clientJarPath) || new FileInfo(clientJarPath).Length < 1000000) {
-                            Match mClient = Regex.Match(verJson, "\"client\"\\s*:\\s*\\{[^\\}]*\"url\"\\s*:\\s*\"([^\"]+\\.jar)\"");
-                            if (!mClient.Success) throw new Exception("Client JAR URL bulunamadı.");
-                            ReportRustInstallProgress("3/5: Minecraft " + pinnedMcVer + " istemci dosyası indiriliyor...", 36, AccentCyan);
-                            wc.DownloadFile(mClient.Groups[1].Value, clientJarPath);
-                        }
-
-                        if (!File.Exists(serverJarPath) || new FileInfo(serverJarPath).Length < 1000000) {
-                            Match mSrv = Regex.Match(verJson, "\"server\"\\s*:\\s*\\{[^\\}]*\"url\"\\s*:\\s*\"([^\"]+\\.jar)\"");
-                            if (!mSrv.Success) throw new Exception("Server JAR URL bulunamadı.");
-                            ReportRustInstallProgress("3/5: Minecraft " + pinnedMcVer + " veri paketi indiriliyor...", 40, AccentCyan);
-                            wc.DownloadFile(mSrv.Groups[1].Value, serverJarPath);
-                        }
-
-                        Match mIdx = Regex.Match(verJson, "\"assetIndex\"\\s*:\\s*\\{[^\\}]*\"id\"\\s*:\\s*\"([^\"]+)\"[^\\}]*\"url\"\\s*:\\s*\"([^\"]+)\"");
-                        if (mIdx.Success) {
-                            assetIdxId = mIdx.Groups[1].Value;
-                            string idxDst = Path.Combine(assetsRoot, "indexes", assetIdxId + ".json");
-                            if (!File.Exists(idxDst)) wc.DownloadFile(mIdx.Groups[2].Value, idxDst);
-                        }
+                    string assetIdxPath = Path.Combine(indexesDir, assetIdxId + ".json");
+                    if (!File.Exists(assetIdxPath) || new FileInfo(assetIdxPath).Length < 1000) {
+                        StreamDownloadWithRetry(assetIdxUrl, assetIdxPath, "3/4: Varlık indeksi indiriliyor", 58, 60, null, null);
                     }
 
-                    DownloadLibrariesAndNatives(verJson, libRoot, nativesDir, (msg, pct) => ReportRustInstallProgress("3/5: " + msg, pct, AccentCyan), 42, 54);
-                    if (!string.IsNullOrEmpty(assetIdxId)) {
-                        DownloadAssetsFromIndex(assetsRoot, assetIdxId, (msg, pct) => ReportRustInstallProgress("3/5: " + msg, pct, AccentCyan), 54, 68);
-                    }
+                    ReportRustInstallProgress("3/4: Dil, yazı tipi ve menü varlıkları indiriliyor...", 61, AccentCyan);
+                    DownloadAssetObjectsFiltered(assetsRoot, assetIdxId, false, (msg, pct) => ReportRustInstallProgress("3/4: " + msg, pct, AccentCyan), 61, 76);
 
-                    // STEP 4: Run horizon-prepare.exe silently (ZERO CMD POPUPS!)
-                    ReportRustInstallProgress("4/5: Oyun kaynakları Rust motoru için hazırlanıyor (bu işlem ilk seferde 2-4 dk sürer)...", 70, AccentCyan);
-                    string prepArgs = string.Format(
-                        "--prepare --server-jar \"{0}\" --minecraft-dir \"{1}\" --java-home \"{2}\" --root \"{3}\"",
-                        serverJarPath, mcRoot, javaHome, verDir
+                    // STEP 4: Java-FREE assembly (`horizon-prepare.exe assemble`) — zero Java, zero CMD popup!
+                    ReportRustInstallProgress("4/4: Oyun kaynakları Java olmadan birleştiriliyor...", 78, AccentCyan);
+                    Directory.CreateDirectory(Path.GetDirectoryName(assembledOut));
+                    string assembleArgs = string.Format(
+                        "assemble --facts \"{0}\" --client-jar \"{1}\" --asset-index \"{2}\" --assets-dir \"{3}\" --output \"{4}\"",
+                        factsCache, clientJarPath, assetIdxPath, assetsRoot, assembledOut
                     );
-                    int prepExit = RunHiddenProcessWithStatus(prepExe, prepArgs, verDir, line => {
+                    installLog.AppendLine("Running: " + prepExe + " " + assembleArgs);
+
+                    string lastOutputLine = "";
+                    int stepPct = 78;
+                    int asmExit = RunHiddenProcessWithStatus(prepExe, assembleArgs, verDir, line => {
                         if (!string.IsNullOrWhiteSpace(line)) {
                             string clean = line.Trim();
-                            if (clean.Length > 85) clean = clean.Substring(0, 85) + "...";
-                            ReportRustInstallProgress("4/5: Hazırlanıyor — " + clean, 78, AccentCyan);
+                            installLog.AppendLine("  [assemble] " + clean);
+                            lastOutputLine = clean;
+                            if (clean.IndexOf("world generator", StringComparison.OrdinalIgnoreCase) >= 0) stepPct = 85;
+                            else if (clean.IndexOf("Panorama", StringComparison.OrdinalIgnoreCase) >= 0) stepPct = 88;
+                            else if (clean.IndexOf("Language", StringComparison.OrdinalIgnoreCase) >= 0) stepPct = 92;
+                            else if (clean.IndexOf("Assembled", StringComparison.OrdinalIgnoreCase) >= 0) stepPct = 95;
+                            string shortLine = clean.Length > 76 ? clean.Substring(0, 76) + "..." : clean;
+                            ReportRustInstallProgress("4/4: " + shortLine, stepPct, AccentCyan);
                         }
                     });
-                    if (prepExit != 0) {
-                        throw new Exception("Oyun kaynakları hazırlanamadı (Çıkış kodu: " + prepExit + ").");
+                    installLog.AppendLine("assemble exit code: " + asmExit);
+                    if (asmExit != 0) {
+                        throw new Exception("Kaynak birleştirme başarısız (kod " + asmExit + "): " + lastOutputLine);
                     }
-
-                    ReportRustInstallProgress("4/5: Oyun ses dosyaları ekleniyor...", 88, AccentCyan);
-                    string soundArgs = string.Format("sounds --minecraft-dir \"{0}\" --root \"{1}\"", mcRoot, verDir);
-                    RunHiddenProcessWithStatus(prepExe, soundArgs, verDir, null);
                 }
 
-                // STEP 5: Select new engine in settings.json, apply default configs if absent, sync default AAE cape
-                ReportRustInstallProgress("5/5: AAE performans ayarları ve pelerin uygulanıyor...", 94, AccentCyan);
-                UpdateSelectedRustVersionInSettings(verFolderName);
+                // STEP 5: Finalize settings.json, optimized configs & AAE Cape
+                ReportRustInstallProgress("4/4: AAE performans ayarları ve pelerin uygulanıyor...", 96, AccentCyan);
+                UpdateSelectedRustVersionInSettings(engineId);
                 EnsureDefaultOptimizedConfigs();
                 EnsureDefaultCapeFromCloudQuiet();
 
+                File.WriteAllText(logPath, installLog.ToString(), Encoding.UTF8);
                 isRustEngineInstalling = false;
-                ReportRustInstallProgress("AAE Rust " + pinnedMcVer + " motoru başarıyla kuruldu ve hazır!", 100, AccentGreen);
+                ReportRustInstallProgress("AAE Rust " + mcVer + " hazır! Oyun başlatılıyor...", 100, AccentGreen);
+
+                // Kick off silent background sound installer if sounds aren't installed yet
+                EnsureRustSoundsInBackgroundAsync(verDir, mcVer, assetIdxId);
 
                 Dispatcher.BeginInvoke((Action)(() => {
                     PopulateVersionsList();
@@ -291,9 +435,50 @@ public partial class AAELauncherWindow : Window {
                     }
                 }));
             } catch (Exception ex) {
-                try { if (File.Exists(tempZip)) File.Delete(tempZip); } catch { }
+                installLog.AppendLine("ERROR: " + ex.ToString());
+                try { File.WriteAllText(logPath, installLog.ToString(), Encoding.UTF8); } catch { }
                 isRustEngineInstalling = false;
-                ReportRustInstallProgress("Motor kurulum hatası: " + ex.Message, 0, AccentRed);
+                ReportRustInstallProgress("Kurulum hatası: " + ex.Message, 0, AccentRed);
+                Dispatcher.BeginInvoke((Action)(() => {
+                    MessageBox.Show(
+                        "AAE Rust motoru kurulumunda hata oluştu:\n\n" + ex.Message +
+                        "\n\nDetaylı günlük: " + logPath +
+                        "\n\nTekrar denemek için OYNA düğmesine basabilirsiniz (inen dosyalar korunur).",
+                        "AAE Launcher — Motor Kurulumu", MessageBoxButton.OK, MessageBoxImage.Warning
+                    );
+                }));
+            }
+        });
+    }
+
+    private void EnsureRustSoundsInBackgroundAsync(string verDir, string mcVer, string assetIdxId) {
+        if (isRustSoundsInstalling) return;
+        string soundsDir = Path.Combine(verDir, ".local", "horizon-client", mcVer, "assets", "minecraft", "sounds");
+        if (Directory.Exists(soundsDir)) {
+            try {
+                if (Directory.GetFiles(soundsDir, "*", SearchOption.AllDirectories).Length > 1000) return;
+            } catch { }
+        }
+        isRustSoundsInstalling = true;
+        Task.Run(() => {
+            try {
+                string mcRoot = Path.Combine(launcherDataDir, "minecraft");
+                string assetsRoot = Path.Combine(mcRoot, "assets");
+                string prepExe = Path.Combine(verDir, "horizon-prepare.exe");
+                if (!File.Exists(prepExe)) return;
+
+                DownloadAssetObjectsFiltered(assetsRoot, assetIdxId, true, (msg, pct) => {
+                    Dispatcher.BeginInvoke((Action)(() => UpdateStatus(msg)));
+                }, 0, 95);
+
+                string soundArgs = string.Format("sounds --minecraft-dir \"{0}\" --root \"{1}\"", mcRoot, verDir);
+                int ec = RunHiddenProcessWithStatus(prepExe, soundArgs, verDir, null);
+                if (ec == 0) {
+                    Dispatcher.BeginInvoke((Action)(() => UpdateStatus("Oyun sesleri arka planda eksiksiz kuruldu (sonraki açılışta aktif).")));
+                }
+            } catch { }
+            finally {
+                isRustSoundsInstalling = false;
             }
         });
     }
