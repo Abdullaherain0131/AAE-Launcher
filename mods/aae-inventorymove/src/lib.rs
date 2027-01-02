@@ -1,115 +1,173 @@
-//! AAE InventoryMove — Rust Mod for Horizon / AAE Minecraft 26.3
-//! Allows player movement (W/A/S/D, Jump, Sneak, Sprint) while inventory or
-//! container screens are open, while safely blocking movement whenever a text
-//! input field (Chat, Anvil, Sign, Command Block, Search) has keyboard focus.
+//! AAE InventoryMove (WASM api 0.2)
+//! Lets the player keep walking, jumping, sneaking, and sprinting while
+//! survival inventory, chests, crafting tables, furnaces, shulkers, or
+//! barrels are open — while safely disabling movement inside text-input
+//! screens (chat, anvil, signs, books, creative search, pause/options).
 
-use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicBool, Ordering};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ScreenKind {
-    None,
-    PlayerInventory,
-    Container,      // Chest, Barrel, Shulker, Crafting Table, Furnace
-    CreativeSearch, // Text box focused -> block WASD
-    Chat,           // Text box focused -> block WASD
-    AnvilOrSign,    // Text box focused -> block WASD
-    PauseMenu,
+use mod_api::{
+    ClientHost, Flow, Hooks, MovementInputEvent, Registrar, RegistrationContext,
+    ScreenClosingEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent, ScreenOpening,
+    ScreenOpeningEvent, ScreenView, SettingChangedEvent, SettingSpec,
+};
+
+static ENABLED: AtomicBool = AtomicBool::new(true);
+static IN_MOVABLE_SCREEN: AtomicBool = AtomicBool::new(false);
+
+static KEY_W: AtomicBool = AtomicBool::new(false);
+static KEY_S: AtomicBool = AtomicBool::new(false);
+static KEY_A: AtomicBool = AtomicBool::new(false);
+static KEY_D: AtomicBool = AtomicBool::new(false);
+static KEY_JUMP: AtomicBool = AtomicBool::new(false);
+static KEY_SNEAK: AtomicBool = AtomicBool::new(false);
+static KEY_SPRINT: AtomicBool = AtomicBool::new(false);
+
+fn clear_keys() {
+    KEY_W.store(false, Ordering::Relaxed);
+    KEY_S.store(false, Ordering::Relaxed);
+    KEY_A.store(false, Ordering::Relaxed);
+    KEY_D.store(false, Ordering::Relaxed);
+    KEY_JUMP.store(false, Ordering::Relaxed);
+    KEY_SNEAK.store(false, Ordering::Relaxed);
+    KEY_SPRINT.store(false, Ordering::Relaxed);
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct InventoryMoveConfig {
-    pub enabled: bool,
-    pub allow_jump: bool,
-    pub allow_sneak: bool,
-    pub allow_sprint: bool,
-    pub allow_in_containers: bool,
-    pub block_when_text_focused: bool,
+fn is_movable_screen(screen: &ScreenView<'_>) -> bool {
+    if screen.id != "inventory" {
+        return false;
+    }
+    match screen.menu {
+        // Never walk while typing an item rename in an anvil or command/beacon text box
+        Some("minecraft:anvil") | Some("minecraft:beacon") | Some("minecraft:crafter_3x3") => false,
+        _ => true,
+    }
 }
 
-impl Default for InventoryMoveConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            allow_jump: true,
-            allow_sneak: true,
-            allow_sprint: true,
-            allow_in_containers: true,
-            block_when_text_focused: true,
+fn update_key(key: &str, down: bool) -> bool {
+    match key {
+        "key.keyboard.w" => {
+            KEY_W.store(down, Ordering::Relaxed);
+            true
+        }
+        "key.keyboard.s" => {
+            KEY_S.store(down, Ordering::Relaxed);
+            true
+        }
+        "key.keyboard.a" => {
+            KEY_A.store(down, Ordering::Relaxed);
+            true
+        }
+        "key.keyboard.d" => {
+            KEY_D.store(down, Ordering::Relaxed);
+            true
+        }
+        "key.keyboard.space" => {
+            KEY_JUMP.store(down, Ordering::Relaxed);
+            true
+        }
+        "key.keyboard.left.shift" => {
+            KEY_SNEAK.store(down, Ordering::Relaxed);
+            true
+        }
+        "key.keyboard.left.control" => {
+            KEY_SPRINT.store(down, Ordering::Relaxed);
+            true
+        }
+        _ => false,
+    }
+}
+
+#[derive(Default)]
+struct AaeInventoryMove;
+
+#[mod_api::horizon_mod]
+impl Hooks for AaeInventoryMove {
+    fn register(&self, r: &mut dyn Registrar, _cx: &RegistrationContext) {
+        let _ = r.register_setting(SettingSpec::toggle("enabled", "AAE InventoryMove Aktif", true));
+    }
+
+    fn setting_changed(&self, host: &mut dyn ClientHost, event: &mut SettingChangedEvent<'_>) {
+        if event.key == "enabled" {
+            let on = host.setting_bool("enabled").unwrap_or(true);
+            ENABLED.store(on, Ordering::Relaxed);
+            if !on {
+                IN_MOVABLE_SCREEN.store(false, Ordering::Relaxed);
+                clear_keys();
+            }
         }
     }
-}
 
-#[derive(Debug, Default, Clone, Copy)]
-pub struct MovementInput {
-    pub forward: bool,
-    pub backward: bool,
-    pub left: bool,
-    pub right: bool,
-    pub jump: bool,
-    pub sneak: bool,
-    pub sprint: bool,
-}
-
-/// Core InventoryMove decision engine: returns the movement inputs that should
-/// remain active while `screen` is open.
-pub fn compute_active_movement(
-    cfg: &InventoryMoveConfig,
-    screen: ScreenKind,
-    text_box_focused: bool,
-    raw: MovementInput,
-) -> MovementInput {
-    if !cfg.enabled {
-        return MovementInput::default();
-    }
-    if cfg.block_when_text_focused && text_box_focused {
-        return MovementInput::default();
+    fn screen_opening(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenOpeningEvent<'_>,
+    ) -> Option<ScreenOpening> {
+        let movable = ENABLED.load(Ordering::Relaxed) && is_movable_screen(event.new);
+        IN_MOVABLE_SCREEN.store(movable, Ordering::Relaxed);
+        if !movable {
+            clear_keys();
+        }
+        None
     }
 
-    let allowed_screen = match screen {
-        ScreenKind::None => true,
-        ScreenKind::PlayerInventory => true,
-        ScreenKind::Container => cfg.allow_in_containers,
-        ScreenKind::CreativeSearch | ScreenKind::Chat | ScreenKind::AnvilOrSign | ScreenKind::PauseMenu => false,
-    };
-
-    if !allowed_screen {
-        return MovementInput::default();
+    fn screen_closing(&self, _host: &dyn ClientHost, _event: &mut ScreenClosingEvent<'_>) {
+        IN_MOVABLE_SCREEN.store(false, Ordering::Relaxed);
+        clear_keys();
     }
 
-    MovementInput {
-        forward: raw.forward,
-        backward: raw.backward,
-        left: raw.left,
-        right: raw.right,
-        jump: cfg.allow_jump && raw.jump,
-        sneak: cfg.allow_sneak && raw.sneak,
-        sprint: cfg.allow_sprint && raw.sprint,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn allows_wasd_in_inventory_and_chest() {
-        let cfg = InventoryMoveConfig::default();
-        let raw = MovementInput { forward: true, jump: true, sprint: true, ..Default::default() };
-        let out = compute_active_movement(&cfg, ScreenKind::PlayerInventory, false, raw);
-        assert!(out.forward && out.jump && out.sprint);
-
-        let chest = compute_active_movement(&cfg, ScreenKind::Container, false, raw);
-        assert!(chest.forward && chest.jump);
+    fn screen_key_pressed_pre(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenKeyPressedPreEvent<'_>,
+    ) -> Flow {
+        if !ENABLED.load(Ordering::Relaxed) || !is_movable_screen(event.screen) {
+            IN_MOVABLE_SCREEN.store(false, Ordering::Relaxed);
+            return Flow::Continue;
+        }
+        IN_MOVABLE_SCREEN.store(true, Ordering::Relaxed);
+        update_key(event.key, true);
+        Flow::Continue
     }
 
-    #[test]
-    fn blocks_movement_when_typing_in_chat_or_search() {
-        let cfg = InventoryMoveConfig::default();
-        let raw = MovementInput { forward: true, left: true, ..Default::default() };
-        let chat = compute_active_movement(&cfg, ScreenKind::Chat, true, raw);
-        assert!(!chat.forward && !chat.left);
+    fn screen_key_released_pre(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenKeyReleasedPreEvent<'_>,
+    ) -> Flow {
+        if update_key(event.key, false) {
+            return Flow::Continue;
+        }
+        Flow::Continue
+    }
 
-        let search = compute_active_movement(&cfg, ScreenKind::PlayerInventory, true, raw);
-        assert!(!search.forward);
+    fn movement_input(&self, _host: &dyn ClientHost, event: &mut MovementInputEvent) {
+        if !ENABLED.load(Ordering::Relaxed) || !IN_MOVABLE_SCREEN.load(Ordering::Relaxed) {
+            return;
+        }
+        let w = KEY_W.load(Ordering::Relaxed);
+        let s = KEY_S.load(Ordering::Relaxed);
+        let a = KEY_A.load(Ordering::Relaxed);
+        let d = KEY_D.load(Ordering::Relaxed);
+        let jump = KEY_JUMP.load(Ordering::Relaxed);
+        let sneak = KEY_SNEAK.load(Ordering::Relaxed);
+        let sprint = KEY_SPRINT.load(Ordering::Relaxed);
+
+        if w || s || a || d || jump || sneak || sprint {
+            event.forward_key |= w;
+            event.backward_key |= s;
+            event.left_key |= a;
+            event.right_key |= d;
+            event.jump |= jump;
+            event.sneak |= sneak;
+            event.sprint |= sprint;
+
+            let f = (if event.forward_key { 1.0 } else { 0.0 })
+                - (if event.backward_key { 1.0 } else { 0.0 });
+            let st = (if event.left_key { 1.0 } else { 0.0 })
+                - (if event.right_key { 1.0 } else { 0.0 });
+            event.forward = f;
+            event.strafe = st;
+        }
     }
 }

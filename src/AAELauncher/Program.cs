@@ -27,12 +27,12 @@ using Microsoft.Win32;
 using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("AAE Launcher")]
-[assembly: AssemblyDescription("AAE Minecraft Launcher v10.1 - GitHub Hızlı Java'sız Rust 26.4.1 Motor Kurucusu, Cloudflare Kozmetik Ağı ve Modern Başlatıcı")]
+[assembly: AssemblyDescription("AAE Minecraft Launcher v10.2 - AAE Rust 26.4.1, AAE InventoryMove, Hızlı Dünya Oluşturma ve Cloudflare Kozmetik Ağı")]
 [assembly: AssemblyCompany("Abdullah Asim Ersin")]
 [assembly: AssemblyProduct("AAE Launcher")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Abdullah Asim Ersin. MIT License.")]
-[assembly: AssemblyVersion("10.1.0.0")]
-[assembly: AssemblyFileVersion("10.1.0.0")]
+[assembly: AssemblyVersion("10.2.0.0")]
+[assembly: AssemblyFileVersion("10.2.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 public static class AAEProgram {
@@ -704,7 +704,7 @@ public partial class AAELauncherWindow : Window {
             Padding = new Thickness(6, 1, 6, 1),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "v10.1", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
+            Child = new TextBlock { Text = "v10.2", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = AccentCyan }
         };
         titleLine.Children.Add(vBadge);
         brandText.Children.Add(titleLine);
@@ -2378,12 +2378,17 @@ public partial class AAELauncherWindow : Window {
             WriteKvUpdates(Path.Combine(gameDir, "horizon-graphics.txt"), new Dictionary<string, string> {
                 { "preset", "custom" },
                 { "presentMode", pMode },
-                { "workers", cmbWorkers.SelectedItem != null ? cmbWorkers.SelectedItem.ToString() : "2" },
-                { "gpuCulling", cbGpuCull.IsChecked == true ? "true" : "false" },
+                { "workers", cmbWorkers.SelectedItem != null ? cmbWorkers.SelectedItem.ToString() : "3" },
+                { "gpuCulling", cbGpuCull.IsChecked == true ? "on" : "off" },
                 { "shadowCache", cbShadowCache.IsChecked == true ? "true" : "false" },
                 { "caveCulling", "true" },
-                { "chunkUpdates", "1" },
-                { "uploadBudgetKiB", "8192" },
+                { "entityCulling", "async" },
+                { "particleCulling", "async" },
+                { "leafCulling", "on" },
+                { "chunkUpdates", "2" },
+                { "uploadBudgetKiB", "4096" },
+                { "textureBudgetMiB", "128" },
+                { "lodDiskCacheMiB", "0" },
                 { "framePacing", "efficient" }
             });
 
@@ -2406,7 +2411,8 @@ public partial class AAELauncherWindow : Window {
                 { "mouseTweaks", cbMouseTweaks.IsChecked == true ? "true" : "false" },
                 { "threeDSkinLayers", cb3dLayers.IsChecked == true ? "true" : "false" },
                 { "discordPresence", "false" },
-                { "horizonMarks", "false" }
+                { "horizonMarks", "false" },
+                { "horizonListed", "false" }
             });
 
             WriteKvUpdates(Path.Combine(gameDir, "options.txt"), new Dictionary<string, string> {
@@ -2526,6 +2532,15 @@ public partial class AAELauncherWindow : Window {
     // =========================================================================
     // LAUNCH ENGINE (RUST ENGINE OR JAVA EDITION — ZERO CMD/POWERSHELL)
     // =========================================================================
+    private static string ResolveClientExeInVersionDir(string versionDir) {
+        if (string.IsNullOrEmpty(versionDir)) return null;
+        string aaeExe = Path.Combine(versionDir, "AAE-Client.exe");
+        if (File.Exists(aaeExe)) return aaeExe;
+        string legacyExe = Path.Combine(versionDir, "horizon-client.exe");
+        if (File.Exists(legacyExe)) return legacyExe;
+        return null;
+    }
+
     private string ResolveSelectedRustVersion() {
         string vDir = Path.Combine(launcherDataDir, "versions");
         if (File.Exists(settingsPath)) {
@@ -2534,22 +2549,22 @@ public partial class AAELauncherWindow : Window {
                 if (m.Success) {
                     string ver = m.Groups[1].Value;
                     string cand = Path.Combine(vDir, ver);
-                    if (File.Exists(Path.Combine(cand, "horizon-client.exe")) && !string.IsNullOrEmpty(ResolveResourcesDir(cand))) {
+                    if (!string.IsNullOrEmpty(ResolveClientExeInVersionDir(cand)) && !string.IsNullOrEmpty(ResolveResourcesDir(cand))) {
                         return ver;
                     }
                 }
             } catch { }
         }
-        // Prefer any complete version with both horizon-client.exe AND prepared resources (26.4.1 first!)
+        // Prefer any complete version with both AAE-Client.exe/horizon-client.exe AND prepared resources (26.4.1 first!)
         if (Directory.Exists(vDir)) {
             string[] preferred = new[] { "aae-rust-26.4.1", "nightly-2026-12-25-aae" };
             foreach (string pv in preferred) {
                 string cand = Path.Combine(vDir, pv);
-                if (File.Exists(Path.Combine(cand, "horizon-client.exe")) && !string.IsNullOrEmpty(ResolveResourcesDir(cand))) return pv;
+                if (!string.IsNullOrEmpty(ResolveClientExeInVersionDir(cand)) && !string.IsNullOrEmpty(ResolveResourcesDir(cand))) return pv;
             }
             string fallbackExeOnly = null;
             foreach (string d in Directory.GetDirectories(vDir)) {
-                if (File.Exists(Path.Combine(d, "horizon-client.exe"))) {
+                if (!string.IsNullOrEmpty(ResolveClientExeInVersionDir(d))) {
                     if (!string.IsNullOrEmpty(ResolveResourcesDir(d))) return Path.GetFileName(d);
                     if (fallbackExeOnly == null) fallbackExeOnly = Path.GetFileName(d);
                 }
@@ -2589,11 +2604,11 @@ public partial class AAELauncherWindow : Window {
                 return;
             }
             string verDir = Path.Combine(launcherDataDir, "versions", rustVer);
-            string exePath = Path.Combine(verDir, "horizon-client.exe");
+            string exePath = ResolveClientExeInVersionDir(verDir);
             string resDir = ResolveResourcesDir(verDir);
-            if (string.IsNullOrEmpty(resDir)) {
+            if (string.IsNullOrEmpty(exePath) || string.IsNullOrEmpty(resDir)) {
                 SwitchView("home");
-                EnsureAndInstallRustEngineAsync(false, true, serverAddress, useNetBoost);
+                EnsureAndInstallRustEngineAsync(string.IsNullOrEmpty(exePath), true, serverAddress, useNetBoost);
                 return;
             }
 
@@ -2638,6 +2653,7 @@ public partial class AAELauncherWindow : Window {
             if (File.Exists(skinPath)) psi.EnvironmentVariables["HORIZON_OFFLINE_SKIN"] = skinPath;
             if (File.Exists(capePath)) psi.EnvironmentVariables["HORIZON_OFFLINE_CAPE"] = capePath;
             psi.EnvironmentVariables["HORIZON_OFFLINE_SKIN_MODEL"] = skinModel;
+            psi.EnvironmentVariables["HORIZON_SAVE_THREADS"] = "3";
 
             Process gameProc = Process.Start(psi);
             if (gameProc != null) {

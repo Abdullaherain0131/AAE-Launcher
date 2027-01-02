@@ -1,6 +1,8 @@
 dist/*.zip
 dist/AAE-Launcher-Setup.exe
 rust/target/
+mods/*/.horizon/
+mods/*/target/
 *.tmp
 *.bak
 *.log

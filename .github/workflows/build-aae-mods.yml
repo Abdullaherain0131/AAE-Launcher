@@ -1,0 +1,78 @@
+name: Build Official AAE WASM Mods (aae_inventorymove.hmod)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mods/aae-inventorymove/**'
+      - '.github/workflows/build-aae-mods.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-inventorymove:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout AAE-Launcher
+        uses: actions/checkout@v4
+
+      - name: Install Rust 1.99.1 + wasm32-unknown-unknown + rust-src
+        run: |
+          rustup toolchain install 1.99.1 --component rust-src --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          rustc --version
+
+      - name: Install cargo-horizon-mod from horizon-rust/horizon (pinned commit 0342a42)
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/horizon-rust/horizon.git /tmp/horizon
+          cd /tmp/horizon
+          git checkout 0342a42bd8279d6d5ba4b06ef6f3271b797f5667
+          cargo build --release -p cargo-horizon-mod
+          sudo cp target/release/cargo-horizon-mod /usr/local/bin/cargo-horizon-mod
+          cargo horizon-mod --help | head -n 5
+
+      - name: Fetch exact Horizon 0342a42 SDK & build aae_inventorymove.hmod (--wasm)
+        run: |
+          mkdir -p mods/aae-inventorymove/.horizon/sdk/api
+          curl -sSL -o /tmp/api-source.tar.xz https://github.com/horizon-rust/horizon/releases/download/sdk-0342a42bd8279d6d5ba4b06ef6f3271b797f5667/api-source.tar.xz
+          tar -xf /tmp/api-source.tar.xz -C mods/aae-inventorymove/.horizon/sdk/api
+
+          cp assets/AAE-Logo.png mods/aae-inventorymove/icon.png
+          cd mods/aae-inventorymove
+
+          cat > horizon-mod.toml <<'EOF'
+          id = "aae_inventorymove"
+          name = "AAE InventoryMove"
+          version = "1.0.0"
+          description = "Envanter, sandik veya calisma masasi acikken W/A/S/D, Ziplama, Egilme ve Kosma ile yurumeye devam et. AAE Launcher ozel Rust WASM modu."
+          authors = ["Abdullah Asim Ersin"]
+          license = "MIT"
+          api = "0.2"
+          side = "client"
+          capabilities = []
+          EOF
+
+          cat > Cargo.toml <<'EOF'
+          [package]
+          name = "aae-inventorymove"
+          version = "1.0.0"
+          edition = "2024"
+          license = "MIT"
+          authors = ["Abdullah Asim Ersin"]
+
+          [dependencies]
+          horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
+
+          [package.metadata.horizon]
+          sdk = "0342a42bd8279d6d5ba4b06ef6f3271b797f5667"
+          EOF
+
+          cargo horizon-mod build --wasm --out /tmp/aae_inventorymove.hmod
+          ls -lh /tmp/aae_inventorymove.hmod
+
+      - name: Upload aae_inventorymove.hmod to engine-26.4.1 release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload engine-26.4.1 /tmp/aae_inventorymove.hmod --clobber

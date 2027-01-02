@@ -15,6 +15,9 @@ jobs:
   build-engine-pack:
     runs-on: windows-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download latest Horizon Windows x64 nightly
         shell: pwsh
         run: |
@@ -78,25 +81,13 @@ jobs:
           & "$src\horizon-prepare.exe" pack-facts --resources "$src\.local\horizon-client\$mcVer" --out $factsFile
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          # Patch horizon-client.exe PE subsystem Console(3) -> GUI(2)
-          python -c "
-          import struct, ctypes
-          p = r'$src\horizon-client.exe'
-          data = bytearray(open(p, 'rb').read())
-          pe_off = struct.unpack_from('<I', data, 0x3C)[0]
-          opt_off = pe_off + 24
-          struct.pack_into('<H', data, opt_off + 68, 2)
-          open(p, 'wb').write(data)
-          ih = ctypes.windll.imagehlp
-          h1, h2 = ctypes.c_uint32(), ctypes.c_uint32()
-          if ih.MapFileAndCheckSumW(p, ctypes.byref(h1), ctypes.byref(h2)) == 0:
-              struct.pack_into('<I', data, opt_off + 64, h2.value)
-              open(p, 'wb').write(data)
-          "
+          # Full AAE rebrand: boot wordmark/tagline, world-gen AAE palette, in-game UI translations, Firewall VersionInfo & GUI subsystem
+          Copy-Item "$src\horizon-client.exe" "$src\AAE-Client.exe" -Force
+          python scripts/patch_aae_client.py "$src\AAE-Client.exe"
 
           $stage = "$env:RUNNER_TEMP\pack_stage"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          foreach ($f in @("horizon-client.exe", "horizon-prepare.exe", "dxcompiler.dll", "research-lock.json", "LICENSE", "DXC-LICENSE-LLVM.txt", "DXC-LICENSE-MS.txt", "DXC-NOTICE.txt")) {
+          foreach ($f in @("AAE-Client.exe", "horizon-prepare.exe", "horizon-wasm-std.wasm", "dxcompiler.dll", "research-lock.json", "LICENSE", "DXC-LICENSE-LLVM.txt", "DXC-LICENSE-MS.txt", "DXC-NOTICE.txt")) {
             if (Test-Path "$src\$f") { Copy-Item "$src\$f" "$stage\" -Force }
           }
 

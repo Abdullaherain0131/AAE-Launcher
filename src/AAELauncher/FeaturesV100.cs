@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -15,14 +15,14 @@ using System.Windows.Media;
 
 public partial class AAELauncherWindow : Window {
     // =========================================================================
-    // v10.1.0 — GITHUB-OPTIMIZED ZERO-JAVA RUST 26.4.1 ENGINE INSTALLER + CLOUDFLARE COSMETICS
+    // v10.1.0 â€” GITHUB-OPTIMIZED ZERO-JAVA RUST 26.4.1 ENGINE INSTALLER + CLOUDFLARE COSMETICS
     // =========================================================================
     private const string DefaultCosmeticsWorkerUrl = "https://aae-cosmetics.abdullahasimersin.workers.dev";
     private const string EngineReleaseTag = "engine-26.4.1";
     private const string FallbackEngineId = "aae-rust-26.4.1";
     private const string FallbackMcVersion = "26.4.1";
     private const string FallbackEngineZipUrl = "https://github.com/Abdullaherain0131/AAE-Launcher/releases/download/engine-26.4.1/AAE-Engine-26.4.1-win-x64.zip";
-    private const string FallbackEngineZipSha256 = "ADA74DD5B20D6D6D1DE68610AD371A69C01D97A5204CDAB6B7396F9BA6BAE59E";
+    private const string FallbackEngineZipSha256 = "E29B2BDA5F80E8BFE90F7E3A70C8B255A78A7F4AD994FFC055493FD0F91610F4";
     private const string FallbackFactsUrl = "https://github.com/Abdullaherain0131/AAE-Launcher/releases/download/engine-26.4.1/aae-facts-26.4.1.hfacts";
     private const string FallbackFactsSha256 = "9086A7A3BBF1572DE53A44F31562C24DCC02308250FE413DE79724E978EF5B83";
     private const string FallbackClientJarUrl = "https://piston-data.mojang.com/v1/objects/c51ee711a01fe08367403248f57ab6be85b372ac/client.jar";
@@ -73,7 +73,7 @@ public partial class AAELauncherWindow : Window {
 
         StackPanel sp = new StackPanel();
         lblRustInstallStatus = new TextBlock {
-            Text = "AAE Rust 26.4.1 Oyun Motoru hazırlanıyor...",
+            Text = "AAE Rust 26.4.1 Oyun Motoru hazÄ±rlanÄ±yor...",
             FontSize = 12.2,
             FontWeight = FontWeights.SemiBold,
             Foreground = AccentCyan,
@@ -109,12 +109,12 @@ public partial class AAELauncherWindow : Window {
         if (File.Exists(dstPath) && new FileInfo(dstPath).Length > 0) {
             if (!string.IsNullOrEmpty(expectedSha256) &&
                 string.Equals(ComputeFileSha256(dstPath), expectedSha256, StringComparison.OrdinalIgnoreCase)) {
-                ReportRustInstallProgress(label + " (önbellekten doğrulandı)", pctEnd, AccentCyan);
+                ReportRustInstallProgress(label + " (Ã¶nbellekten doÄŸrulandÄ±)", pctEnd, AccentCyan);
                 return;
             }
             if (!string.IsNullOrEmpty(expectedSha1) &&
                 string.Equals(ComputeFileSha1(dstPath), expectedSha1, StringComparison.OrdinalIgnoreCase)) {
-                ReportRustInstallProgress(label + " (önbellekten doğrulandı)", pctEnd, AccentCyan);
+                ReportRustInstallProgress(label + " (Ã¶nbellekten doÄŸrulandÄ±)", pctEnd, AccentCyan);
                 return;
             }
         }
@@ -158,13 +158,13 @@ public partial class AAELauncherWindow : Window {
                 if (!string.IsNullOrEmpty(expectedSha256)) {
                     string actual = ComputeFileSha256(partPath);
                     if (!string.Equals(actual, expectedSha256, StringComparison.OrdinalIgnoreCase)) {
-                        throw new Exception("SHA-256 doğrulaması uyuşmadı (dosya bozuk inmiş olabilir).");
+                        throw new Exception("SHA-256 doÄŸrulamasÄ± uyuÅŸmadÄ± (dosya bozuk inmiÅŸ olabilir).");
                     }
                 }
                 if (!string.IsNullOrEmpty(expectedSha1)) {
                     string actual = ComputeFileSha1(partPath);
                     if (!string.Equals(actual, expectedSha1, StringComparison.OrdinalIgnoreCase)) {
-                        throw new Exception("SHA-1 doğrulaması uyuşmadı (dosya eksik inmiş olabilir).");
+                        throw new Exception("SHA-1 doÄŸrulamasÄ± uyuÅŸmadÄ± (dosya eksik inmiÅŸ olabilir).");
                     }
                 }
 
@@ -175,12 +175,12 @@ public partial class AAELauncherWindow : Window {
                 lastEx = ex;
                 try { if (File.Exists(partPath)) File.Delete(partPath); } catch { }
                 if (attempt < 3) {
-                    ReportRustInstallProgress(label + " — yeniden deneniyor (" + (attempt + 1) + "/3)...", pctStart, AccentAmber);
+                    ReportRustInstallProgress(label + " â€” yeniden deneniyor (" + (attempt + 1) + "/3)...", pctStart, AccentAmber);
                     Thread.Sleep(1500);
                 }
             }
         }
-        throw new Exception(label + " indirilemedi: " + (lastEx != null ? lastEx.Message : "Bilinmeyen ağ hatası"));
+        throw new Exception(label + " indirilemedi: " + (lastEx != null ? lastEx.Message : "Bilinmeyen aÄŸ hatasÄ±"));
     }
 
     private static void ExtractZipSafeFlat(string zipPath, string destDir) {
@@ -265,7 +265,7 @@ public partial class AAELauncherWindow : Window {
             if (progressCb != null && (cur % (soundsOnly ? 80 : 10) == 0 || cur == total)) {
                 int pct = pctStart + (int)((pctEnd - pctStart) * (double)cur / total);
                 progressCb(
-                    string.Format(soundsOnly ? "Oyun sesleri arka planda indiriliyor ({0}/{1})..." : "Temel dil/doku varlıkları indiriliyor ({0}/{1})...", cur, total),
+                    string.Format(soundsOnly ? "Oyun sesleri arka planda indiriliyor ({0}/{1})..." : "Temel dil/doku varlÄ±klarÄ± indiriliyor ({0}/{1})...", cur, total),
                     pct
                 );
             }
@@ -279,7 +279,7 @@ public partial class AAELauncherWindow : Window {
     /// </summary>
     private void EnsureAndInstallRustEngineAsync(bool forceUpgrade, bool autoLaunchAfter, string pendingServerAddress, bool pendingNetBoost) {
         if (isRustEngineInstalling) {
-            UpdateStatus("AAE Rust 26.4.1 motoru zaten indiriliyor, lütfen bitmesini bekleyin...");
+            UpdateStatus("AAE Rust 26.4.1 motoru zaten indiriliyor, lÃ¼tfen bitmesini bekleyin...");
             return;
         }
         isRustEngineInstalling = true;
@@ -304,7 +304,7 @@ public partial class AAELauncherWindow : Window {
                 string assetIdxId = FallbackAssetIndexId;
                 string assetIdxUrl = FallbackAssetIndexUrl;
 
-                ReportRustInstallProgress("1/4: GitHub'dan en güncel AAE Rust motor bilgisi alınıyor...", 2, AccentCyan);
+                ReportRustInstallProgress("1/4: GitHub'dan en gÃ¼ncel AAE Rust motor bilgisi alÄ±nÄ±yor...", 2, AccentCyan);
                 try {
                     string repo = string.IsNullOrWhiteSpace(githubRepo) ? "Abdullaherain0131/AAE-Launcher" : githubRepo.Trim();
                     string manifestUrl = "https://github.com/" + repo + "/releases/download/" + EngineReleaseTag + "/engine-manifest.json";
@@ -330,24 +330,26 @@ public partial class AAELauncherWindow : Window {
                 }
 
                 string verDir = Path.Combine(launcherDataDir, "versions", engineId);
-                string exePath = Path.Combine(verDir, "horizon-client.exe");
+                string exePath = ResolveClientExeInVersionDir(verDir);
                 string prepExe = Path.Combine(verDir, "horizon-prepare.exe");
                 string cacheDir = Path.Combine(launcherDataDir, "cache");
                 Directory.CreateDirectory(cacheDir);
 
-                // STEP 1: Download & extract stripped, GUI-patched AAE-Engine-26.4.1-win-x64.zip (only 8 files!)
-                if (forceUpgrade || !File.Exists(exePath) || !File.Exists(prepExe)) {
-                    // Close any locked running horizon-client before overwriting binaries
+                // STEP 1: Download & extract stripped, GUI-patched & AAE-rebranded AAE-Engine-26.4.1-win-x64.zip
+                if (forceUpgrade || string.IsNullOrEmpty(exePath) || !File.Exists(prepExe)) {
+                    // Close any locked running AAE-Client or horizon-client before overwriting binaries
                     try {
-                        foreach (Process hp in Process.GetProcessesByName("horizon-client")) {
-                            try { hp.Kill(); hp.WaitForExit(1500); } catch { }
+                        foreach (string pname in new[] { "AAE-Client", "horizon-client" }) {
+                            foreach (Process hp in Process.GetProcessesByName(pname)) {
+                                try { hp.Kill(); hp.WaitForExit(1500); } catch { }
+                            }
                         }
                     } catch { }
 
                     string zipCache = Path.Combine(cacheDir, "AAE-Engine-" + mcVer + "-win-x64.zip");
                     StreamDownloadWithRetry(engineZipUrl, zipCache, "1/4: AAE Rust " + mcVer + " Motoru indiriliyor", 4, 34, engineZipSha256, null);
 
-                    ReportRustInstallProgress("1/4: Oyun motoru dosyaları kuruluyor...", 36, AccentCyan);
+                    ReportRustInstallProgress("1/4: Oyun motoru dosyalarÄ± kuruluyor...", 36, AccentCyan);
                     ExtractZipSafeFlat(zipCache, verDir);
                     installLog.AppendLine("Extracted engine zip cleanly to " + verDir);
                 }
@@ -361,7 +363,7 @@ public partial class AAELauncherWindow : Window {
                 if (!resourcesReady) {
                     // STEP 2: Download tiny 4.25 MB pre-computed facts archive from GitHub (eliminates Java 25 & 5-min data generator!)
                     string factsCache = Path.Combine(cacheDir, "aae-facts-" + mcVer + ".hfacts");
-                    StreamDownloadWithRetry(factsUrl, factsCache, "2/4: Hızlı kurulum tabloları indiriliyor (4.25 MB)", 38, 45, factsSha256, null);
+                    StreamDownloadWithRetry(factsUrl, factsCache, "2/4: HÄ±zlÄ± kurulum tablolarÄ± indiriliyor (4.25 MB)", 38, 45, factsSha256, null);
 
                     // STEP 3: Download Mojang client.jar + asset index + ONLY 173 non-sound assets (~96 MB instead of 463 MB!)
                     string mcRoot = Path.Combine(launcherDataDir, "minecraft");
@@ -377,14 +379,14 @@ public partial class AAELauncherWindow : Window {
 
                     string assetIdxPath = Path.Combine(indexesDir, assetIdxId + ".json");
                     if (!File.Exists(assetIdxPath) || new FileInfo(assetIdxPath).Length < 1000) {
-                        StreamDownloadWithRetry(assetIdxUrl, assetIdxPath, "3/4: Varlık indeksi indiriliyor", 58, 60, null, null);
+                        StreamDownloadWithRetry(assetIdxUrl, assetIdxPath, "3/4: VarlÄ±k indeksi indiriliyor", 58, 60, null, null);
                     }
 
-                    ReportRustInstallProgress("3/4: Dil, yazı tipi ve menü varlıkları indiriliyor...", 61, AccentCyan);
+                    ReportRustInstallProgress("3/4: Dil, yazÄ± tipi ve menÃ¼ varlÄ±klarÄ± indiriliyor...", 61, AccentCyan);
                     DownloadAssetObjectsFiltered(assetsRoot, assetIdxId, false, (msg, pct) => ReportRustInstallProgress("3/4: " + msg, pct, AccentCyan), 61, 76);
 
-                    // STEP 4: Java-FREE assembly (`horizon-prepare.exe assemble`) — zero Java, zero CMD popup!
-                    ReportRustInstallProgress("4/4: Oyun kaynakları Java olmadan birleştiriliyor...", 78, AccentCyan);
+                    // STEP 4: Java-FREE assembly (`horizon-prepare.exe assemble`) â€” zero Java, zero CMD popup!
+                    ReportRustInstallProgress("4/4: Oyun kaynaklarÄ± Java olmadan birleÅŸtiriliyor...", 78, AccentCyan);
                     Directory.CreateDirectory(Path.GetDirectoryName(assembledOut));
                     string assembleArgs = string.Format(
                         "assemble --facts \"{0}\" --client-jar \"{1}\" --asset-index \"{2}\" --assets-dir \"{3}\" --output \"{4}\"",
@@ -409,19 +411,20 @@ public partial class AAELauncherWindow : Window {
                     });
                     installLog.AppendLine("assemble exit code: " + asmExit);
                     if (asmExit != 0) {
-                        throw new Exception("Kaynak birleştirme başarısız (kod " + asmExit + "): " + lastOutputLine);
+                        throw new Exception("Kaynak birleÅŸtirme baÅŸarÄ±sÄ±z (kod " + asmExit + "): " + lastOutputLine);
                     }
                 }
 
-                // STEP 5: Finalize settings.json, optimized configs & AAE Cape
-                ReportRustInstallProgress("4/4: AAE performans ayarları ve pelerin uygulanıyor...", 96, AccentCyan);
+                // STEP 5: Finalize settings.json, optimized configs, AAE Cape & AAE InventoryMove mod
+                ReportRustInstallProgress("4/4: AAE performans ayarlarÄ±, InventoryMove modu ve pelerin uygulanÄ±yor...", 96, AccentCyan);
                 UpdateSelectedRustVersionInSettings(engineId);
                 EnsureDefaultOptimizedConfigs();
                 EnsureDefaultCapeFromCloudQuiet();
+                EnsureAaeInventoryMoveModQuiet();
 
                 File.WriteAllText(logPath, installLog.ToString(), Encoding.UTF8);
                 isRustEngineInstalling = false;
-                ReportRustInstallProgress("AAE Rust " + mcVer + " hazır! Oyun başlatılıyor...", 100, AccentGreen);
+                ReportRustInstallProgress("AAE Rust " + mcVer + " hazÄ±r! Oyun baÅŸlatÄ±lÄ±yor...", 100, AccentGreen);
 
                 // Kick off silent background sound installer if sounds aren't installed yet
                 EnsureRustSoundsInBackgroundAsync(verDir, mcVer, assetIdxId);
@@ -438,13 +441,13 @@ public partial class AAELauncherWindow : Window {
                 installLog.AppendLine("ERROR: " + ex.ToString());
                 try { File.WriteAllText(logPath, installLog.ToString(), Encoding.UTF8); } catch { }
                 isRustEngineInstalling = false;
-                ReportRustInstallProgress("Kurulum hatası: " + ex.Message, 0, AccentRed);
+                ReportRustInstallProgress("Kurulum hatasÄ±: " + ex.Message, 0, AccentRed);
                 Dispatcher.BeginInvoke((Action)(() => {
                     MessageBox.Show(
-                        "AAE Rust motoru kurulumunda hata oluştu:\n\n" + ex.Message +
-                        "\n\nDetaylı günlük: " + logPath +
-                        "\n\nTekrar denemek için OYNA düğmesine basabilirsiniz (inen dosyalar korunur).",
-                        "AAE Launcher — Motor Kurulumu", MessageBoxButton.OK, MessageBoxImage.Warning
+                        "AAE Rust motoru kurulumunda hata oluÅŸtu:\n\n" + ex.Message +
+                        "\n\nDetaylÄ± gÃ¼nlÃ¼k: " + logPath +
+                        "\n\nTekrar denemek iÃ§in OYNA dÃ¼ÄŸmesine basabilirsiniz (inen dosyalar korunur).",
+                        "AAE Launcher â€” Motor Kurulumu", MessageBoxButton.OK, MessageBoxImage.Warning
                     );
                 }));
             }
@@ -474,7 +477,7 @@ public partial class AAELauncherWindow : Window {
                 string soundArgs = string.Format("sounds --minecraft-dir \"{0}\" --root \"{1}\"", mcRoot, verDir);
                 int ec = RunHiddenProcessWithStatus(prepExe, soundArgs, verDir, null);
                 if (ec == 0) {
-                    Dispatcher.BeginInvoke((Action)(() => UpdateStatus("Oyun sesleri arka planda eksiksiz kuruldu (sonraki açılışta aktif).")));
+                    Dispatcher.BeginInvoke((Action)(() => UpdateStatus("Oyun sesleri arka planda eksiksiz kuruldu (sonraki aÃ§Ä±lÄ±ÅŸta aktif).")));
                 }
             } catch { }
             finally {
@@ -532,15 +535,16 @@ public partial class AAELauncherWindow : Window {
                     { "preset", "custom" },
                     { "presentMode", "immediate" },
                     { "workers", "3" },
-                    { "gpuCulling", "true" },
+                    { "gpuCulling", "on" },
                     { "shadowCache", "true" },
                     { "caveCulling", "true" },
-                    { "entityCulling", "true" },
-                    { "particleCulling", "true" },
-                    { "leafCulling", "true" },
+                    { "entityCulling", "async" },
+                    { "particleCulling", "async" },
+                    { "leafCulling", "on" },
                     { "chunkUpdates", "2" },
                     { "uploadBudgetKiB", "4096" },
                     { "textureBudgetMiB", "128" },
+                    { "lodDiskCacheMiB", "0" },
                     { "framePacing", "efficient" }
                 });
             }
@@ -561,7 +565,8 @@ public partial class AAELauncherWindow : Window {
                     { "mouseTweaks", "true" },
                     { "threeDSkinLayers", "false" },
                     { "discordPresence", "false" },
-                    { "horizonMarks", "false" }
+                    { "horizonMarks", "false" },
+                    { "horizonListed", "false" }
                 });
             }
             string optPath = Path.Combine(gameDir, "options.txt");
@@ -584,6 +589,29 @@ public partial class AAELauncherWindow : Window {
     private string GetActiveCosmeticsWorkerBase() {
         string u = string.IsNullOrWhiteSpace(cosmeticsWorkerUrl) ? DefaultCosmeticsWorkerUrl : cosmeticsWorkerUrl.Trim();
         return u.TrimEnd('/');
+    }
+
+    private void EnsureAaeInventoryMoveModQuiet() {
+        try {
+            string modsDir = Path.Combine(gameDir, "mods");
+            Directory.CreateDirectory(modsDir);
+            string dst = Path.Combine(modsDir, "aae_inventorymove.hmod");
+            if (File.Exists(dst) && new FileInfo(dst).Length > 10000) return;
+            if (File.Exists(dst + ".disabled")) return; // Respect user choice if explicitly disabled
+            string repo = string.IsNullOrWhiteSpace(githubRepo) ? "Abdullaherain0131/AAE-Launcher" : githubRepo.Trim();
+            string url = "https://github.com/" + repo + "/releases/download/" + EngineReleaseTag + "/aae_inventorymove.hmod";
+            using (WebClient wc = new WebClient()) {
+                wc.Headers.Add("User-Agent", "AAE-Launcher/" + CurrentLauncherVersion);
+                string tmp = dst + ".tmp";
+                wc.DownloadFile(url, tmp);
+                if (new FileInfo(tmp).Length > 10000) {
+                    if (File.Exists(dst)) { try { File.Delete(dst); } catch { } }
+                    File.Move(tmp, dst);
+                } else {
+                    try { File.Delete(tmp); } catch { }
+                }
+            }
+        } catch { }
     }
 
     private void EnsureDefaultCapeFromCloudQuiet() {
@@ -610,7 +638,7 @@ public partial class AAELauncherWindow : Window {
         string baseUrl = GetActiveCosmeticsWorkerBase();
         if (lblWardrobeStatus != null) {
             lblWardrobeStatus.Foreground = AccentCyan;
-            lblWardrobeStatus.Text = user + " skin ve pelerini AAE Bulut Ağına yükleniyor...";
+            lblWardrobeStatus.Text = user + " skin ve pelerini AAE Bulut AÄŸÄ±na yÃ¼kleniyor...";
         }
 
         Task.Run(() => {
@@ -640,19 +668,19 @@ public partial class AAELauncherWindow : Window {
                     }
                 }
 
-                if (uploaded == 0) throw new Exception("Yüklenecek skin veya pelerin dosyası bulunamadı.");
+                if (uploaded == 0) throw new Exception("YÃ¼klenecek skin veya pelerin dosyasÄ± bulunamadÄ±.");
                 Dispatcher.BeginInvoke((Action)(() => {
                     if (lblWardrobeStatus != null) {
                         lblWardrobeStatus.Foreground = AccentGreen;
-                        lblWardrobeStatus.Text = string.Format("{0} için {1} kozmetik AAE Cloudflare ağına yüklendi! Diğer AAE oyuncuları artık görebilir.", user, uploaded);
+                        lblWardrobeStatus.Text = string.Format("{0} iÃ§in {1} kozmetik AAE Cloudflare aÄŸÄ±na yÃ¼klendi! DiÄŸer AAE oyuncularÄ± artÄ±k gÃ¶rebilir.", user, uploaded);
                     }
-                    UpdateStatus("AAE Bulut Kozmetikleri güncellendi (" + user + ").");
+                    UpdateStatus("AAE Bulut Kozmetikleri gÃ¼ncellendi (" + user + ").");
                 }));
             } catch (Exception ex) {
                 Dispatcher.BeginInvoke((Action)(() => {
                     if (lblWardrobeStatus != null) {
                         lblWardrobeStatus.Foreground = AccentAmber;
-                        lblWardrobeStatus.Text = "AAE Bulut yükleme hatası: " + ex.Message;
+                        lblWardrobeStatus.Text = "AAE Bulut yÃ¼kleme hatasÄ±: " + ex.Message;
                     }
                 }));
             }
@@ -664,7 +692,7 @@ public partial class AAELauncherWindow : Window {
         string baseUrl = GetActiveCosmeticsWorkerBase();
         if (lblWardrobeStatus != null) {
             lblWardrobeStatus.Foreground = AccentCyan;
-            lblWardrobeStatus.Text = "AAE Bulut Ağından kozmetikler eşitleniyor...";
+            lblWardrobeStatus.Text = "AAE Bulut AÄŸÄ±ndan kozmetikler eÅŸitleniyor...";
         }
 
         Task.Run(() => {
@@ -696,16 +724,16 @@ public partial class AAELauncherWindow : Window {
                         RefreshWardrobePreviews();
                         if (lblWardrobeStatus != null) {
                             lblWardrobeStatus.Foreground = AccentGreen;
-                            lblWardrobeStatus.Text = "AAE Bulut Ağından " + synced + " kozmetik başarıyla indirildi ve aktif edildi!";
+                            lblWardrobeStatus.Text = "AAE Bulut AÄŸÄ±ndan " + synced + " kozmetik baÅŸarÄ±yla indirildi ve aktif edildi!";
                         }
-                        UpdateStatus("AAE Bulut kozmetikleri eşitlendi.");
+                        UpdateStatus("AAE Bulut kozmetikleri eÅŸitlendi.");
                     }));
                 }
             } catch (Exception ex) {
                 Dispatcher.BeginInvoke((Action)(() => {
                     if (lblWardrobeStatus != null) {
                         lblWardrobeStatus.Foreground = AccentAmber;
-                        lblWardrobeStatus.Text = "AAE Bulut eşitleme hatası: " + ex.Message;
+                        lblWardrobeStatus.Text = "AAE Bulut eÅŸitleme hatasÄ±: " + ex.Message;
                     }
                 }));
             }

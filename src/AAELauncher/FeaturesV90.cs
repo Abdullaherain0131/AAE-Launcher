@@ -278,7 +278,7 @@ public partial class AAELauncherWindow : Window {
                     }
                 }
             }
-            cmbModsProfile.Items.Add("Genel (horizon)");
+            cmbModsProfile.Items.Add("Genel (AAE)");
 
             int idx = !string.IsNullOrEmpty(prev) ? cmbModsProfile.Items.IndexOf(prev) : 0;
             cmbModsProfile.SelectedIndex = idx >= 0 ? idx : 0;
@@ -299,7 +299,7 @@ public partial class AAELauncherWindow : Window {
             } catch { }
         };
 
-        if (filter == "Genel (horizon)") {
+        if (filter == "Genel (AAE)") {
             addIfExists(Path.Combine(gameDir, "mods"), "Genel");
             return result;
         }
@@ -470,7 +470,7 @@ public partial class AAELauncherWindow : Window {
                 ? cmbModsProfile.SelectedItem.ToString()
                 : "";
             string targetDir;
-            if (!string.IsNullOrEmpty(filter) && !filter.StartsWith("Tümü") && filter != "Genel (horizon)") {
+            if (!string.IsNullOrEmpty(filter) && !filter.StartsWith("Tümü") && filter != "Genel (AAE)") {
                 targetDir = Path.Combine(launcherDataDir, "profiles", filter, "mods");
             } else if (!string.IsNullOrEmpty(selectedVersionId) && !selectedVersionId.StartsWith("AAE-Rust", StringComparison.OrdinalIgnoreCase)) {
                 string fab = selectedVersionId.StartsWith("fabric-", StringComparison.OrdinalIgnoreCase)
@@ -497,7 +497,7 @@ public partial class AAELauncherWindow : Window {
         StackPanel sp = (StackPanel)card.Child;
 
         sp.Children.Add(new TextBlock {
-            Text = "Oyun motorunu (horizon-client.exe) ve options.txt dosyasını doğrular, yarım kalan geçici indirmeleri temizler. Dünyaların (saves), skinlerin ve pelerinlerin asla silinmez.",
+            Text = "Oyun motorunu (AAE-Client.exe) ve options.txt dosyasını doğrular, yarım kalan geçici indirmeleri temizler. Dünyaların (saves), skinlerin ve pelerinlerin asla silinmez.",
             FontSize = 11.8, Foreground = TextSecondary, Margin = new Thickness(0, 0, 0, 10), TextWrapping = TextWrapping.Wrap
         });
 
@@ -543,27 +543,27 @@ public partial class AAELauncherWindow : Window {
             bool hasWarning = false;
 
             try {
-                // 1. Verify horizon-client.exe & game resources
+                // 1. Verify AAE-Client.exe & game resources
                 string rustVer = ResolveSelectedRustVersion();
                 if (!string.IsNullOrEmpty(rustVer)) {
                     string verDir = Path.Combine(launcherDataDir, "versions", rustVer);
-                    string exePath = Path.Combine(verDir, "horizon-client.exe");
+                    string exePath = ResolveClientExeInVersionDir(verDir);
                     string resDir = ResolveResourcesDir(verDir);
                     long exeSize = 0;
-                    try { if (File.Exists(exePath)) exeSize = new FileInfo(exePath).Length; } catch { }
+                    try { if (!string.IsNullOrEmpty(exePath) && File.Exists(exePath)) exeSize = new FileInfo(exePath).Length; } catch { }
 
                     if (exeSize > 0 && !string.IsNullOrEmpty(resDir)) {
-                        lines.Add("✓ Oyun Motoru: horizon-client.exe ve kaynaklar doğrulandı (" + FormatByteSizeV90(exeSize) + ").");
+                        lines.Add("✓ Oyun Motoru: AAE-Client.exe ve kaynaklar doğrulandı (" + FormatByteSizeV90(exeSize) + ").");
                     } else if (exeSize > 0) {
                         hasWarning = true;
-                        lines.Add("⚠ Oyun Motoru: horizon-client.exe mevcut ancak oyun kaynak klasörü eksik görünüyor.");
+                        lines.Add("⚠ Oyun Motoru: AAE-Client.exe mevcut ancak oyun kaynak klasörü eksik görünüyor.");
                     } else {
                         hasWarning = true;
-                        lines.Add("✗ Oyun Motoru: horizon-client.exe dosyası bozuk veya eksik.");
+                        lines.Add("✗ Oyun Motoru: AAE-Client.exe dosyası bozuk veya eksik.");
                     }
                 } else {
                     hasWarning = true;
-                    lines.Add("✗ Oyun Motoru: horizon-client.exe bulunamadı. Kurulumu kontrol edin veya Sürümler sekmesinden Java sürümü seçin.");
+                    lines.Add("✗ Oyun Motoru: AAE-Client.exe bulunamadı. OYNA'ya basarak otomatik kurabilirsiniz.");
                 }
 
                 // Ensure core folders exist without modifying user data

@@ -1,6 +1,6 @@
 {
   "name": "AAE Launcher",
-  "version": "10.1.0",
+  "version": "10.2.0",
   "edition": "Flagship WPF Edition",
   "developer": "Abdullah Asim Ersin",
   "license": "MIT",
@@ -9,11 +9,11 @@
   "cosmeticsApi": "https://aae-cosmetics.abdullahasimersin.workers.dev",
   "engineManifest": "https://github.com/Abdullaherain0131/AAE-Launcher/releases/download/engine-26.4.1/engine-manifest.json",
   "features": [
+    "Tam AAE Markalaması: Açılış Animasyonu ('AAE'), Dünya Oluşturma Renkleri, Oyun İçi Ayarlar/Modlar ve Güvenlik Duvarı (AAE-Client.exe)",
+    "Resmi AAE InventoryMove (WASM .hmod): Envanter ve Sandık Açıkken Yürümeye/Zıplamaya Devam Et",
+    "Dünya Oluşturma & Sunucu Giriş/Çıkış Donma Düzeltmeleri + Çoklu İş Parçacıklı Hızlı Kaydetme",
     "GitHub Hızlı & Java'sız Rust 26.4.1 Motor Kurucusu (4.25 MB Ön Hazır Tablo + SHA-256 Doğrulama)",
-    "Arka Planda Otomatik Ses İndirici — Kurulum Bitince Beklemeden Anında Oyuna Gir",
     "Canlı Cloudflare Kozmetik Ağı (Skin ve AAE Pelerinini Buluta Yükle & Arkadaşlarınla Eşitle)",
-    "301+ Rust (.hmod) ve Java (.jar) Mod Aç / Kapat Yöneticisi (Canlı Arama & Toplu Kontrol)",
-    "Piksel Netliğinde HD 3D Skin & AAE Pelerin Stüdyosu + Gömülü AAE Logosu",
-    "Tamamen Reklamsız Sunucularım Sekmesi (NBT servers.dat + Ping Düşürücü + Davet Kodu)"
+    "Piksel Netliğinde HD 3D Skin Stüdyosu + Reklamsız Sunucularım + Gömülü AAE Logosu"
   ]
 }

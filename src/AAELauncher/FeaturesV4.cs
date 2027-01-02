@@ -16,7 +16,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 
 public partial class AAELauncherWindow : Window {
-    private const string CurrentLauncherVersion = "10.1.0";
+    private const string CurrentLauncherVersion = "10.2.0";
     private static readonly SolidColorBrush AccentRed = BrushFrom("#F43F5E");
     private static readonly SolidColorBrush AccentAmber = BrushFrom("#F59E0B");
     private string githubRepo = "Abdullaherain0131/AAE-Launcher";
@@ -76,6 +76,7 @@ public partial class AAELauncherWindow : Window {
                 }
             }
             Task.Run(() => EnsureDefaultCapeFromCloudQuiet());
+            Task.Run(() => EnsureAaeInventoryMoveModQuiet());
             if (txtGithubRepo != null) txtGithubRepo.Text = githubRepo;
             if (cmbLang != null) SelectCombo(cmbLang, uiLanguage);
             if (cmbThemeAccent != null) SelectCombo(cmbThemeAccent, uiAccent);

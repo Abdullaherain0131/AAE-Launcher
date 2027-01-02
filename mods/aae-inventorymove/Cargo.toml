@@ -1,18 +1,27 @@
 [package]
 name = "aae-inventorymove"
-version = "0.1.0"
-edition = "2021"
+version = "1.0.0"
+edition = "2024"
 license = "MIT"
 authors = ["Abdullah Asim Ersin"]
-description = "Horizon 26.3 Rust mod: keep walking, jumping, and sprinting while inventory/container screens are open."
+description = "AAE InventoryMove: walk, jump, sneak, and sprint while inventory or container screens are open."
 
 [lib]
-crate-type = ["cdylib", "rlib"]
+crate-type = ["cdylib"]
 
 [dependencies]
-serde = { version = "1", features = ["derive"] }
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api", features = ["wasm-guest"] }
+
+[package.metadata.horizon]
+sdk = "0342a42bd8279d6d5ba4b06ef6f3271b797f5667"
+
+[profile.dev]
+opt-level = 1
+panic = "abort"
 
 [profile.release]
-opt-level = 3
-lto = true
+opt-level = 2
+panic = "abort"
+lto = false
+codegen-units = 8
 strip = true
